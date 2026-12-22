@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use regex::Regex;
+use regex::{Regex, RegexSet};
 
 const NAMES: [&str; 20] = [
     "secret",
@@ -75,7 +75,26 @@ struct Patterns {
     /// What the keys of well-known services start with.
     key: Regex,
     long_hex: Regex,
+    /// Other ways that people and AI apps write a sign-in.
+    forms: RegexSet,
 }
+
+const FORMS: [&str; 7] = [
+    // Names of settings and variables, such as `dbPass` and `DB_PW`.
+    r#"(?i)(?:(?:db|user|admin|root|smtp|mail|mysql|sql|ftp|ssh|my|test)_?pass|_pw|(?:db|user|admin|root)pw|\bpswd|\bpsw|\bpassw|contrasen[a-z]*|[sş]ifre|mot_?de_?passe|kata_?sandi|비번|basic_?auth)["'\])]*\s*[:=]\s*["'`]?[^\s"'`]{4,}"#,
+    // A long value after "key" or the number of a session.
+    r#"(?i)(?:key|appid|sess(?:ion)?_?id|\bsid)["'`\])]*\s*[:=]\s*["'`]?(?:[a-z]*[0-9][a-z0-9_-]{19,}|[a-z]+[0-9][a-z0-9_-]{16,})"#,
+    // A mail address and what comes with it: "sign in with `ada@example.com` / `hunter22`".
+    r#"[\w.+-]+@[\w-]+(?:\.[\w-]+)+[`'"*]*\s*[/:,(|]\s*[`'"*]*[^\s`'"/:|,()]*[A-Za-z][^\s`'"/:|,()]*\d"#,
+    // The key of a wallet.
+    r"\b0x[0-9a-fA-F]{64}\b",
+    // Commands.
+    r#"(?i)\bcurl\b.*\s(?:--user|-[a-z]*u)[\s=]*['"]?[^\s:]*[a-z][^\s:]*:\S|\bnet use\b.*\s/user:|\bsqlcmd\b.*\s-P|\bIDENTIFIED\s+BY\s+'"#,
+    // Code.
+    r#"\bauth=\(|BasicAuth\(['"]|:[^\s:@/]+@tcp\(|\bmysqli(?:_connect)?\("#,
+    // "The password is: BlueElephant" and "Password for ada: BlueElephant".
+    r#"(?i)\bpass(?:word|phrase)\s(?:is|for\s\S+)\s?:\s*["'`*]*[^\s"'`]{4,}"#,
+];
 
 static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| {
     // In verbose mode, so spaces in a pattern only count with a backslash.
@@ -133,6 +152,7 @@ static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| {
             | figd_ | ntn_ | AGE-SECRET-KEY- )
             ([\w.-]{12,})"),
         long_hex: new(r"\b(?: (?:SK|key-|dapi)[0-9a-f]{32} | [0-9a-f]{64,} | [0-9A-F]{64,} )\b"),
+        forms: RegexSet::new(FORMS).expect("good patterns"),
     }
 });
 
@@ -166,10 +186,11 @@ pub fn in_text(text: &str) -> bool {
     let mut words = PATTERNS.word.find_iter(&text);
     in_line(&text)
         || PATTERNS.holds.is_match(&text)
+        || PATTERNS.forms.is_match(&text)
         || words.any(|word| has_mixed_near(&text, word))
 }
 
-/// In a name or a commit message. A number after the word "password" means nothing there.
+/// In a name. A number after the word "password" means nothing there.
 pub fn in_line(text: &str) -> bool {
     let is_key = |found: regex::Captures| {
         // "npm_config_registry" is none.
@@ -302,13 +323,29 @@ fn is_code(value: &str, after: &str) -> bool {
         })
 }
 
+/// Letters, digits, and signs together, which code and addresses seldom have in one word.
+fn is_strong(part: &str) -> bool {
+    let has = |what: fn(&char) -> bool| part.chars().any(|c| what(&c));
+    (8..=40).contains(&part.len())
+        && has(char::is_ascii_alphabetic)
+        && has(char::is_ascii_digit)
+        && part.contains(['!', '#', '$', '%', '^', '&', '*', '?'])
+        && !part.contains(['(', '=', '/', '\\', '[', '{'])
+}
+
 /// Something like "hunter22" close to the word, as in a table, a list, or a call.
 fn has_mixed_near(text: &str, word: regex::Match) -> bool {
     let start = text.floor_char_boundary(word.start().saturating_sub(40));
-    let end = text.ceil_char_boundary((word.end() + 80).min(text.len()));
-    let mut parts = text[start..end].split(|c: char| !c.is_ascii_alphanumeric());
-    !is_counted(word)
-        && parts.any(|part| {
+    let end = |more: usize| text.ceil_char_boundary((word.end() + more).min(text.len()));
+    let mut parts = text[start..end(80)].split(|c: char| !c.is_ascii_alphanumeric());
+    // A strong one, such as "G7#kp!9zQ&2m". A table can have more columns before it.
+    let is_end = |c: char| c.is_whitespace() || "\"'`|,<>;".contains(c);
+    let mut strong = text[word.end()..end(200)].split(is_end);
+    if is_counted(word) {
+        return false;
+    }
+    strong.any(is_strong)
+        || parts.any(|part| {
             part.len() >= 6
                 && part.contains(|c: char| c.is_ascii_digit())
                 && part.contains(|c: char| c.is_ascii_alphabetic())
@@ -433,6 +470,42 @@ mod tests {
     }
 
     #[test]
+    fn finds_a_sign_in_without_the_usual_words() {
+        let hex = "0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+        for text in [
+            "const dbPass = 'hunter22xy'",
+            "$dbpass = 'correcthorse';",
+            "smtpPass: correcthorse",
+            "DB_PW=correcthorse",
+            "BASIC_AUTH=admin:correcthorse",
+            "$contrasena = 'correcthorse'",
+            "sifre: correcthorse",
+            "mot_de_passe = correcthorse",
+            "비번: correcthorse",
+            "sign in with `demo@example.com` / `hunter22xy`",
+            "Test account: ada@example.com / hunter22xy",
+            "await signIn(page, 'ada@example.com', 'hunter22xy')",
+            "await page.fill('#password', 'G7#kp!9zQ&2m')",
+            "| password | shop | the one for the old server in the hall, ask Joon first | see the plan of the hall | G7#kp!9zQ&2m |",
+            "Login: admin / G7#kp!9zQ&2m",
+            "define('DB_PASSWORD', 'G7#kp!9zQ&2m')",
+            &format!("TMDB_KEY={hex}"),
+            &format!("OpenWeather key: {hex}"),
+            &format!("https://example.com/data?appid={hex}"),
+            &format!("sessionid={hex}"),
+            &format!("wallet 0x{hex}{hex}"),
+            "sql.Open(\"mysql\", \"shop:correcthorse@tcp(db:3306)/x\")",
+            "requests.get(url, auth=('admin', 'correcthorse'))",
+            "CREATE USER shop IDENTIFIED BY 'correcthorse';",
+            "curl --user admin:correcthorse https://example.com",
+            "Password for ada: BlueElephant",
+            "The password is: BlueElephant",
+        ] {
+            assert!(in_text(&format!("first line\n{text}\nlast line")), "{text}");
+        }
+    }
+
+    #[test]
     fn finds_the_keys_of_services() {
         // Put together here, so that no tool takes this file for a leak.
         let hex = "0a1b2c3d4e5f60718293a4b5c6d7e8f9";
@@ -478,6 +551,9 @@ mod tests {
             "PASSWORD=${{ secrets.PASSWORD }}",
             "password: <your password>",
             "password=********",
+            "Mail ada@example.com, or call.",
+            "<Row key={index} id=\"password-row\">",
+            "curl -u 1000:1000 is no sign-in",
         ] {
             assert!(!in_text(text), "{text}");
         }

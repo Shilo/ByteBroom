@@ -5,14 +5,21 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 /// Folders of AI apps.
-const FOLDERS: [&str; 9] = [
+const FOLDERS: [&str; 16] = [
     ".claude",
+    ".cline",
     ".codex",
+    ".continue",
+    ".copilot",
     ".cursor",
     ".gemini",
+    ".kiro",
     ".opencode",
+    ".playwright-mcp",
+    ".roo",
     ".specstory",
     ".t3",
+    ".windsurf",
     "chats",
     "transcripts",
 ];
@@ -40,19 +47,31 @@ pub fn in_name(path: &str, is_scratch: bool) -> bool {
 
 /// Whether two sides talk in it, as in an exported chat.
 pub fn in_text(text: &str) -> bool {
-    static SIDES: LazyLock<[Regex; 3]> = LazyLock::new(|| {
+    static SIDES: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+        let line =
+            |names: &str| format!(r"(?mi)^[#>*_\s-]*(?:{names})\b(?:\ssaid)?[*_\s]*(?:[:：(]|$)");
         [
-            r#""role"\s*:\s*"(?:user|assistant)""#,
-            r"(?mi)^[#>*_\s]*(?:user|human|you|me|prompt)\b[*_\s]*(?:[:(]|$)",
-            r"(?mi)^[#>*_\s]*(?:assistant|claude|codex|chatgpt|gemini|ai|response)\b[*_\s]*(?:[:(]|$)",
+            r#"\b(?:role|sender|author)["']?\s*[:=]\s*["']?(?:user|human|assistant)\b"#.into(),
+            // The marks of Claude Code for a question and an answer.
+            r"(?ms)^\s*[>\u{276f}]\s.*^\s*\u{25cf}\s".into(),
+            line(
+                "user|human|you|me|prompt|benutzer|du|usuario|usuário|você|utilisateur|vous\
+                |kullanıcı|pengguna|ユーザー|あなた|사용자|用户|你",
+            ),
+            line(
+                "assistant|claude|codex|chatgpt|gemini|copilot|cursor|ai|response|assistent|asistente\
+                |assistente|asistan|asisten|アシスタント|어시스턴트|助手",
+            ),
         ]
-        .map(|pattern| Regex::new(pattern).expect("a good pattern"))
+        .map(|pattern: String| Regex::new(&pattern).expect("a good pattern"))
     });
-    let [json, person, ai] = &*SIDES;
+    let [data, marks, person, ai] = &*SIDES;
     // The marks with which Claude Code starts itself and each answer.
     text.contains(['\u{23fa}', '\u{2590}'])
-        || json.is_match(text)
-        || person.is_match(text) && ai.is_match(text)
+        || data.is_match(text)
+        || marks.is_match(text)
+        // The other side can have any name.
+        || ai.find_iter(text).count() >= if person.is_match(text) { 1 } else { 2 }
 }
 
 #[cfg(test)]
@@ -83,6 +102,14 @@ mod tests {
             "**Human:** hello\n**Claude:** hi",
             r#"[{"role": "user", "content": "hello"}]"#,
             "> hello\n\u{23fa} hi",
+            "> hello\n\n\u{25cf} hi",
+            "You said:\nhello\nChatGPT said:\nhi",
+            "- role: user\n  content: hello",
+            "{'role': 'user', 'content': 'hello'}",
+            r#"{"sender":"human","text":"hello"}"#,
+            "**User**\n\nhello\n\n**Cursor**\n\nhi",
+            "Benutzer: hallo\nAssistent: hallo",
+            "Ada: hello\nClaude: hi\nAda: more\nClaude: sure",
         ] {
             assert!(in_text(text), "{text}");
         }
@@ -90,6 +117,7 @@ mod tests {
             "# Plan\nAsk the user first.",
             "User: sam",
             "Claude found a bug.",
+            "\u{25cf} Suite failed to run",
         ] {
             assert!(!in_text(text), "{text}");
         }

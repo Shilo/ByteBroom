@@ -3,7 +3,6 @@
 
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
-use std::ffi::OsStr;
 use std::fs::{File, Metadata};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -34,6 +33,17 @@ const ALL_TEXT: usize = 900_000;
 const ITEM_TEXT: usize = 40_000;
 /// How much of one item is compared with the project.
 const COMPARED: u64 = 200 << 20;
+/// Bytes that are only read to see whether a secret starts in the text before them.
+const AHEAD: usize = 200;
+/// What a browser keeps in the folder of its data.
+const BROWSER: [&str; 6] = [
+    "Local State",
+    "DevToolsActivePort",
+    "cookies.sqlite",
+    "Default/Preferences",
+    "Default/Local Storage",
+    "Default/Cache",
+];
 
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -148,14 +158,14 @@ impl Reader<'_> {
 
     fn branch(&self, item: &Item, folder: &Path) -> Option<Inside> {
         let repo = self.git.open(folder.into());
-        let commit = repo.last_commit(&item.name).ok()??;
+        let commit = self.names.message(&repo.last_commit(&item.name).ok()??);
         let story = Story {
             work_is_in_main_branch: Some(true),
             commits: vec![commit],
             changed_files: Vec::new(),
         };
         Some(Inside {
-            story: Some(self.told(story)),
+            story: Some(story),
             ..Inside::default()
         })
     }
@@ -176,9 +186,11 @@ impl Reader<'_> {
             }
         }
         let project = Path::new(&item.project_path);
+        let story = repo.story().ok().map(|story| self.told(story));
+        let room = self.room.saturating_sub(length(&story));
         Some(Inside {
-            story: repo.story().ok().map(|story| self.told(story)),
-            ..self.files(folder, files, Some(project))?
+            story,
+            ..self.files(folder, files, Some(project), room)?
         })
     }
 
@@ -187,14 +199,30 @@ impl Reader<'_> {
         walk::visit_files(folder, &self.packages, |file| {
             files.push((true, file.path()));
         });
-        self.files(folder, files, None)
+        self.files(folder, files, None, self.room)
     }
 
+    /// Takes at most about half of the room, but always tells the newest commit.
     fn told(&self, story: Story) -> Story {
-        let names = |all: Vec<String>| all.iter().map(|name| self.names.name(name)).collect();
+        let mut room = self.room / 2;
+        let mut fits = |text: &String| {
+            let fits = length(text) <= room;
+            room = room.saturating_sub(length(text));
+            fits
+        };
+        let mut commits = story.commits.iter().map(|text| self.names.message(text));
+        let newest = commits.next().inspect(|text| {
+            fits(text);
+        });
+        let commits = newest.into_iter().chain(commits.take_while(&mut fits));
         Story {
-            commits: names(story.commits),
-            changed_files: names(story.changed_files),
+            commits: commits.collect(),
+            changed_files: story
+                .changed_files
+                .iter()
+                .map(|name| self.names.name(name))
+                .take_while(&mut fits)
+                .collect(),
             ..story
         }
     }
@@ -206,16 +234,20 @@ impl Reader<'_> {
         folder: &Path,
         mut files: Vec<(bool, PathBuf)>,
         project: Option<&Path>,
+        room: usize,
     ) -> Option<Inside> {
         let files_in_total = files.len();
-        // What a browser keeps there says nothing about the work, and holds sign-ins.
+        // That says nothing about the work, and holds sign-ins.
         let browser = |path: &Path| {
-            let name = path.file_name().and_then(OsStr::to_str)?;
-            let is_browser = ["Local State", "DevToolsActivePort"].contains(&name);
-            is_browser.then(|| path.parent().map(Path::to_path_buf))?
+            path.ancestors().find_map(|at| {
+                let sign = BROWSER.iter().find(|sign| at.ends_with(sign))?;
+                let up = Path::new(sign).components().count();
+                at.ancestors().nth(up).map(Path::to_path_buf)
+            })
         };
-        let browsers: Vec<_> = files.iter().filter_map(|(_, path)| browser(path)).collect();
-        files.retain(|(_, path)| !browsers.iter().any(|browser| path.starts_with(browser)));
+        let browsers: HashSet<_> = files.iter().filter_map(|(_, path)| browser(path)).collect();
+        let of_browser = |path: &Path| path.ancestors().any(|at| browsers.contains(at));
+        files.retain(|(_, path)| !of_browser(path));
 
         let when = |path: &Path| path.symlink_metadata().ok().and_then(|meta| changed(&meta));
         // What a person wrote down says more than code and output.
@@ -226,22 +258,36 @@ impl Reader<'_> {
         files.sort_by_cached_key(|(is_new, path)| Reverse((is_note(path), *is_new, when(path))));
 
         // Names first. They take little room, and each can be the one that matters.
-        let most = FILES.min(self.room / FILE_NAME / 4).max(1);
-        let mut room = self.room.saturating_sub(most * FILE_NAME);
-        let mut compared = COMPARED;
+        let most = FILES.min(room / FILE_NAME / 4).max(1);
+        let mut room = room.saturating_sub(most * FILE_NAME);
+        let mut left_to_compare = COMPARED;
         let mut found = Vec::new();
         let mut files_also_in_project = 0;
+        let real_folder = real_path(folder)?;
         for (_, path) in files {
             if self.stop.load(SeqCst) {
                 return None;
             }
-            if found.len() == most {
+            // The others still count, and may not be lost.
+            let is_full = found.len() == most;
+            if is_full && project.is_none() {
                 break;
             }
-            match self.file(folder, &path, project, &mut compared, &mut room) {
-                Look::Lost(file) => found.push(file),
-                Look::Same => files_also_in_project += 1,
-                Look::NoFile => {}
+            // Before anything opens it, because a link can lead to another computer.
+            let is_inside = || real_path(&path).is_some_and(|path| path.starts_with(&real_folder));
+            if !stays_here(&path) || !is_inside() {
+                continue;
+            }
+            let meta = path.symlink_metadata().ok().filter(Metadata::is_file);
+            let (Some(meta), Ok(name)) = (meta, path.strip_prefix(folder)) else {
+                continue;
+            };
+            let compared = project
+                .map(|project| compare(&path, &meta, &project.join(name), &mut left_to_compare));
+            if compared == Some(Compared::Same) {
+                files_also_in_project += 1;
+            } else if !is_full {
+                found.push(self.file(name, &path, &meta, compared, &mut room));
             }
         }
         Some(Inside {
@@ -252,54 +298,39 @@ impl Reader<'_> {
         })
     }
 
+    /// `compared` is there for a copy.
     fn file(
         &self,
-        folder: &Path,
+        name: &Path,
         path: &Path,
-        project: Option<&Path>,
-        compared: &mut u64,
+        meta: &Metadata,
+        compared: Option<Compared>,
         room: &mut usize,
-    ) -> Look {
-        // Before anything opens it, because a link can lead to another computer.
-        let is_inside = || Some(real_path(path)?.starts_with(real_path(folder)?));
-        if !stays_here(path) || is_inside() != Some(true) {
-            return Look::NoFile;
-        }
-        let meta = path.symlink_metadata().ok().filter(Metadata::is_file);
-        let (Some(meta), Ok(inside)) = (meta, path.strip_prefix(folder)) else {
-            return Look::NoFile;
-        };
-        let name = inside.to_string_lossy().replace('\\', "/");
-        let in_project = match project {
-            Some(project) => match compare(path, &meta, &project.join(inside), compared) {
-                Compared::Same => return Look::Same,
-                Compared::Different => Some(InProject::Different),
-                Compared::Missing => Some(InProject::Missing),
-                Compared::Unclear => None,
-            },
-            None => None,
-        };
-        let text = text_of(&name, path, &meta, project.is_none(), *room);
+    ) -> Found {
+        let name = name.to_string_lossy().replace('\\', "/");
+        let text = text_of(&name, path, meta, compared.is_none(), *room);
         let text = text.map(|text| self.names.text(&text).into_owned());
-        *room -= text.as_ref().map_or(0, String::len).min(*room);
-        Look::Lost(Found {
+        *room = room.saturating_sub(text.as_ref().map_or(0, length));
+        Found {
             name: self.names.name(&name),
             kilobytes: meta.len().div_ceil(1024),
-            in_project,
+            in_project: match compared {
+                Some(Compared::Different) => Some(InProject::Different),
+                Some(Compared::Missing) => Some(InProject::Missing),
+                _ => None,
+            },
             left_out: text.as_ref().err().copied(),
             text: text.ok(),
-        })
+        }
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum Look {
-    Lost(Found),
-    Same,
-    /// Such as a link that leads out of the folder.
-    NoFile,
+/// What this takes in the question.
+fn length(value: &impl Serialize) -> usize {
+    serde_json::to_string(value).map_or(0, |text| text.len())
 }
 
+#[derive(PartialEq, Eq)]
 enum Compared {
     Same,
     Different,
@@ -351,11 +382,18 @@ fn text_of(
     if limit == 0 {
         return Err(LeftOut::NoRoom);
     }
-    let read = file.take(limit as u64 + 1).read_to_end(&mut bytes);
+    let read = file.take((limit + AHEAD) as u64).read_to_end(&mut bytes);
     read.map_err(|_| LeftOut::NoText)?;
     let is_cut = bytes.len() > limit;
-    let text = decode(&bytes, is_cut).filter(|text| !text.contains('\0'));
-    let text = text.ok_or(LeftOut::NoText)?;
+    let whole = decode(&bytes, is_cut).filter(|text| !text.contains('\0'));
+    let whole = whole.ok_or(LeftOut::NoText)?;
+    if secrets::in_text(&whole) {
+        return Err(LeftOut::MayHoldSecrets);
+    }
+    if chats::in_text(&whole) {
+        return Err(LeftOut::Chat);
+    }
+    let text = decode(&bytes[..limit.min(bytes.len())], is_cut).ok_or(LeftOut::NoText)?;
     // Half of a key at the end would not look like one. Some languages have no spaces.
     let end = |(at, c): (usize, char)| (!c.is_ascii_graphic()).then_some(at + c.len_utf8());
     let text = match text.char_indices().rev().find_map(end) {
@@ -363,12 +401,6 @@ fn text_of(
         _ if is_cut => return Err(LeftOut::NoText),
         _ => &text,
     };
-    if secrets::in_text(text) {
-        return Err(LeftOut::MayHoldSecrets);
-    }
-    if chats::in_text(text) {
-        return Err(LeftOut::Chat);
-    }
     let more = if is_cut { "\n(goes on)" } else { "" };
     Ok(format!("{text}{more}"))
 }

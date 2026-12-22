@@ -105,13 +105,17 @@ fn a_secret_behind_the_beginning_is_not_sent_in_parts() {
     let lab = Lab::new();
     lab.copy("copy");
     let key = format!("password={}", "k".repeat(200));
-    // The limit is in the middle of the password.
-    let before = "word ".repeat(TEXT / 5 - 10);
-    lab.write("copy/long.md", &format!("{before}\n{key}\n"));
+    let words = |count| "word ".repeat(count);
+    // The limit is right after the word "password".
+    let cut = format!("{}\n{key}\n", words(TEXT / 5 - 2));
+    lab.write("copy/cut.md", &cut);
+    lab.write("copy/long.md", &format!("{}\n{key}\n", words(TEXT / 4)));
     lab.write("copy/one-line.md", &"k".repeat(TEXT * 2));
     let inside = look_at_copy(&lab);
+    let cut = file(&inside, "cut.md");
+    assert_eq!(cut.left_out, Some(LeftOut::MayHoldSecrets));
     let text = file(&inside, "long.md").text.as_deref().unwrap();
-    assert!(text.ends_with("(goes on)") && !text.contains("kkk"));
+    assert!(text.ends_with("word\n(goes on)"));
     assert!(text.len() <= TEXT + 20);
     let line = file(&inside, "one-line.md");
     assert_eq!(line.left_out, Some(LeftOut::NoText));
@@ -130,10 +134,9 @@ fn never_follows_a_link_out_of_the_folder() {
 
     // Also not one that comes from Git's list.
     let (folder, diary) = (lab.path("copy"), lab.path("copy/scratch/diary.md"));
-    let found = with_reader(1000, |reader| {
-        reader.file(&folder, &diary, None, &mut COMPARED.clone(), &mut 1000)
-    });
-    assert_eq!(found, Look::NoFile);
+    let listed = vec![(true, diary)];
+    let found = with_reader(1000, |reader| reader.files(&folder, listed, None, 1000));
+    assert!(found.unwrap().files.is_empty());
     // Nor on the side of the project.
     lab.write("copy/other/diary.md", "Dear diary");
     lab.junction("app/other", "private");
@@ -166,6 +169,21 @@ fn the_one_file_that_is_lost_is_not_hidden_by_those_that_are_not() {
 }
 
 #[test]
+fn counts_only_files_that_would_be_lost() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    for number in 0..FILES + 5 {
+        lab.write(&format!("copy/{number}.md"), "x");
+        for folder in ["app", "copy"] {
+            lab.write(&format!("{folder}/{number}.txt"), "same");
+        }
+    }
+    let inside = look_at_copy(&lab);
+    assert_eq!((inside.read(), inside.unread()), (FILES, 5));
+    assert_eq!(inside.files_also_in_project, FILES + 5);
+}
+
+#[test]
 fn a_branch_that_is_called_like_an_option_changes_no_file() {
     let lab = Lab::new();
     lab.write("app/notes.txt", "Three months of work");
@@ -188,16 +206,26 @@ fn a_branch_that_is_called_like_an_option_changes_no_file() {
 #[test]
 fn what_a_browser_keeps_does_not_take_the_place_of_other_files() {
     let lab = Lab::new();
-    lab.write("scratch/profile/Local State", "{}");
-    for number in 0..FILES + 10 {
-        lab.write(&format!("scratch/profile/Default/{number}.md"), "x");
+    // The last one ran without a window.
+    let signs = [
+        "chrome/Local State",
+        "firefox/cookies.sqlite",
+        "hidden/Default/Local Storage/leveldb/1.log",
+    ];
+    for sign in signs {
+        lab.write(&format!("scratch/{sign}"), "x");
+    }
+    for number in 0..FILES {
+        for browser in ["chrome", "firefox", "hidden"] {
+            lab.write(&format!("scratch/{browser}/Default/{number}.md"), "x");
+        }
     }
     lab.write("scratch/plan.txt", "Step one");
     let item = scratch(&lab);
     let inside = look(std::slice::from_ref(&item)).remove(&item.id).unwrap();
     assert_eq!(inside.files.len(), 1);
     assert_eq!(inside.files[0].text.as_deref(), Some("Step one"));
-    assert_eq!(inside.unread(), FILES + 11);
+    assert_eq!(inside.unread(), 3 * FILES + 3);
 }
 
 #[test]
@@ -302,6 +330,27 @@ fn a_very_long_list_leaves_little_room_for_each_item() {
 }
 
 #[test]
+fn a_long_story_leaves_room_for_files() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    for number in 0..5 {
+        lab.write(&format!("copy/{number}.ts"), "x");
+        lab.git("copy", &["add", "-A"]);
+        let message = format!("{number} {}", "word ".repeat(100));
+        lab.git("copy", &["commit", "-q", "-m", &message]);
+    }
+    lab.write("copy/notes.md", &"\"word\"\n".repeat(TEXT));
+    let item = lab.scan_copy();
+    let room = 2000;
+    let inside = with_reader(room, |reader| reader.item(&item)).unwrap();
+    let sent = serde_json::to_string(&inside).unwrap();
+    let story = inside.story.as_ref().unwrap();
+    assert!((1..5).contains(&story.commits.len()) && story.commits[0].starts_with("4 "));
+    assert_eq!(inside.read(), 1);
+    assert!(sent.len() < room * 2, "{}", sent.len());
+}
+
+#[test]
 fn a_stop_reads_nothing_more() {
     let lab = Lab::new();
     lab.copy("copy");
@@ -324,7 +373,7 @@ fn tells_what_the_work_was_about() {
     lab.write("copy/src/boat.ts", "x");
     commit("add a paper boat");
     lab.write("copy/src/boat.ts", "y");
-    commit("sign in with password: hunter22");
+    commit("change the admin password to hunter22xy");
     let story = look_at_copy(&lab).story.unwrap();
     assert_eq!(story.work_is_in_main_branch, Some(false));
     assert_eq!(story.commits, ["(left out)", "add a paper boat"]);

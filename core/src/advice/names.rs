@@ -8,6 +8,8 @@ use regex::{Captures, Regex};
 
 use super::secrets;
 
+const LEFT_OUT: &str = "(left out)";
+
 pub struct Names {
     person: String,
     /// "C:\Users\sam", also as Claude Code writes it in the name of a folder: "C--Users-sam".
@@ -23,27 +25,45 @@ impl Names {
 
     pub fn of(person: &str) -> Names {
         let letter = |c: char| match c {
+            ' ' => "(?: |%20|-)".into(),
             c if c.is_ascii_alphanumeric() => c.to_string(),
             // Claude Code writes a dash for every other one.
             c if c.is_ascii() => format!("(?:{}|-)", regex::escape(&c.to_string())),
             c => format!("(?:{c}|-)"),
         };
         let name: String = person.chars().map(letter).collect();
-        let home = format!(r"(?i)((?:users|home)(?:[\\/]+|-)){name}($|[^\p{{L}}\p{{N}}])");
+        // Windows also has a short form of it, such as "ADABYR~1".
+        let short: String = person
+            .chars()
+            .filter(|c| !" .".contains(*c))
+            .take(6)
+            .collect();
+        let short = regex::escape(&short);
+        let home =
+            format!(r"(?i)((?:users|home)(?:[\\/]+|-))(?:{name}|{short}~\d)($|[^\p{{L}}\p{{N}}])");
         Names {
             person: person.into(),
             home: (!person.is_empty()).then(|| Regex::new(&home).expect("a good pattern")),
         }
     }
 
-    /// Of an item, a file, or a commit. The name of the home folder is the name of the person.
+    /// Of an item or a file. The name of the home folder is the name of the person.
     pub fn name(&self, name: &str) -> String {
         if secrets::in_line(name) {
-            "(left out)".into()
+            LEFT_OUT.into()
         } else if name.to_lowercase() == self.person.to_lowercase() {
             "home folder".into()
         } else {
             self.text(name).into_owned()
+        }
+    }
+
+    /// What somebody wrote about a commit.
+    pub fn message(&self, message: &str) -> String {
+        if secrets::in_text(message) {
+            LEFT_OUT.into()
+        } else {
+            self.text(message).into_owned()
         }
     }
 
@@ -79,9 +99,14 @@ mod tests {
                 "/c/Users/me/x and /c/Users/me",
             ),
             (r"C:\Users\ada.byronic", r"C:\Users\ada.byronic"),
+            (r"C:\Users\ADABYR~1\Temp", r"C:\Users\me\Temp"),
         ] {
             assert_eq!(names.text(text), sent);
         }
+        let spaced = Names::of("Ada Byron")
+            .text("file:///C:/Users/Ada%20Byron/x")
+            .into_owned();
+        assert_eq!(spaced, "file:///C:/Users/me/x");
         assert_eq!(Names::of("").name("boat"), "boat");
     }
 

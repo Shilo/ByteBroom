@@ -11,7 +11,7 @@ use tempfile::TempDir;
 
 use super::*;
 use crate::model::Event;
-use crate::scan::tests::{Lab, of};
+use crate::scan::tests::{Lab, of, set_time};
 use set_aside::long;
 
 struct FakeBin {
@@ -78,11 +78,6 @@ impl FakeBin {
 /// Long ago, so that nothing is busy. Always the same, so that it changes nothing twice.
 fn old() -> SystemTime {
     UNIX_EPOCH + Duration::from_secs(1_700_000_000)
-}
-
-fn set_time(file: &Path, time: SystemTime) {
-    let file = File::options().write(true).open(file).unwrap();
-    file.set_modified(time).unwrap();
 }
 
 /// Makes all files old, except those in repositories.
@@ -421,6 +416,25 @@ fn a_link_that_took_the_place_of_a_folder_is_not_followed() {
     }
     assert!(lab.path("moved1/x").exists() && lab.path("moved2/a").exists());
     assert!(lab.path("moved3/package.json").exists() && bin.is_empty());
+}
+
+#[test]
+fn a_file_that_arrived_just_now_with_an_old_date_is_new() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    age(&lab.root);
+    // Explorer and unzip keep the date of the original. Only the creation time is now.
+    for file in ["copy/assets/logo.psd", "temp/claude/one/unzipped/a"] {
+        lab.write(file, "x");
+        let file = File::options().write(true).open(lab.path(file));
+        file.unwrap().set_modified(old()).unwrap();
+    }
+    let items = lab.look();
+    let keeps: Vec<_> = [Kind::Copies, Kind::Temp]
+        .iter()
+        .map(|kind| of(&items, *kind)[0].keep)
+        .collect();
+    assert_eq!(keeps, [Some(Keep::Busy), Some(Keep::Busy)]);
 }
 
 // Copies

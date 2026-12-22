@@ -69,6 +69,7 @@ There is no deletion mode setting. The kind of item decides.
 For every item, right before deleting:
 
 - Check it again. Skip it if anything changed since the scan, or if a file in it (for packages: anywhere in their project) changed in the last few minutes, because an agent may be working there.
+- A file is as new as the later of two dates: when it last changed, and when it arrived in its folder. Copied and unzipped files keep an old date.
 - Never follow links.
 - Rename the folder. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
 - Measure it again under its new name, where no program expects it. Packages keep their name, because Git ignores them only under that name.

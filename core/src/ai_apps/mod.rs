@@ -249,8 +249,7 @@ mod testing {
     }
 
     pub fn set_age(path: &Path, age: Duration) {
-        let file = fs::File::options().write(true).open(path).unwrap();
-        file.set_modified(SystemTime::now() - age).unwrap();
+        crate::scan::tests::set_time(path, SystemTime::now() - age);
     }
 
     /// Looks at this PC's real folders and prints totals only. Run with `--ignored --nocapture`.

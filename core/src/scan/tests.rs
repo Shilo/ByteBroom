@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::os::windows::fs::FileTimesExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -155,6 +156,13 @@ fn names(items: &[Item], kind: Kind) -> Vec<String> {
     of(items, kind).into_iter().map(|item| item.name).collect()
 }
 
+/// As if the file arrived at this time and never changed again.
+pub(crate) fn set_time(file: &Path, time: SystemTime) {
+    let file = fs::File::options().write(true).open(file).unwrap();
+    let times = fs::FileTimes::new().set_modified(time).set_created(time);
+    file.set_times(times).unwrap();
+}
+
 fn text(path: &Path) -> String {
     path.to_str().unwrap().to_owned()
 }
@@ -220,10 +228,7 @@ fn packages_know_when_their_project_last_changed() {
         lab.write(file, "x");
     }
     let day = |days: u64| SystemTime::UNIX_EPOCH + Duration::from_secs(days * 86400);
-    let set = |path: &str, days| {
-        let file = fs::File::options().write(true).open(lab.path(path));
-        file.unwrap().set_modified(day(days)).unwrap();
-    };
+    let set = |path: &str, days| set_time(&lab.path(path), day(days));
     for file in ["package.json", ".gitignore", "node_modules/x"] {
         set(&format!("app/{file}"), 100);
     }
@@ -475,10 +480,7 @@ fn keeps_packages_of_a_project_that_changed_minutes_ago() {
     let lab = Lab::new();
     lab.write("app/node_modules/x", "x");
     let old = SystemTime::now() - Duration::from_secs(90 * 86400);
-    let set = |path: &str, time| {
-        let file = fs::File::options().write(true).open(lab.path(path));
-        file.unwrap().set_modified(time).unwrap();
-    };
+    let set = |path: &str, time| set_time(&lab.path(path), time);
     for file in ["package.json", ".gitignore", "node_modules/x"] {
         set(&format!("app/{file}"), old);
     }

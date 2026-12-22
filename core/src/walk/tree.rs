@@ -26,11 +26,9 @@ pub struct Folder {
     name: OsString,
     /// Only the files directly inside.
     own: Size,
-    /// Holds a `.git`, even a damaged one.
-    pub dot_git: bool,
     /// Holds a `.git` that Git can use.
     pub checkout: bool,
-    /// Holds a `.git` or is Git storage itself, such as a bare repository.
+    /// A checkout, or Git storage itself, such as a bare repository.
     pub repository: bool,
     /// Named like packages or build output, with the project file that proves it.
     pub package: bool,
@@ -203,13 +201,11 @@ struct Found {
 fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
     let mut own = Size::default();
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
-    let (mut dot_git, mut checkout) = (false, false);
+    let mut checkout = false;
     let mut storage_parts = 0;
     read_folder(&task.path, &mut own, |entry, meta| {
         let name = entry.file_name();
-        // Python's uv leaves an empty `.git` file in its cache. That is no project.
-        if name.eq_ignore_ascii_case(".git") && !(meta.is_file() && meta.len() == 0) {
-            dot_git = true;
+        if name.eq_ignore_ascii_case(".git") {
             checkout = is_usable(&entry.path());
         }
         storage_parts += usize::from(name == "HEAD" || name == "objects" || name == "refs");
@@ -238,17 +234,16 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             parent: task.parent,
             name: task.name,
             own,
-            dot_git,
             checkout,
-            repository: dot_git || storage_parts == 3,
+            repository: checkout || storage_parts == 3,
             package,
         },
         links,
     }
 }
 
-/// Git cannot use a `.git` that is neither a repository nor a file pointing to one. Clearing old
-/// files from a temp folder leaves such ones behind.
+/// An empty or broken `.git` is no project, so it must not claim the folders around it.
+/// Python's uv leaves empty ones in its cache, and clearing old temp files leaves broken ones.
 fn is_usable(dot_git: &Path) -> bool {
     dot_git.join("HEAD").exists()
         || std::fs::read_to_string(dot_git).is_ok_and(|text| text.starts_with("gitdir:"))

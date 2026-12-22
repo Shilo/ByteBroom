@@ -441,25 +441,23 @@ fn leaves_out_packages_with_a_project_inside() {
 }
 
 #[test]
-fn a_damaged_project_inside_still_counts_as_a_project() {
+fn an_empty_or_broken_git_folder_is_not_a_project() {
     let lab = Lab::new();
     lab.copy("copy");
-    lab.project("copy/scratch/inner");
-    fs::remove_file(lab.path("copy/scratch/inner/.git/HEAD")).unwrap();
-    lab.write("copy/node_modules/dep/.git/objects/x", "x");
-    let items = lab.scan();
-    assert_eq!(of(&items, Kind::Copies)[0].keep, Some(Keep::InnerProject));
-    assert!(of(&items, Kind::Packages).is_empty());
-}
-
-#[test]
-fn an_empty_git_file_is_not_a_project() {
-    let lab = Lab::new();
-    lab.copy("copy");
+    // Around everything, as in a home folder.
+    fs::create_dir(lab.path(".git")).unwrap();
+    lab.write("package.json", "{}");
+    lab.write("node_modules/x", "x");
+    lab.write("copy/scratch/file/.git", "");
+    fs::create_dir_all(lab.path("copy/scratch/empty/.git")).unwrap();
+    lab.write("copy/scratch/broken/.git/config", "x");
     lab.write("copy/node_modules/dep/.git", "");
+
     let items = lab.scan();
     assert_eq!(of(&items, Kind::Copies)[0].keep, None);
-    assert_eq!(names(&items, Kind::Packages), ["copy/node_modules"]);
+    let packages = of(&items, Kind::Packages);
+    assert_eq!(names(&packages, Kind::Packages), ["copy/node_modules"]);
+    assert_eq!(packages[0].keep, None);
 }
 
 #[test]

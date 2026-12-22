@@ -151,7 +151,7 @@ impl<'a> Judge<'a> {
         let counted = self.counted.lock().unwrap();
         Known {
             checkouts: folders
-                .filter(|(_, folder)| folder.dot_git)
+                .filter(|(_, folder)| folder.checkout)
                 .map(|(id, _)| self.tree.path(id))
                 .collect(),
             counted: counted.iter().map(|&id| self.tree.path(id)).collect(),

@@ -117,7 +117,7 @@ pub fn is_own(package: &OsStr, file: &str) -> bool {
 /// Whether a build tool made this for tests: "debug/app.msi", "freeDebug/app.aab", or
 /// "app-debug.apk". A product can have "debug" in its name too.
 fn is_debug(file: &str) -> bool {
-    file.contains("debug/") || file.contains("-debug.") || file.contains("-debug-")
+    file.contains("debug/") || file.ends_with("-debug.apk")
 }
 
 fn is_environment(package: &OsStr) -> bool {
@@ -193,6 +193,7 @@ mod tests {
         assert!(own("target", "wix/app-1.0.0.msi"));
         assert!(own("target", "release/DebuggerPro.msi"));
         assert!(own("target", "release/my-debugger.msi"));
+        assert!(own("target", "release/node-debug-tools-1.0.msi"));
         assert!(own("build", "outputs/apk/production/app-signed.apk"));
         assert!(own(
             "target",

@@ -190,9 +190,8 @@ impl<'a> Judge<'a> {
             let path = self.tree.path(id);
             let own = walk::own_files(&path);
             let is_unread = !size.unreadable.is_empty() || own.is_none();
-            let mut extras = own.unwrap_or_default();
-            let new_files = extras.len() as u32;
-            extras.truncate(EXTRAS_SHOWN);
+            // All of them, because the cleaner compares them once more.
+            let extras = own.unwrap_or_default();
             let keep = if state.is_none() || is_unread {
                 Some(Keep::Unchecked)
             } else if self.linked.contains(&id) {
@@ -207,7 +206,7 @@ impl<'a> Judge<'a> {
                 copy: is_copy.then(|| self.copy_name(checkout, state)),
                 path: text(&path),
                 bytes: size.bytes,
-                new_files,
+                new_files: extras.len() as u32,
                 extras,
                 last_changed: size.newest,
                 project_changed,

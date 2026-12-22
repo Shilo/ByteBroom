@@ -11,9 +11,6 @@ import type { Found } from './search';
 import { extrasLine, itemLine, itemName, lookLine, lookNames, NAMES_SHOWN, packagesLine, question, reason, someNames } from './text';
 import { enabled, packagesOf, tickBox } from './ticks';
 
-/** The scan names no more than this. */
-const MOST_NAMES = 200;
-
 export function itemRow(item: Listed, now: number, alike: boolean, found: Found | null): HTMLLIElement {
   const id = `item-${item.id}`;
   const name = itemName(item);
@@ -90,7 +87,7 @@ function newFiles(item: Listed) {
   const first = el('p', { class: 'files' }, someNames(all));
   if (all.length <= NAMES_SHOWN) return { first, more: null };
   const more = button({ class: 'link' }, () => {
-    const rows = [...all, ...(all.length < MOST_NAMES ? [] : [t('item.moreFiles')])];
+    const rows = [...all, ...(item.newFiles > all.length ? [t('item.moreFiles')] : [])];
     // It scrolls, so the keyboard has to reach it.
     const full = el('ul', { class: 'files all', tabindex: '0' }, ...rows.map((name) => el('li', {}, name)));
     first.replaceWith(full);

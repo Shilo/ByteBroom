@@ -1312,7 +1312,10 @@ fn a_release_that_appears_while_others_are_deleted_stays() {
     lab.write("app/a/package.json", "");
     lab.commit("app");
     lab.write("app/a/node_modules/x", "x");
-    lab.write("app/build/old.msi", "x");
+    // More than anybody would read, because all of them have to be the same.
+    for number in 0..250 {
+        lab.write(&format!("app/build/{number}.msi"), "x");
+    }
     lab.write("app/build/new.tmp", "x");
     let items = of(&lab.aged(), Kind::Packages);
     let build = lab.path("app/build");
@@ -1325,7 +1328,7 @@ fn a_release_that_appears_while_others_are_deleted_stays() {
         &|event| {
             if let CleanEvent::Cleaned { result } = event {
                 // Nothing in the size, the dates, or the number of releases shows this.
-                let _ = fs::rename(build.join("old.msi"), build.join("old.bak"));
+                let _ = fs::rename(build.join("99.msi"), build.join("old.bak"));
                 let _ = fs::rename(build.join("new.tmp"), build.join("new.msi"));
                 keeps.lock().unwrap().push(result.keep);
             }

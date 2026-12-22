@@ -46,8 +46,8 @@ Status: pre-code. Tech stack, UI, and deletion mode (Recycle Bin or permanent) a
 ## Localization
 
 - User-facing text comes from `src/locales/en.json` (whisper-i18n); never hard-code it.
-- After changing it, update the other languages with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
-- No UI exists yet: when it does, finish `node_modules/whisper-i18n/skills/whisper-setup/SKILL.md` sections 3 to 5 for its framework.
+- After changing it, update the other languages listed in `src/locales/TRANSLATING.md` with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
+- No UI exists yet, so add no text ahead of it. When it does, finish `node_modules/whisper-i18n/skills/whisper-setup/SKILL.md` sections 3 to 7 for its framework.
 
 ## Git
 

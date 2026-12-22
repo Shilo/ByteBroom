@@ -10,18 +10,9 @@ Developers who use AI coding tools, including people who are not Git experts. Ca
 
 ByteBroom, Git, AI app names, file names such as `.env`, and units such as GB. "AI" follows the language's usual form (IA in Spanish, Portuguese, and French; KI in German).
 
-## Terms
-
-| Concept      | es             | zh-Hans | pt-BR     | ja           | de             | fr            | ko       | tr         | id         |
-| ------------ | -------------- | ------- | --------- | ------------ | -------------- | ------------- | -------- | ---------- | ---------- |
-| worktree     | worktree       | 工作树  | worktree  | ワークツリー | Worktree       | worktree      | 워크트리 | worktree   | worktree   |
-| branch       | rama           | 分支    | branch    | ブランチ     | Branch         | branche       | 브랜치   | dal        | branch     |
-| conversation | conversación   | 对话    | conversa  | 会話         | Unterhaltung   | conversation  | 대화     | konuşma    | percakapan |
-| cache        | caché          | 缓存    | cache     | キャッシュ   | Cache          | cache         | 캐시     | önbellek   | cache      |
-| item         | elemento       | 项      | item      | 件 (counter) | Element        | élément       | 항목     | öğe        | item       |
-| delete       | eliminar       | 删除    | excluir   | 削除         | löschen        | supprimer     | 삭제     | silmek     | hapus      |
-
 ## Languages
+
+Create each file with `apply` when the first interface text exists.
 
 | File           | Language              | Notes |
 | -------------- | --------------------- | ----- |

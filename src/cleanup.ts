@@ -45,10 +45,16 @@ export function startCleanup(plan: Plan, callbacks: Callbacks) {
     leave.abort();
     callbacks.keep(items);
   };
-  page.prepend(advicePart(plan, callbacks.stay, keep, signal));
+  const advice = advicePart(plan, callbacks.stay, keep, signal);
+  page.prepend(advice.element);
+  bar.append(advice.status);
   show({ title: reviewTitle(plan), page, bar });
-  scrollTo(0, 0);
-  back.focus({ preventScroll: true });
+  if (callbacks.stay > 0) {
+    advice.next.focus();
+  } else {
+    scrollTo(0, 0);
+    back.focus({ preventScroll: true });
+  }
   announceHeader(...(callbacks.stay > 0 ? [t('advice.kept', plural(callbacks.stay))] : []));
   // An old list says why it cannot be used any more.
   page.addEventListener('click', () => callbacks.isOld() && goBack(), { capture: true, signal });

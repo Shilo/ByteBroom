@@ -1,52 +1,87 @@
-import { askAdviser, findAdvisers, stopAsking } from './backend';
+import { askAdviser, findAdvisers, setKey, stopAsking } from './backend';
 import type { Plan } from './choose';
-import { button, el, type Child } from './dom';
+import { action, button, el, setText, type Child } from './dom';
 import { plural } from './format';
 import { announce, sentences } from './frame';
 import { getLocale, t } from './i18n';
 import { icon } from './icons';
+import { folderButton } from './item-row';
 import { longList } from './long-list';
-import type { App, Item, Review } from './model';
+import type { Adviser, Item, Review } from './model';
 import { line, nameRow } from './review';
-import { appName } from './text';
+import { adviserName, itemName } from './text';
 
-/** Whether the AI app may read files. Never remembered for the next start, so that it is always a choice. */
+/** Those that need an API key. */
+const SERVICES: Adviser[] = ['claudeKey', 'openAiKey', 'deepSeekKey'];
+
+/** Whether the AI may read files. Never remembered for the next start, so that it is always a choice. */
 let full = false;
 
-/** Looked up once, so that the offer is there when the review opens. */
-const advisers = findAdvisers().catch((error): App[] => {
-  console.error(error);
-  return [];
-});
+interface Answer {
+  app: { app: string };
+  review: Review;
+  /** Whether it was a full review. */
+  reads: boolean;
+  asked: Set<Item>;
+  /** Which of its suggestions was kept last. */
+  place: number;
+}
+
+/** Shown again as long as it is about all that is chosen. A new scan makes new items, which it is not about. */
+let last: Answer | null = null;
+
+const look = () =>
+  findAdvisers().catch((error): Adviser[] => {
+    console.error(error);
+    return [];
+  });
+/** Looked up early, so that the offer is there when the review opens. */
+let advisers = look();
 
 /**
- * An optional second opinion from an AI app on this PC. It only points at items. What is chosen changes only when a
- * person presses `keep`. `left` ends when the review does. `stay` items were taken off the list this way before.
+ * An optional second opinion from an AI. It only points at items. What is chosen changes only when a
+ * person presses `keep`. `left` ends when the review does. `stay` items were taken off the list this way before,
+ * and `next` is where the person goes on then. `status` goes into the bar.
  */
-export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (items: Item[]) => void, left: AbortSignal): HTMLElement {
-  const element = el('section', { class: 'part advice' });
+export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (items: Item[]) => void, left: AbortSignal) {
+  const heading = el('h2', { tabindex: '-1' });
+  const element = el('section', { class: 'part advice' }, heading);
+  /** An answer can come while the person reads further down, where the button to delete is in reach. */
+  const status = button({ class: 'link' }, () => {
+    heading.scrollIntoView({ block: 'center' });
+    heading.focus({ preventScroll: true });
+  });
+  let hasNews = false;
+  let inView = true;
+  const showStatus = () => (status.hidden = !hasNews || inView);
+  const watcher = new IntersectionObserver((entries) => {
+    inView = entries.at(-1)!.isIntersecting;
+    showStatus();
+  });
+  watcher.observe(heading);
   /** Packages and branches have nothing to read. */
   const toRead = [...copies, ...temp];
   let asking = 0;
 
-  const draw = (title: string, ...children: Child[]) => {
-    const heading = el('h2', { tabindex: '-1' }, title);
+  const draw = (news: boolean, title: string, ...children: Child[]) => {
     const hadFocus = element.contains(document.activeElement);
-    element.replaceChildren(heading, ...children.filter((child) => child !== null));
-    return { heading, hadFocus };
-  };
-  /** What the app said. The button that had the focus is gone. */
-  const answer = (title: string, ...children: Child[]) => {
-    const { heading, hadFocus } = draw(title, ...children);
+    element.classList.remove('closed');
+    setText(heading, title);
+    setText(status, title);
+    hasNews = news;
+    showStatus();
+    while (heading.nextSibling) heading.nextSibling.remove();
+    element.append(...children.filter((child) => child !== null));
+    // What had it is gone.
     if (hadFocus) heading.focus({ preventScroll: true });
-    announce(title);
   };
   const depth = () => {
     const choice = (value: boolean, name: string, about: string) => {
-      const radio = el('input', { type: 'radio', name: 'depth' });
+      const id = `depth-${value}`;
+      const radio = el('input', { type: 'radio', name: 'depth', 'aria-labelledby': id, 'aria-describedby': `${id}-about` });
       radio.checked = full === value;
       radio.addEventListener('change', () => (full = value));
-      return el('label', {}, radio, el('span', {}, el('strong', {}, name), el('span', {}, about)));
+      return el('label', {}, radio, el('span', {}, el('strong', { id }, name), el('span', { id: `${id}-about` }, about)));
     };
     return el(
       'fieldset',
@@ -56,52 +91,130 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     );
   };
   /** What gets sent, and to whom. */
-  const controls = async () => {
-    const apps = await advisers;
-    const all = apps.map((app, index) =>
-      button({ class: index === 0 ? 'button main' : 'button' }, () => void ask(app), t('advice.ask', { app: appName(app) })),
+  const controls = async (keysOpen = false) => {
+    const ready = await advisers;
+    if (ready.length === 0) return [keys(ready, true)];
+    const all = ready.map((adviser) =>
+      button(
+        { class: 'button', 'data-adviser': adviser },
+        () => void ask(adviser),
+        t('advice.ask', { app: adviserName(adviser) }),
+      ),
     );
     return [
       toRead.length > 0 ? depth() : line(t('advice.quickAbout')),
       line(t('advice.goes')),
       el('div', { class: 'choices' }, ...all),
+      keys(ready, keysOpen),
     ];
   };
-  const offer = async () => draw(t('advice.title'), line(t('advice.about')), ...(await controls()));
+  const offer = async (keysOpen?: boolean) => {
+    const all = await controls(keysOpen);
+    draw(false, t('advice.title'), line(t('advice.about')), ...all);
+  };
 
-  async function ask(own: App) {
+  /** Few people need this, so it waits behind a line. */
+  const keys = (ready: Adviser[], isOpen: boolean) => {
+    const change = async (service: Adviser, key: string | null, next: string) => {
+      await setKey(service, key);
+      advisers = look();
+      await offer(true);
+      element.querySelector<HTMLElement>(next)?.focus();
+      announce(t(key === null ? 'advice.keyRemoved' : 'advice.keySaved', { app: adviserName(service) }));
+    };
+    const rows = SERVICES.map((service) => {
+      const app = { app: adviserName(service) };
+      const id = `key-${service}`;
+      const problem = el('p', { id: `${id}-problem`, class: 'problem' });
+      const failed = (error: unknown, what: string) => {
+        console.error(error);
+        setText(problem, what);
+        announce(what);
+      };
+      if (ready.includes(service)) {
+        const remove = button(
+          { class: 'button', 'aria-label': t('advice.removeKeyOf', app) },
+          () => void change(service, null, `#${id}`).catch((error) => failed(error, t('advice.keyNotRemoved'))),
+          t('advice.removeKey'),
+        );
+        return el('div', { class: 'key' }, el('span', {}, t('advice.keySaved', app)), remove, problem);
+      }
+      const input = el('input', { id, type: 'password', autocomplete: 'off', spellcheck: 'false' });
+      const save = el('button', { class: 'button', 'aria-label': t('advice.saveKeyOf', app) }, t('advice.saveKey'));
+      const form = el('form', { class: 'key' }, el('label', { for: id }, app.app), input, save, problem);
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        change(service, input.value, `[data-adviser=${service}]`).catch((error) => {
+          failed(error, t('advice.keyNotSaved'));
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', problem.id);
+          input.focus();
+        });
+      });
+      return form;
+    });
+    const all = el('details', { class: 'keys' }, el('summary', {}, t('advice.keys'), icon('arrow')), line(t('advice.keysAbout')), ...rows);
+    all.open = isOpen;
+    return all;
+  };
+
+  async function ask(own: Adviser) {
     const turn = ++asking;
-    const app = { app: appName(own) };
+    const app = { app: adviserName(own) };
     const reads = full && toRead.length > 0;
     const stop = button({ class: 'button' }, async () => {
       asking++;
       void stopAsking();
       await offer();
-      element.querySelector('button')?.focus({ preventScroll: true });
     }, t('cleaning.stop'));
-    draw(t('advice.asking', app), el('progress', { 'aria-label': t('advice.asking', app) }), stop);
+    draw(
+      true,
+      t('advice.asking', app),
+      reads ? line(t('advice.slow')) : null,
+      el('progress', { 'aria-label': t('advice.asking', app) }),
+      stop,
+    );
     stop.focus({ preventScroll: true });
     announce(t('advice.asking', app));
     try {
       const review = await askAdviser(own, items.map(({ id }) => id), reads, getLocale());
-      if (turn === asking && !left.aborted) show(app, review, reads);
+      if (turn !== asking || left.aborted) return;
+      last = { app, review, reads, asked: new Set(items), place: 0 };
+      show(last);
+      announce(heading.textContent!);
     } catch (error) {
       if (turn !== asking || left.aborted) return;
       console.error(error);
       const again = await controls();
-      answer(t('advice.failed', app), line(t('advice.failedHint', app)), ...again);
+      if (turn !== asking || left.aborted) return;
+      const hint = t(SERVICES.includes(own) ? 'advice.keyFailedHint' : 'advice.failedHint', app);
+      draw(true, t('advice.failed', app), line(hint), ...again);
+      announce(heading.textContent!);
     }
   }
 
-  function show(app: { app: string }, { advice, read, unread }: Review, reads: boolean) {
+  function show(answer: Answer) {
+    const { app, reads } = answer;
+    const { advice, read, unread } = answer.review;
     const said = new Map(advice.map((one) => [one.id, one]));
     const named = items.filter(({ id }) => said.get(id)?.keep);
     const fine = items.filter(({ id }) => said.get(id)?.keep === false);
     const silent = reads ? toRead.filter(({ id }) => !said.has(id)).length : 0;
-    const list = (all: Item[]) => longList(all, (item) => nameRow(item, line(said.get(item.id)!.why)));
+    const why = (item: Item) => line(said.get(item.id)!.why);
+    const suggestion = (item: Item) => {
+      const problem = el('p', { class: 'problem', role: 'alert' });
+      const keepIt = action({ class: 'button', 'aria-label': t('advice.keepNamed', { name: itemName(item) }) }, () => {
+        answer.place = named.indexOf(item);
+        keep([item]);
+      }, t('advice.keep', plural(1)));
+      return nameRow(item, why(item), el('div', { class: 'choices' }, keepIt, folderButton(item, problem)), problem);
+    };
     const count = plural(named.length);
-    answer(
-      named.length > 0 ? t('advice.found', { ...app, ...count }) : t('advice.nothing', app),
+    const kept = named.length === 0 && stay > 0;
+    draw(
+      true,
+      named.length > 0 ? t('advice.found', { ...app, ...count }) : kept ? t('advice.kept', plural(stay)) : t('advice.nothing', app),
+      kept ? line(t('advice.keptHint')) : null,
       line(
         reads
           ? sentences(
@@ -112,25 +225,35 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
             )
           : t('advice.caveat'),
       ),
-      ...(named.length > 0
-        ? [...list(named), el('div', { class: 'choices' }, button({ class: 'button main' }, () => keep(named), t('advice.keep', count)))]
-        : []),
+      ...longList(named, suggestion),
+      el(
+        'div',
+        { class: 'choices' },
+        named.length > 1 ? action({ class: 'button main' }, () => keep(named), t('advice.keep', count)) : null,
+        button({ class: 'button' }, () => void offer(), t('advice.again')),
+      ),
       fine.length > 0
-        ? el('details', {}, el('summary', {}, t('advice.fine', plural(fine.length)), icon('arrow')), ...list(fine))
+        ? el(
+            'details',
+            {},
+            el('summary', {}, t('advice.fine', plural(fine.length)), icon('arrow')),
+            ...longList(fine, (item) => nameRow(item, why(item))),
+          )
         : null,
     );
   }
 
-  left.addEventListener('abort', () => void stopAsking());
-  if (stay > 0) {
-    draw(t('advice.kept', plural(stay)), line(t('advice.keptHint')));
+  left.addEventListener('abort', () => {
+    watcher.disconnect();
+    void stopAsking();
+  });
+  if (last && items.every((item) => last!.asked.has(item))) {
+    show(last);
   } else {
-    element.hidden = true;
-    void advisers.then(async (apps) => {
-      if (apps.length === 0) return;
-      await offer();
-      element.hidden = false;
-    });
+    // Closed at first: what is about to be deleted matters more.
+    draw(false, t('advice.title'), line(t('advice.about')), button({ class: 'button' }, () => void offer(), t('advice.open')));
+    element.classList.add('closed');
   }
-  return element;
+  const suggestions = element.querySelectorAll<HTMLElement>('.named > .choices > .button');
+  return { element, status, next: suggestions[Math.min(last?.place ?? 0, suggestions.length - 1)] ?? heading };
 }

@@ -3,7 +3,7 @@ import { ago, list, monthName, plural, roundSize, size, visible } from './format
 import { changedAt, looksFirst, type Group, type Listed, type MinDays, type Project } from './groups';
 import { t } from './i18n';
 import type { Found } from './search';
-import type { App, Drive, Item, Kind } from './model';
+import type { Adviser, App, Drive, Item, Kind } from './model';
 
 export type Phase = 'scanning' | 'done' | 'failed';
 
@@ -24,6 +24,15 @@ const MB = 1024 ** 2;
 // Product names are the same in every language.
 const APPS: Record<App, string> = { t3: 'T3 Code', claude: 'Claude Code', codex: 'Codex', openCode: 'OpenCode' };
 export const appName = (app: App) => APPS[app];
+
+const ADVISERS: Record<Adviser, string> = {
+  claude: APPS.claude,
+  codex: APPS.codex,
+  claudeKey: 'Claude API',
+  openAiKey: 'OpenAI API',
+  deepSeekKey: 'DeepSeek',
+};
+export const adviserName = (adviser: Adviser) => ADVISERS[adviser];
 
 /** Chats are only shown, so they are never part of the promise in the headline. */
 export function headline(view: View): string {

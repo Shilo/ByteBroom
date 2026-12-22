@@ -42,8 +42,8 @@ German, French, Korean, Turkish, and Indonesian.
 1. **Scan.** ByteBroom looks for leftovers without changing anything.
 2. **Choose.** Start with what nobody touched for 30 days, or search for a project. See how much space each item uses and
    tick what can go. Not sure? Copy a question about it for your AI.
-3. **Confirm.** See what will be deleted for good and what will go to the Recycle Bin. If you like, ask Claude Code or
-   Codex for a second opinion first.
+3. **Confirm.** See what will be deleted for good and what will go to the Recycle Bin. If you like, ask an AI for
+   a second opinion first: Claude Code, Codex, or Claude, OpenAI, or DeepSeek with your own API key.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
 
 Programs left running have their own page. Stopping them frees memory, not disk space.

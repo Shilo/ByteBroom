@@ -254,14 +254,16 @@
   },
   "advice": {
     "title": "Quer uma segunda opinião?",
-    "about": "Um app de IA pode olhar esta lista e apontar o que talvez você queira manter. A decisão continua sendo sua.",
+    "about": "Uma IA pode olhar esta lista e apontar o que talvez você queira manter. A decisão continua sendo sua.",
     "quick": "Análise rápida",
-    "quickAbout": "Envia só nomes, tamanhos e datas, nunca o conteúdo dos seus arquivos.",
+    "quickAbout": "Envia só nomes de projetos, pastas, arquivos e branches, com tamanhos e datas.",
     "full": "Análise completa",
-    "fullAbout": "Também envia suas mensagens de commit e o conteúdo dos arquivos que seriam perdidos, para que o app saiba o que são. Isso pode levar alguns minutos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
-    "goes": "O app envia isso ao serviço online dele, e isso conta no uso do seu próprio plano.",
+    "fullAbout": "Também envia mensagens de commit e o conteúdo dos arquivos que seriam perdidos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
+    "open": "Perguntar a uma IA",
+    "goes": "Isso vai pela internet para a IA que você consultar. Conta no uso do seu plano ou é cobrado na sua chave de API.",
     "ask": "Perguntar ao {app}",
     "asking": "O {app} está olhando sua lista",
+    "slow": "Isso pode levar alguns minutos. Enquanto isso, você pode ler a lista abaixo.",
     "found": {
       "one": "O {app} sugere olhar {n} item de novo",
       "other": "O {app} sugere olhar {n} itens de novo"
@@ -282,15 +284,28 @@
     },
     "canBeWrong": "Ele pode errar. Você decide.",
     "fine": {
-      "one": "Nada para manter em {n} item",
-      "other": "Nada para manter em {n} itens"
+      "one": "{n} item sem nada que valha a pena manter",
+      "other": "{n} itens sem nada que valha a pena manter"
     },
     "keep": {
       "one": "Manter este item",
       "other": "Manter estes {n} itens"
     },
+    "keepNamed": "Manter este item: \"{name}\"",
+    "again": "Perguntar de novo",
     "failed": "O {app} não respondeu",
     "failedHint": "Abra o {app} e verifique se você fez login, ou continue sem a opinião dele.",
+    "keyFailedHint": "Verifique se sua chave de {app} funciona e se sua conta tem créditos, ou continue sem essa opinião.",
+    "keys": "Usar uma chave de API",
+    "keysAbout": "Para uma IA que você não tem como app. Você paga cada análise ao fornecedor dela. O Windows guarda a chave, e o ByteBroom a envia só para essa IA.",
+    "saveKey": "Salvar",
+    "saveKeyOf": "Salvar a chave de {app}",
+    "keySaved": "A chave de {app} está salva",
+    "removeKey": "Remover",
+    "removeKeyOf": "Remover a chave de {app}",
+    "keyRemoved": "A chave de {app} foi removida",
+    "keyNotSaved": "Não foi possível salvar esta chave. Verifique se você copiou a chave inteira.",
+    "keyNotRemoved": "Não foi possível remover a chave. Tente de novo.",
     "kept": {
       "one": "{n} item não está mais nesta lista",
       "other": "{n} itens não estão mais nesta lista"
@@ -349,11 +364,11 @@
     },
     "notDisk": "Não é espaço em disco",
     "memory": "{size} de memória",
-    "hint": "Apps de IA iniciaram estes programas e não os encerraram. Encerrá-los libera memória (RAM), não espaço em disco, e não exclui nenhum arquivo.",
+    "hint": "Apps de IA iniciaram estes programas e não os encerraram. Encerrá-los libera memória (RAM), não espaço em disco.",
     "mayStop": "Você pode encerrar estes",
     "nothing": "Não há nada para encerrar no momento.",
     "explained": "Um servidor mostra um projeto em um navegador neste PC. Um navegador de teste é um navegador oculto que um agente usou para verificar o próprio trabalho.",
-    "lost": "Eles serão encerrados na hora. Tudo o que não tiverem salvo em um arquivo será perdido, e o endereço de um servidor deixará de funcionar. Se um chat ainda estiver testando algo, talvez esse teste precise recomeçar. Precisa de algum deles de novo? Peça ao seu app de IA para iniciá-lo.",
+    "lost": "Eles serão encerrados na hora, e tudo o que não tiverem salvo em um arquivo será perdido. Precisa de algum deles de novo? Peça ao seu app de IA para iniciá-lo.",
     "haveToStay": "Estes precisam ficar por enquanto",
     "apps": "Apps de IA abertos",
     "appsHint": "Isto é o que cada app ocupa, com tudo o que ele iniciou. O ByteBroom não consegue saber do que seus chats ainda precisam, então não encerra nada aqui. Para liberar essa memória, espere até que nenhum chat esteja trabalhando. Depois, saia do app por completo e abra-o de novo. Fechar a janela dele pode não bastar.",

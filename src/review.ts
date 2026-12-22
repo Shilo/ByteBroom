@@ -13,7 +13,7 @@ export const nameRow = (item: Item, ...more: Child[]) =>
     'li',
     { class: 'named' },
     el('span', { class: 'name' }, itemName(item)),
-    factsOf([...whereLine(item), ...(item.kind === 'branches' ? [] : [item.path])]),
+    factsOf([size(item.bytes), ...whereLine(item), ...(item.kind === 'branches' ? [] : [item.path])]),
     ...more,
   );
 

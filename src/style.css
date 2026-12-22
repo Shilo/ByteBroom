@@ -155,7 +155,28 @@ main {
 
 /* The second opinion */
 
-.depth {
+.advice > h2:focus {
+  outline: none;
+}
+
+.advice.closed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.advice.closed > .button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  margin-block: 0.875rem;
+}
+
+.advice.closed > p {
+  margin-bottom: 0.875rem;
+}
+
+fieldset.depth {
+  display: flex;
   flex-direction: column;
   align-items: start;
   gap: 0.5rem;
@@ -180,10 +201,73 @@ main {
   font-weight: 600;
 }
 
+.keys > p {
+  margin: 0 1rem 0.75rem;
+  max-width: 68ch;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 1rem 0.75rem;
+}
+
+.key > :first-child {
+  flex: 0 0 7rem;
+}
+
+.key > span:first-child {
+  flex: 1 1 7rem;
+}
+
+.key > input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  background: var(--page);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+.key > .problem {
+  flex-basis: 100%;
+}
+
+@container (max-width: 27rem) {
+  .key > label:first-child {
+    flex-basis: 100%;
+  }
+}
+
 .advice > .choices,
-.advice > .button,
+.advice:not(.closed) > .button,
 .advice > progress {
   margin-top: 0.75rem;
+}
+
+.advice > .choices:not(:last-child) {
+  margin-bottom: 0.875rem;
+}
+
+.named:has(> .choices) {
+  padding-block: 0.625rem;
+}
+
+.named > .choices {
+  align-items: center;
+  margin-top: 0.375rem;
+}
+
+.named .open-folder {
+  margin-block: 0;
+}
+
+.bar .link {
+  margin-inline-start: auto;
+  text-align: end;
 }
 
 .advice > progress {
@@ -1176,6 +1260,19 @@ summary > .arrow {
   .bar > .stacked {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+
+  .bar .link {
+    margin: 0;
+    text-align: start;
+  }
+
+  .advice.closed {
+    display: block;
+  }
+
+  .advice.closed > .button {
+    margin-top: 0;
   }
 }
 

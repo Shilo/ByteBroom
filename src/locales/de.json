@@ -254,14 +254,16 @@
   },
   "advice": {
     "title": "Möchtest du eine zweite Meinung?",
-    "about": "Eine KI-App kann diese Liste durchsehen und zeigen, was du vielleicht behalten möchtest. Die Entscheidung bleibt bei dir.",
+    "about": "Eine KI kann diese Liste durchsehen und zeigen, was du vielleicht behalten möchtest. Die Entscheidung bleibt bei dir.",
     "quick": "Kurze Prüfung",
-    "quickAbout": "Schickt nur Namen, Größen und Datumsangaben, nie den Inhalt deiner Dateien.",
+    "quickAbout": "Schickt nur Namen von Projekten, Ordnern, Dateien und Branches, mit Größen und Datumsangaben.",
     "full": "Gründliche Prüfung",
-    "fullAbout": "Schickt auch deine Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden, damit die App erkennt, worum es geht. Das kann ein paar Minuten dauern. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
-    "goes": "Die App schickt das an ihren Online-Dienst, und es wird auf deinen eigenen Tarif angerechnet.",
+    "fullAbout": "Schickt auch Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
+    "open": "Eine KI fragen",
+    "goes": "Das geht online an die KI, die du fragst. Es wird dort auf deinen Tarif angerechnet oder über deinen API-Schlüssel abgerechnet.",
     "ask": "{app} fragen",
     "asking": "{app} sieht sich deine Liste an",
+    "slow": "Das kann ein paar Minuten dauern. Du kannst inzwischen die Liste unten lesen.",
     "found": {
       "one": "{app} rät, {n} Element noch einmal anzusehen",
       "other": "{app} rät, {n} Elemente noch einmal anzusehen"
@@ -282,15 +284,28 @@
     },
     "canBeWrong": "Sie kann sich irren. Du entscheidest.",
     "fine": {
-      "one": "Nichts zu behalten in {n} Element",
-      "other": "Nichts zu behalten in {n} Elementen"
+      "one": "{n} Element, in dem nichts Erhaltenswertes ist",
+      "other": "{n} Elemente, in denen nichts Erhaltenswertes ist"
     },
     "keep": {
       "one": "Dieses Element behalten",
       "other": "Diese {n} Elemente behalten"
     },
+    "keepNamed": "Dieses Element behalten: „{name}“",
+    "again": "Noch einmal fragen",
     "failed": "{app} hat nicht geantwortet",
     "failedHint": "Öffne {app} und prüfe, ob du angemeldet bist, oder mach ohne die App weiter.",
+    "keyFailedHint": "Prüfe, ob dein Schlüssel für {app} funktioniert und dein Konto Guthaben hat, oder mach ohne diese KI weiter.",
+    "keys": "Einen API-Schlüssel verwenden",
+    "keysAbout": "Für eine KI, die du nicht als App hast. Du bezahlst jede Prüfung beim Anbieter. Windows speichert den Schlüssel, und ByteBroom schickt ihn nur an diese KI.",
+    "saveKey": "Speichern",
+    "saveKeyOf": "Den Schlüssel für {app} speichern",
+    "keySaved": "Der Schlüssel für {app} ist gespeichert",
+    "removeKey": "Entfernen",
+    "removeKeyOf": "Den Schlüssel für {app} entfernen",
+    "keyRemoved": "Der Schlüssel für {app} ist entfernt",
+    "keyNotSaved": "Dieser Schlüssel konnte nicht gespeichert werden. Prüfe, ob du ihn vollständig kopiert hast.",
+    "keyNotRemoved": "Der Schlüssel konnte nicht entfernt werden. Versuche es noch einmal.",
     "kept": {
       "one": "{n} Element ist nicht mehr auf dieser Liste",
       "other": "{n} Elemente sind nicht mehr auf dieser Liste"
@@ -349,11 +364,11 @@
     },
     "notDisk": "Das ist kein Festplattenspeicher",
     "memory": "{size} Arbeitsspeicher",
-    "hint": "KI-Apps haben diese Programme gestartet und nicht beendet. Sie zu beenden gibt Arbeitsspeicher (RAM) frei, keinen Festplattenspeicher, und löscht keine Dateien.",
+    "hint": "KI-Apps haben diese Programme gestartet und nicht beendet. Sie zu beenden gibt Arbeitsspeicher (RAM) frei, keinen Festplattenspeicher.",
     "mayStop": "Diese kannst du beenden",
     "nothing": "Im Moment gibt es nichts zu beenden.",
     "explained": "Ein Server zeigt ein Projekt in einem Browser auf diesem PC. Ein Test-Browser ist ein unsichtbarer Browser, mit dem ein Agent seine Arbeit geprüft hat.",
-    "lost": "Sie werden sofort beendet. Alles, was sie nicht in einer Datei gespeichert haben, geht verloren, und die Adresse eines Servers funktioniert nicht mehr. Wenn ein Chat noch testet, muss dieser Test vielleicht neu beginnen. Du brauchst eines wieder? Bitte deine KI-App, es zu starten.",
+    "lost": "Sie werden sofort beendet, und alles, was sie nicht in einer Datei gespeichert haben, geht verloren. Du brauchst eines wieder? Bitte deine KI-App, es zu starten.",
     "haveToStay": "Diese müssen vorerst bleiben",
     "apps": "Geöffnete KI-Apps",
     "appsHint": "So viel belegt jede App mit allem, was sie gestartet hat. ByteBroom kann nicht erkennen, was deine Chats noch brauchen, deshalb beendet es hier nichts. Um diesen Arbeitsspeicher freizugeben, warte, bis kein Chat mehr arbeitet. Beende dann die App und öffne sie wieder. Nur ihr Fenster zu schließen, reicht vielleicht nicht.",

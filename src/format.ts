@@ -10,12 +10,13 @@ const DAY = 24 * HOUR;
 
 export const number = (value: number) => formatNumber(value, undefined, getLocale());
 
+/** A number never stands at the end of a line without its unit. */
 const unit = (value: number, name: string, digits: number) =>
   formatNumber(
     value,
     { style: 'unit', unit: name, minimumFractionDigits: digits, maximumFractionDigits: digits },
     getLocale(),
-  );
+  ).replace(' ', '\u00a0');
 
 /** 1024-based, as File Explorer shows it, and never with four digits: "1.0 GB" and not "1,021 MB". */
 export function size(bytes: number): string {

@@ -9,10 +9,10 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use bytebroom_core::advice::{self, Review};
-use bytebroom_core::model::{App, CleanEvent, Event};
+use bytebroom_core::advice::{self, Adviser, Review};
+use bytebroom_core::model::{CleanEvent, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
-use bytebroom_core::reach::stays_here;
+use bytebroom_core::reach::{stays_here, windows_folder};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State, WindowEvent};
 
@@ -60,17 +60,23 @@ fn stop_cleaning(desk: State<'_, Arc<Desk>>) {
     desk.stop();
 }
 
-/// The AI apps on this PC that can give a second opinion.
+/// The AI apps on this PC, and the online services with an API key, that can give a second opinion.
 #[tauri::command]
-async fn find_advisers() -> Result<Vec<App>, String> {
-    in_background(|| Ok(advice::installed())).await
+async fn find_advisers() -> Result<Vec<Adviser>, String> {
+    in_background(|| Ok(advice::advisers())).await
 }
 
-/// Asks an AI app which of these items of the last scan may be worth keeping. It changes nothing.
+/// Saves the API key of a service, or removes it. The window never gets one back.
+#[tauri::command]
+async fn set_key(adviser: Adviser, key: Option<String>) -> Result<(), String> {
+    in_background(move || adviser.set_key(key.as_deref())).await
+}
+
+/// Asks an AI which of these items of the last scan may be worth keeping. It changes nothing.
 /// Only a `full` review lets it read files.
 #[tauri::command]
 async fn ask_adviser(
-    app: App,
+    adviser: Adviser,
     ids: Vec<u32>,
     full: bool,
     language: String,
@@ -83,7 +89,7 @@ async fn ask_adviser(
     // ByteBroom's own folder, because nobody puts instructions for an AI there.
     let folder = handle.path().app_local_data_dir();
     let folder = folder.map_err(|error| error.to_string())?;
-    in_background(move || advisers.ask(app, &items, full, &language, &folder)).await
+    in_background(move || advisers.ask(adviser, &items, full, &language, &folder)).await
 }
 
 #[tauri::command]
@@ -121,8 +127,8 @@ fn open_folder(path: String) -> Result<(), String> {
     // A name cannot hold a quote, and Explorer takes a forward slash for an option.
     let path: PathBuf = path.components().collect();
     // By its full path, or Windows would look for it beside `bytebroom.exe` first.
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows has no folder")?;
-    std::process::Command::new(Path::new(&windows).join("explorer.exe"))
+    let windows = windows_folder().ok_or("Windows has no folder")?;
+    std::process::Command::new(windows.join("explorer.exe"))
         .raw_arg(format!("\"{}\"", path.display()))
         .spawn()
         .map(drop)
@@ -156,6 +162,7 @@ fn main() {
             clean,
             stop_cleaning,
             find_advisers,
+            set_key,
             ask_adviser,
             stop_asking,
             look_at_programs,

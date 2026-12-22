@@ -1,5 +1,5 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
-import type { App, CleanEvent, Review, ScanEvent } from './model';
+import type { Adviser, CleanEvent, Review, ScanEvent } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
@@ -20,14 +20,20 @@ export async function stopCleaning(): Promise<void> {
   await invoke('stop_cleaning');
 }
 
-/** The AI apps on this PC that can give a second opinion. */
-export async function findAdvisers(): Promise<App[]> {
+/** Those that can give a second opinion now. */
+export async function findAdvisers(): Promise<Adviser[]> {
   return sample ? sample.findAdvisers() : invoke('find_advisers');
 }
 
+/** Saves the API key of a service. `null` removes it. */
+export async function setKey(adviser: Adviser, key: string | null): Promise<void> {
+  if (sample) return sample.setKey(adviser, key);
+  await invoke('set_key', { adviser, key });
+}
+
 /** Only a `full` review sends what is in files. `language` is the one to answer in. */
-export async function askAdviser(app: App, ids: number[], full: boolean, language: string): Promise<Review> {
-  return sample ? sample.askAdviser(app, ids, full) : invoke('ask_adviser', { app, ids, full, language });
+export async function askAdviser(adviser: Adviser, ids: number[], full: boolean, language: string): Promise<Review> {
+  return sample ? sample.askAdviser(adviser, ids, full) : invoke('ask_adviser', { adviser, ids, full, language });
 }
 
 export async function stopAsking(): Promise<void> {

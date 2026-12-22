@@ -227,14 +227,16 @@
   },
   "advice": {
     "title": "Ingin pendapat kedua?",
-    "about": "Aplikasi AI bisa memeriksa daftar ini dan menunjukkan apa yang mungkin ingin Anda pertahankan. Keputusan tetap di tangan Anda.",
+    "about": "AI bisa memeriksa daftar ini dan menunjukkan apa yang mungkin ingin Anda pertahankan. Keputusan tetap di tangan Anda.",
     "quick": "Tinjauan cepat",
-    "quickAbout": "Hanya mengirim nama, ukuran, dan tanggal, tidak pernah mengirim isi file Anda.",
+    "quickAbout": "Hanya mengirim nama proyek, folder, file, dan branch, beserta ukuran dan tanggal.",
     "full": "Tinjauan lengkap",
-    "fullAbout": "Juga mengirim pesan commit Anda dan isi file yang akan hilang, agar aplikasi itu tahu apa isinya. Ini bisa memakan waktu beberapa menit. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
-    "goes": "Aplikasi itu mengirimnya ke layanan online-nya, dan ini memakai kuota langganan Anda sendiri.",
+    "fullAbout": "Juga mengirim pesan commit dan isi file yang akan hilang. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
+    "open": "Tanya AI",
+    "goes": "Ini dikirim secara online ke AI yang Anda tanya. Ini memakai kuota langganan Anda di sana, atau ditagihkan ke kunci API Anda.",
     "ask": "Tanya {app}",
     "asking": "{app} sedang melihat daftar Anda",
+    "slow": "Ini bisa memakan waktu beberapa menit. Sementara itu, Anda bisa membaca daftar di bawah.",
     "found": {
       "other": "{app} menyarankan {n} item dilihat lagi"
     },
@@ -251,14 +253,27 @@
     },
     "canBeWrong": "Aplikasi itu bisa saja keliru. Anda yang memutuskan.",
     "fine": {
-      "other": "Tidak ada yang perlu dipertahankan di {n} item"
+      "other": "{n} item tanpa isi yang perlu dipertahankan"
     },
     "keep": {
       "1": "Pertahankan item ini",
       "other": "Pertahankan {n} item ini"
     },
+    "keepNamed": "Pertahankan item ini: “{name}”",
+    "again": "Tanya lagi",
     "failed": "{app} tidak menjawab",
     "failedHint": "Buka {app} dan pastikan Anda sudah masuk, atau lanjutkan tanpa aplikasi itu.",
+    "keyFailedHint": "Pastikan kunci Anda untuk {app} berfungsi dan akun Anda memiliki saldo, atau lanjutkan tanpa AI itu.",
+    "keys": "Gunakan kunci API",
+    "keysAbout": "Untuk AI yang tidak Anda miliki sebagai aplikasi. Anda membayar setiap pemeriksaan kepada penyedianya. Windows menyimpan kunci itu, dan ByteBroom hanya mengirimnya ke AI tersebut.",
+    "saveKey": "Simpan",
+    "saveKeyOf": "Simpan kunci untuk {app}",
+    "keySaved": "Kunci untuk {app} tersimpan",
+    "removeKey": "Hapus",
+    "removeKeyOf": "Hapus kunci untuk {app}",
+    "keyRemoved": "Kunci untuk {app} sudah dihapus",
+    "keyNotSaved": "Kunci ini tidak bisa disimpan. Pastikan Anda menyalinnya secara lengkap.",
+    "keyNotRemoved": "Kunci tidak bisa dihapus. Coba lagi.",
     "kept": {
       "other": "{n} item tidak ada lagi di daftar ini"
     },
@@ -311,11 +326,11 @@
     },
     "notDisk": "Ini bukan ruang disk",
     "memory": "{size} memori",
-    "hint": "Aplikasi AI menjalankan program ini dan tidak menghentikannya. Menghentikannya mengosongkan memori (RAM), bukan ruang disk, dan tidak menghapus file apa pun.",
+    "hint": "Aplikasi AI menjalankan program ini dan tidak menghentikannya. Menghentikannya mengosongkan memori (RAM), bukan ruang disk.",
     "mayStop": "Ini bisa Anda hentikan",
     "nothing": "Saat ini tidak ada yang bisa dihentikan.",
     "explained": "Server menampilkan proyek di browser pada PC ini. Browser uji adalah browser tersembunyi yang dipakai agen AI untuk memeriksa hasil kerjanya.",
-    "lost": "Program langsung berhenti. Apa pun yang belum disimpannya ke file akan hilang, dan alamat server tidak berfungsi lagi. Jika sebuah chat masih menjalankan pengujian, pengujian itu mungkin harus diulang dari awal. Perlu lagi? Minta aplikasi AI Anda menjalankannya.",
+    "lost": "Program langsung berhenti, dan apa pun yang belum disimpannya ke file akan hilang. Perlu lagi? Minta aplikasi AI Anda menjalankannya.",
     "haveToStay": "Ini harus tetap berjalan untuk saat ini",
     "apps": "Aplikasi AI yang terbuka",
     "appsHint": "Ini memori yang dipakai setiap aplikasi, termasuk semua yang dijalankannya. ByteBroom tidak bisa tahu apa yang masih dibutuhkan chat Anda, jadi tidak ada yang dihentikan di sini. Untuk mengosongkan memori ini, tunggu sampai tidak ada chat yang bekerja. Lalu keluar dari aplikasi itu dan buka lagi. Menutup jendelanya saja mungkin tidak cukup.",

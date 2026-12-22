@@ -62,7 +62,10 @@ export interface Cleaned {
   left: string | null;
 }
 
-/** What an AI app says about an item. Mirrors core/src/advice.rs. */
+/** An AI app on this PC, or an online service with the person's own API key. Mirrors core/src/advice.rs. */
+export type Adviser = 'claude' | 'codex' | 'claudeKey' | 'openAiKey' | 'deepSeekKey';
+
+/** What an AI says about an item. Mirrors core/src/advice.rs. */
 export interface Advice {
   id: number;
   /** Whether a person should look at it again. */

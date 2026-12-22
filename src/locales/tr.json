@@ -254,14 +254,16 @@
   },
   "advice": {
     "title": "İkinci bir görüş ister misiniz?",
-    "about": "Bir yapay zeka uygulaması bu listeye bakıp silmek istemeyebileceğiniz öğeleri gösterebilir. Karar yine sizin.",
+    "about": "Bir yapay zeka bu listeye bakıp silmek istemeyebileceğiniz öğeleri gösterebilir. Karar yine sizin.",
     "quick": "Hızlı inceleme",
-    "quickAbout": "Yalnızca adları, boyutları ve tarihleri gönderir, dosyalarınızın içeriğini asla göndermez.",
+    "quickAbout": "Yalnızca proje, klasör, dosya ve dal adlarını, boyutlar ve tarihlerle birlikte gönderir.",
     "full": "Kapsamlı inceleme",
-    "fullAbout": "Commit mesajlarınızı ve kaybolacak dosyaların içeriğini de gönderir, böylece uygulama bunların ne olduğunu anlayabilir. Bu birkaç dakika sürebilir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
-    "goes": "Uygulama bunu kendi çevrimiçi hizmetine gönderir ve bu kullanım kendi planınızdan düşer.",
+    "fullAbout": "Commit mesajlarını ve kaybolacak dosyaların içeriğini de gönderir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
+    "open": "Yapay zekaya sor",
+    "goes": "Bu, sorduğunuz yapay zekaya çevrimiçi olarak gider. Oradaki planınızdan düşer ya da API anahtarınıza faturalandırılır.",
     "ask": "{app} uygulamasına sor",
     "asking": "{app} listenize bakıyor",
+    "slow": "Bu birkaç dakika sürebilir. Bu sırada aşağıdaki listeyi okuyabilirsiniz.",
     "found": {
       "one": "{app}, {n} öğeye bir daha bakmanızı öneriyor",
       "other": "{app}, {n} öğeye bir daha bakmanızı öneriyor"
@@ -282,15 +284,28 @@
     },
     "canBeWrong": "Yanılabilir. Karar sizin.",
     "fine": {
-      "one": "{n} öğede saklanacak bir şey yok",
-      "other": "{n} öğede saklanacak bir şey yok"
+      "one": "Saklanacak bir şey olmayan {n} öğe",
+      "other": "Saklanacak bir şey olmayan {n} öğe"
     },
     "keep": {
       "one": "Bu öğe kalsın",
       "other": "Bu {n} öğe kalsın"
     },
+    "keepNamed": "Bu öğe kalsın: “{name}”",
+    "again": "Yeniden sor",
     "failed": "{app} yanıt vermedi",
     "failedHint": "{app} uygulamasını açıp oturumunuzun açık olduğunu kontrol edin ya da onsuz devam edin.",
+    "keyFailedHint": "{app} anahtarınızın çalıştığını ve hesabınızda bakiye olduğunu kontrol edin ya da onsuz devam edin.",
+    "keys": "API anahtarı kullan",
+    "keysAbout": "Uygulamasına sahip olmadığınız bir yapay zeka için. Her inceleme için ücreti sağlayıcısına ödersiniz. Anahtarı Windows saklar ve ByteBroom onu yalnızca o yapay zekaya gönderir.",
+    "saveKey": "Kaydet",
+    "saveKeyOf": "{app} anahtarını kaydet",
+    "keySaved": "{app} anahtarı kayıtlı",
+    "removeKey": "Kaldır",
+    "removeKeyOf": "{app} anahtarını kaldır",
+    "keyRemoved": "{app} anahtarı kaldırıldı",
+    "keyNotSaved": "Bu anahtar kaydedilemedi. Tamamını kopyaladığınızı kontrol edin.",
+    "keyNotRemoved": "Anahtar kaldırılamadı. Yeniden deneyin.",
     "kept": {
       "one": "{n} öğe artık bu listede değil",
       "other": "{n} öğe artık bu listede değil"
@@ -349,11 +364,11 @@
     },
     "notDisk": "Bu, disk alanı değildir",
     "memory": "{size} bellek",
-    "hint": "Bu programları yapay zeka uygulamaları başlattı ve durdurmadı. Durdurmak disk alanı değil, bellek (RAM) boşaltır ve hiçbir dosyayı silmez.",
+    "hint": "Bu programları yapay zeka uygulamaları başlattı ve durdurmadı. Durdurmak disk alanı değil, bellek (RAM) boşaltır.",
     "mayStop": "Bunları durdurabilirsiniz",
     "nothing": "Şu anda durdurulacak bir şey yok.",
     "explained": "Sunucu, bir projeyi bu bilgisayardaki bir tarayıcıda gösterir. Test tarayıcısı, bir yapay zeka ajanının işini kontrol etmek için kullandığı gizli bir tarayıcıdır.",
-    "lost": "Programlar hemen durur. Dosyaya kaydetmedikleri her şey kaybolur ve sunucunun adresi artık çalışmaz. Bir sohbet hâlâ test yapıyorsa o testin baştan başlaması gerekebilir. Birini yeniden kullanmanız gerekirse yapay zeka uygulamanızdan onu başlatmasını isteyin.",
+    "lost": "Programlar hemen durur ve dosyaya kaydetmedikleri her şey kaybolur. Birini yeniden kullanmanız gerekirse yapay zeka uygulamanızdan onu başlatmasını isteyin.",
     "haveToStay": "Bunlar şimdilik kalmalı",
     "apps": "Açık olan yapay zeka uygulamaları",
     "appsHint": "Burada her uygulamanın, başlattığı her şeyle birlikte ne kadar bellek kullandığı görünür. ByteBroom sohbetlerinizin hâlâ neye ihtiyacı olduğunu bilemez, bu yüzden burada hiçbir şeyi durdurmaz. Bu belleği boşaltmak için çalışan sohbet kalmayana kadar bekleyin. Sonra uygulamadan çıkıp yeniden açın. Yalnızca penceresini kapatmak yetmeyebilir.",

@@ -48,6 +48,10 @@ fn follow(path: &Path, links: u32) -> bool {
     true
 }
 
+pub fn windows_folder() -> Option<PathBuf> {
+    std::env::var_os("SystemRoot").map(PathBuf::from)
+}
+
 /// Finds an installed program. Windows by itself would first look beside `bytebroom.exe`, which
 /// can be the downloads folder.
 pub fn on_path(program: &str) -> Option<PathBuf> {

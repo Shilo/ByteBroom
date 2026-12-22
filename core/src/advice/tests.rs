@@ -35,6 +35,10 @@ fn advice(id: u32, why: &str) -> Advice {
     }
 }
 
+fn unreadable() -> Result<Vec<Advice>, String> {
+    Err("the answer could not be read".into())
+}
+
 /// The only part of a short list.
 fn question(items: &[Item], inside: Option<&HashMap<u32, Inside>>, language: &str) -> String {
     let mut parts = questions(items, inside, language, PART);
@@ -66,7 +70,7 @@ fn the_app_gets_the_question_and_its_answer_comes_back() {
     let question = question(&items, None, "en");
     let go = AtomicBool::new(false);
     let output = run(
-        App::Claude,
+        Adviser::Claude,
         &app,
         question.clone(),
         folder.path(),
@@ -75,8 +79,8 @@ fn the_app_gets_the_question_and_its_answer_comes_back() {
     )
     .unwrap();
     assert_eq!(
-        read(App::Claude, &output, &items),
-        Some(vec![advice(2, "A database.")])
+        read(Adviser::Claude, &output, &items),
+        Ok(vec![advice(2, "A database.")])
     );
     let got = fs::read_to_string(folder.path().join("question.txt")).unwrap();
     assert_eq!(got.replace("\r\n", "\n"), question);
@@ -88,8 +92,8 @@ fn an_app_gets_every_argument_also_through_a_script() {
     let app = app(&folder, "echo [%*]");
     let go = AtomicBool::new(false);
     let ask = |which| run(which, &app, String::new(), folder.path(), &go, SOON).unwrap();
-    assert!(ask(App::Claude).contains(r#"--tools "" --strict-mcp-config"#));
-    assert!(ask(App::Codex).contains("--disable shell_tool"));
+    assert!(ask(Adviser::Claude).contains(r#"--tools "" --strict-mcp-config"#));
+    assert!(ask(Adviser::Codex).contains("--disable shell_tool"));
 }
 
 #[test]
@@ -101,7 +105,7 @@ fn a_stop_or_the_time_limit_ends_the_app_and_what_it_started() {
     let stop = AtomicBool::new(false);
     let ask = |limit| {
         run(
-            App::Claude,
+            Adviser::Claude,
             &app,
             String::new(),
             folder.path(),
@@ -129,7 +133,14 @@ fn codex_is_cut_off_when_it_uses_a_tool() {
     let go = AtomicBool::new(false);
     let ask = |kind: &str| {
         let app = app(&folder, &step(kind));
-        run(App::Codex, &app, String::new(), folder.path(), &go, SOON)
+        run(
+            Adviser::Codex,
+            &app,
+            String::new(),
+            folder.path(),
+            &go,
+            SOON,
+        )
     };
     for talk in ["reasoning", "agent_message", "error"] {
         assert!(ask(talk).is_ok(), "{talk}");
@@ -261,8 +272,8 @@ fn a_full_review_also_says_what_can_go() {
         ..advice(1, "Output.")
     };
     assert_eq!(
-        read(App::Claude, answer, &items),
-        Some(vec![advice(2, "A plan."), fine])
+        read(Adviser::Claude, answer, &items),
+        Ok(vec![advice(2, "A plan."), fine])
     );
 }
 
@@ -273,13 +284,36 @@ fn an_answer_can_only_point_at_what_was_asked() {
     let answer = format!(
         "Here it is:\n```json\n{{\"keep\":[{{\"id\":2,\"why\":\" {long}\"}},{{\"id\":2,\"why\":\"again\"}},{{\"id\":9,\"why\":\"no\"}}]}}\n```"
     );
-    let keep = read(App::Claude, &answer, &items).unwrap();
+    let keep = read(Adviser::Claude, &answer, &items).unwrap();
     assert_eq!(keep, [advice(2, &long[..LONGEST_REASON])]);
-    assert_eq!(read(App::Claude, r#"{"keep":[]}"#, &items), Some(vec![]));
+    assert_eq!(read(Adviser::Claude, r#"{"keep":[]}"#, &items), Ok(vec![]));
     // An error message of the app must not look like "nothing stands out".
     for no_answer in ["", "Please run /login", "{}", "}{", r#"{"keep":"all"}"#] {
-        assert_eq!(read(App::Claude, no_answer, &items), None, "{no_answer}");
+        assert_eq!(
+            read(Adviser::Claude, no_answer, &items),
+            unreadable(),
+            "{no_answer}"
+        );
     }
+}
+
+#[test]
+fn a_service_answers_in_its_own_wrapping() {
+    let items = [item(1, Kind::Branches, "release/1.0")];
+    let answer = serde_json::json!({"keep": [{"id": 1, "why": "A release."}]}).to_string();
+    let chat = serde_json::json!({"choices": [{"message": {"content": answer}}]}).to_string();
+    let keep = Ok(vec![advice(1, "A release.")]);
+    assert_eq!(read(Adviser::DeepSeekKey, &chat, &items), keep);
+    assert_eq!(
+        read(Adviser::OpenAiKey, r#"{"choices":[]}"#, &items),
+        unreadable()
+    );
+}
+
+#[test]
+fn an_app_has_no_key() {
+    assert!(Adviser::Claude.set_key(Some("lab")).is_err());
+    assert!(Adviser::Codex.set_key(None).is_err());
 }
 
 #[test]
@@ -291,7 +325,7 @@ fn the_last_message_of_codex_is_the_answer() {
         say(r#"{"keep":[{"id":1,"why":"A release."}]}"#)
     );
     let items = [item(1, Kind::Branches, "release/1.0")];
-    let keep = read(App::Codex, &output, &items);
-    assert_eq!(keep, Some(vec![advice(1, "A release.")]));
-    assert_eq!(read(App::Codex, r#"{"keep":[]}"#, &items), None);
+    let keep = read(Adviser::Codex, &output, &items);
+    assert_eq!(keep, Ok(vec![advice(1, "A release.")]));
+    assert_eq!(read(Adviser::Codex, r#"{"keep":[]}"#, &items), unreadable());
 }

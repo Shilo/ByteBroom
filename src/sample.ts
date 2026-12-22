@@ -3,7 +3,7 @@
 // 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
 import { packagesInside } from './choose';
 import { changedAt } from './groups';
-import type { App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
+import type { Adviser, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -235,13 +235,23 @@ export async function stopCleaning(): Promise<void> {
   stopped = true;
 }
 
-export const findAdvisers = async (): Promise<App[]> => (sampleName() === 'noai' ? [] : ['claude', 'codex']);
+const keys = new Set<Adviser>();
+export const findAdvisers = async (): Promise<Adviser[]> => [
+  ...(sampleName() === 'noai' ? [] : (['claude', 'codex'] as const)),
+  ...keys,
+];
 
-/** Claude Code finds something, unless it was asked before. Codex does not answer. */
+export async function setKey(adviser: Adviser, key: string | null): Promise<void> {
+  if (key === null) keys.delete(adviser);
+  else if (/^[!-~]+$/.test(key.trim())) keys.add(adviser);
+  else throw 'this is no API key';
+}
+
+/** They find something, unless one was asked before. Codex and OpenAI do not answer. */
 let asked = false;
-export async function askAdviser(app: App, ids: number[], full: boolean): Promise<Review> {
+export async function askAdviser(adviser: Adviser, ids: number[], full: boolean): Promise<Review> {
   await new Promise((done) => setTimeout(done, 1500));
-  if (app === 'codex') throw 'the answer could not be read';
+  if (adviser === 'codex' || adviser === 'openAiKey') throw 'the answer could not be read';
   const judged = scanned.filter(({ id, kind }) => ids.includes(id) && (kind === 'copies' || kind === 'temp'));
   const advice = judged.map(({ id, name }, index) =>
     !asked && index < 2

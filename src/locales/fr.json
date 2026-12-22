@@ -254,14 +254,16 @@
   },
   "advice": {
     "title": "Envie d’un deuxième avis ?",
-    "about": "Une appli d’IA peut parcourir cette liste et signaler ce que vous voudrez peut-être garder. La décision reste la vôtre.",
+    "about": "Une IA peut parcourir cette liste et signaler ce que vous voudrez peut-être garder. La décision reste la vôtre.",
     "quick": "Examen rapide",
-    "quickAbout": "N’envoie que des noms, des tailles et des dates, jamais le contenu de vos fichiers.",
+    "quickAbout": "N’envoie que des noms de projets, de dossiers, de fichiers et de branches, avec des tailles et des dates.",
     "full": "Examen complet",
-    "fullAbout": "Envoie aussi vos messages de commit et le contenu des fichiers qui seraient perdus, pour que l’appli sache de quoi il s’agit. Cela peut prendre quelques minutes. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
-    "goes": "L’appli envoie cela à son service en ligne, et cela compte dans l’utilisation de votre propre forfait.",
+    "fullAbout": "Envoie aussi des messages de commit et le contenu des fichiers qui seraient perdus. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
+    "open": "Demander à une IA",
+    "goes": "Cela part en ligne vers l’IA que vous interrogez. Cela compte dans l’utilisation de votre forfait, ou est facturé sur votre clé API.",
     "ask": "Demander à {app}",
     "asking": "{app} regarde votre liste",
+    "slow": "Cela peut prendre quelques minutes. En attendant, vous pouvez lire la liste ci-dessous.",
     "found": {
       "one": "{app} suggère de revoir {n} élément",
       "other": "{app} suggère de revoir {n} éléments"
@@ -282,15 +284,28 @@
     },
     "canBeWrong": "Elle peut se tromper. C’est vous qui décidez.",
     "fine": {
-      "one": "Rien à garder dans {n} élément",
-      "other": "Rien à garder dans {n} éléments"
+      "one": "{n} élément sans rien qui vaille la peine d’être gardé",
+      "other": "{n} éléments sans rien qui vaille la peine d’être gardé"
     },
     "keep": {
       "one": "Garder cet élément",
       "other": "Garder ces {n} éléments"
     },
+    "keepNamed": "Garder cet élément : « {name} »",
+    "again": "Demander à nouveau",
     "failed": "{app} n’a pas répondu",
     "failedHint": "Ouvrez {app} et vérifiez que votre session est ouverte, ou continuez sans son avis.",
+    "keyFailedHint": "Vérifiez que votre clé pour {app} fonctionne et que votre compte a du crédit, ou continuez sans son avis.",
+    "keys": "Utiliser une clé API",
+    "keysAbout": "Pour une IA que vous n’avez pas comme appli. Vous payez chaque vérification à son fournisseur. Windows conserve la clé, et ByteBroom ne l’envoie qu’à cette IA.",
+    "saveKey": "Enregistrer",
+    "saveKeyOf": "Enregistrer la clé pour {app}",
+    "keySaved": "La clé pour {app} est enregistrée",
+    "removeKey": "Retirer",
+    "removeKeyOf": "Retirer la clé pour {app}",
+    "keyRemoved": "La clé pour {app} est retirée",
+    "keyNotSaved": "Cette clé n’a pas pu être enregistrée. Vérifiez que vous l’avez copiée en entier.",
+    "keyNotRemoved": "La clé n’a pas pu être retirée. Réessayez.",
     "kept": {
       "one": "{n} élément n’est plus dans cette liste",
       "other": "{n} éléments ne sont plus dans cette liste"
@@ -349,11 +364,11 @@
     },
     "notDisk": "Ce n’est pas de l’espace disque",
     "memory": "{size} de mémoire",
-    "hint": "Des applis d’IA les ont lancés sans les arrêter. Les arrêter libère de la mémoire (RAM), pas de l’espace disque, et ne supprime aucun fichier.",
+    "hint": "Des applis d’IA les ont lancés sans les arrêter. Les arrêter libère de la mémoire (RAM), pas de l’espace disque.",
     "mayStop": "Vous pouvez arrêter ceux-ci",
     "nothing": "Il n’y a rien à arrêter pour le moment.",
     "explained": "Un serveur affiche un projet dans un navigateur sur ce PC. Un navigateur de test est un navigateur caché dont un agent s’est servi pour vérifier son travail.",
-    "lost": "Ils s’arrêteront immédiatement. Tout ce qu’ils n’ont pas enregistré dans un fichier sera perdu, et l’adresse d’un serveur ne fonctionnera plus. Si une discussion est encore en train de tester, ce test devra peut-être recommencer. Besoin d’en relancer un ? Demandez-le à votre appli d’IA.",
+    "lost": "Ils s’arrêteront immédiatement, et tout ce qu’ils n’ont pas enregistré dans un fichier sera perdu. Besoin d’en relancer un ? Demandez-le à votre appli d’IA.",
     "haveToStay": "Ceux-ci doivent rester pour l’instant",
     "apps": "Applis d’IA ouvertes",
     "appsHint": "Voici ce que chaque appli occupe, avec tout ce qu’elle a lancé. ByteBroom ne peut pas savoir ce dont vos discussions ont encore besoin et n’arrête donc rien ici. Pour libérer cette mémoire, attendez qu’aucune discussion ne travaille. Quittez ensuite l’appli et ouvrez-la à nouveau. Fermer sa fenêtre ne suffit pas toujours.",

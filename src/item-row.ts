@@ -37,25 +37,8 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
     'aria-describedby': why ? `${id}-why ${facts.id}` : facts.id,
   };
   const tick = enabled && canTick(item) ? tickBox({ [MAIN]: '', ...said }, () => [item], true) : null;
-  const folder = button(
-    {
-      class: 'open-folder',
-      title: t('item.openFolder'),
-      'aria-label': t('item.openFolderNamed', { name }),
-      // Tab reaches nothing else in a row without a box, so this has to say why it stays.
-      ...(tick ? {} : { [MAIN]: '', 'aria-describedby': said['aria-describedby'] }),
-    },
-    async () => {
-      try {
-        await openFolder(item.path);
-        setText(problem, '');
-      } catch (error) {
-        console.error(error);
-        setText(problem, t('item.openFailed'));
-      }
-    },
-    icon('folder'),
-  );
+  // Tab reaches nothing else in a row without a box, so this has to say why it stays.
+  const folder = folderButton(item, problem, tick ? {} : { [MAIN]: '', 'aria-describedby': said['aria-describedby'] });
 
   const names = look ? newFiles(item) : null;
   const copy = item.kind === 'copies' && (item.keep || item.newFiles > 0) ? copyButton(item, problem) : null;
@@ -79,6 +62,27 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
   if (tick) wholeRow(row, tick.input);
   return el('li', { class: `item${item.keep ? ' kept' : ''}${tick ? '' : ' plain'}` }, row);
 }
+
+/** `problem` is where it says that the folder did not open. */
+export const folderButton = (item: Item, problem: HTMLElement, attributes: Record<string, string> = {}) =>
+  button(
+    {
+      class: 'open-folder',
+      title: t('item.openFolder'),
+      'aria-label': t('item.openFolderNamed', { name: itemName(item) }),
+      ...attributes,
+    },
+    async () => {
+      try {
+        await openFolder(item.path);
+        setText(problem, '');
+      } catch (error) {
+        console.error(error);
+        setText(problem, t('item.openFailed'));
+      }
+    },
+    icon('folder'),
+  );
 
 /** The first names, and a button for the rest. */
 function newFiles(item: Listed) {

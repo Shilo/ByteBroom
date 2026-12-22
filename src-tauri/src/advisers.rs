@@ -1,11 +1,11 @@
-//! Lets one AI app at a time look at what a person chose.
+//! Lets one AI at a time look at what a person chose.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 
-use bytebroom_core::advice::{self, Review};
-use bytebroom_core::model::{App, Item};
+use bytebroom_core::advice::{self, Adviser, Review};
+use bytebroom_core::model::Item;
 
 #[derive(Default)]
 pub struct Advisers {
@@ -16,7 +16,7 @@ pub struct Advisers {
 impl Advisers {
     pub fn ask(
         &self,
-        app: App,
+        adviser: Adviser,
         items: &[Item],
         full: bool,
         language: &str,
@@ -24,7 +24,7 @@ impl Advisers {
     ) -> Result<Review, String> {
         let stop = self.begin();
         std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-        advice::ask(app, items, full, language, folder, &stop)
+        advice::ask(adviser, items, full, language, folder, &stop)
     }
 
     pub fn stop(&self) {

@@ -1,12 +1,15 @@
-//! Asks an AI app of this PC for a second opinion on what a person chose. It only advises.
+//! Asks an AI for a second opinion on what a person chose. It only advises.
 //!
-//! A quick review sends names, sizes, and dates. Only a full review, which a person has to choose,
-//! also sends what is in files. The app runs without tools, because a name or a text on the disk
+//! The AI is an app on this PC, or an online service with the person's own API key. A quick review
+//! sends names, sizes, and dates. Only a full review, which a person has to choose, also sends what
+//! is in files. The AI has no tools, because a name or a text on the disk
 //! can hold orders for it. Its answer can only say something about chosen items, so the worst
 //! wrong answer is one that misses something.
 
 mod inside;
+mod keys;
 mod secrets;
+mod service;
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -21,9 +24,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::inside::Inside;
+use self::service::{SERVICES, Service};
 use crate::at_once::at_once;
 use crate::job::Job;
-use crate::model::{App, Item, Kind};
+use crate::model::{Item, Kind};
 use crate::reach::on_path;
 
 const QUICK_LIMIT: Duration = Duration::from_secs(3 * 60);
@@ -38,6 +42,70 @@ const LONGEST_REASON: usize = 300;
 const PART: usize = 300_000;
 /// How many parts are asked about at the same time.
 const AT_ONCE: usize = 3;
+
+/// Whom to ask.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Adviser {
+    Claude,
+    Codex,
+    ClaudeKey,
+    OpenAiKey,
+    DeepSeekKey,
+}
+
+impl Adviser {
+    /// In the order they are offered. An app comes first, because it needs no key.
+    const ALL: [Adviser; 5] = [
+        Adviser::Claude,
+        Adviser::Codex,
+        Adviser::ClaudeKey,
+        Adviser::OpenAiKey,
+        Adviser::DeepSeekKey,
+    ];
+
+    /// `None` for an app.
+    fn service(self) -> Option<&'static Service> {
+        let [claude, open_ai, deep_seek] = &SERVICES;
+        match self {
+            Adviser::Claude | Adviser::Codex => None,
+            Adviser::ClaudeKey => Some(claude),
+            Adviser::OpenAiKey => Some(open_ai),
+            Adviser::DeepSeekKey => Some(deep_seek),
+        }
+    }
+
+    /// Saves the API key. `None` removes it.
+    pub fn set_key(self, key: Option<&str>) -> Result<(), String> {
+        let service = self.service().ok_or("an app needs no key")?;
+        match key {
+            Some(key) => keys::save(service.name, key),
+            None => keys::remove(service.name),
+        }
+    }
+
+    fn is_ready(self) -> bool {
+        let has_key = |service: &Service| keys::read(service.name).is_some();
+        self.program().is_some() && self.service().is_none_or(has_key)
+    }
+
+    fn program(self) -> Option<PathBuf> {
+        match self {
+            Adviser::Claude => on_path("claude.exe").or_else(|| on_path("claude.cmd")),
+            Adviser::Codex => on_path("codex.exe").or_else(|| on_path("codex.cmd")),
+            _ => service::curl(),
+        }
+    }
+
+    /// What the program reads.
+    fn input(self, question: &str) -> Result<String, String> {
+        let Some(service) = self.service() else {
+            return Ok(question.into());
+        };
+        let key = keys::read(service.name).ok_or("the key is gone")?;
+        Ok(service::request(service, &key, question))
+    }
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Review {
@@ -57,32 +125,31 @@ pub struct Advice {
     pub why: String,
 }
 
-/// The apps that can be asked, in the order they are offered.
-pub fn installed() -> Vec<App> {
-    let apps = [App::Claude, App::Codex];
-    apps.into_iter()
-        .filter(|app| find(*app).is_some())
-        .collect()
+/// Those that can be asked: apps that are installed, and services that have a key.
+pub fn advisers() -> Vec<Adviser> {
+    let all = Adviser::ALL.into_iter();
+    all.filter(|adviser| adviser.is_ready()).collect()
 }
 
 /// Asks which of `items` may be worth keeping. `full` also sends what is in files. `folder` is
-/// where the app runs, and nothing in it may be able to give it settings. `language` is a code
+/// where an app runs, and nothing in it may be able to give it settings. `language` is a code
 /// such as "de".
 pub fn ask(
-    app: App,
+    adviser: Adviser,
     items: &[Item],
     full: bool,
     language: &str,
     folder: &Path,
     stop: &AtomicBool,
 ) -> Result<Review, String> {
-    let program = find(app).ok_or("the app is not installed")?;
+    let program = adviser.program().ok_or("the app is not installed")?;
     let inside = full.then(|| inside::read(items, stop));
     let limit = if full { FULL_LIMIT } else { QUICK_LIMIT };
     let parts = questions(items, inside.as_ref(), language, PART);
     let answers = at_once(AT_ONCE, &parts, |(part, question)| {
-        let output = run(app, &program, question.clone(), folder, stop, limit)?;
-        read(app, &output, part).ok_or("the answer could not be read".into())
+        let input = adviser.input(question)?;
+        let output = run(adviser, &program, input, folder, stop, limit)?;
+        read(adviser, &output, part)
     });
     let advice: Result<Vec<_>, String> = answers.into_iter().collect();
     let advice = advice?.concat();
@@ -105,19 +172,11 @@ fn files(items: &[Item], inside: &HashMap<u32, Inside>) -> (usize, usize) {
     counts.fold((0, 0), |all, one| (all.0 + one.0, all.1 + one.1))
 }
 
-fn find(app: App) -> Option<PathBuf> {
-    match app {
-        App::Claude => on_path("claude.exe").or_else(|| on_path("claude.cmd")),
-        App::Codex => on_path("codex.exe").or_else(|| on_path("codex.cmd")),
-        App::T3 | App::OpenCode => None,
-    }
-}
-
 /// No tools, nothing of the person's own setup, and no chat that stays on the disk. An app that
 /// does not know one of these stops with an error, so it is never asked with more rights.
-fn arguments(app: App) -> &'static [&'static str] {
-    match app {
-        App::Claude => &[
+fn arguments(adviser: Adviser) -> &'static [&'static str] {
+    match adviser {
+        Adviser::Claude => &[
             "--print",
             "--safe-mode",
             "--tools",
@@ -131,7 +190,7 @@ fn arguments(app: App) -> &'static [&'static str] {
             "--model",
             "sonnet",
         ],
-        _ => &[
+        Adviser::Codex => &[
             "exec",
             "--ephemeral",
             "--ignore-user-config",
@@ -159,14 +218,15 @@ fn arguments(app: App) -> &'static [&'static str] {
             "--json",
             "-",
         ],
+        _ => &service::ARGUMENTS,
     }
 }
 
 /// Codex reports each step. A step that is not talk means that it got a tool after all.
-fn is_only_talk(app: App, line: &str) -> bool {
+fn is_only_talk(adviser: Adviser, line: &str) -> bool {
     let step = serde_json::from_str::<Value>(line).ok();
     let step = step.as_ref().and_then(|step| step.get("item")?.get("type"));
-    app != App::Codex
+    adviser != Adviser::Codex
         || step.is_none_or(|step| {
             let talk = ["agent_message", "reasoning", "error"];
             step.as_str().is_some_and(|step| talk.contains(&step))
@@ -174,9 +234,9 @@ fn is_only_talk(app: App, line: &str) -> bool {
 }
 
 fn run(
-    app: App,
+    adviser: Adviser,
     program: &Path,
-    question: String,
+    text: String,
     folder: &Path,
     stop: &AtomicBool,
     limit: Duration,
@@ -189,7 +249,7 @@ fn run(
     // Ends the app and all it started, however this function is left.
     let job = Job::create(None).map_err(|error| error.to_string())?;
     let mut child = Command::new(program)
-        .args(arguments(app))
+        .args(arguments(adviser))
         .current_dir(folder)
         // Otherwise a script such as `codex.cmd` would first look for `node` in `folder`.
         .env("NoDefaultCurrentDirectoryInExePath", "1")
@@ -208,7 +268,7 @@ fn run(
     let (mut input, output) = (child.stdin.take(), child.stdout.take());
     std::thread::spawn(move || {
         // An app that ends early does not read it all.
-        let _ = input.as_mut().map(|to| to.write_all(question.as_bytes()));
+        let _ = input.as_mut().map(|to| to.write_all(text.as_bytes()));
     });
     let output = output.ok_or("the app has no output")?;
     let (send, lines) = mpsc::channel();
@@ -231,7 +291,7 @@ fn run(
             return Err("the app took too long".into());
         }
         match lines.recv_timeout(Duration::from_millis(100)) {
-            Ok(Ok(line)) if is_only_talk(app, &line) => {
+            Ok(Ok(line)) if is_only_talk(adviser, &line) => {
                 text.push_str(&line);
                 text.push('\n');
             }
@@ -368,8 +428,28 @@ Decide for each item from its texts and its story. Worth keeping is what a perso
 
 Answer only with JSON: {"keep":[{"id":1,"why":"..."}],"fine":[{"id":2,"why":"..."}]}. Put each item of the kinds "copies" and "temp" into one of the two lists: "keep" if a person should look at it again, or "fine" if nothing in it is worth keeping. Name "packages" and "branches" only if something about them stands out, and then in "keep". "why" is one or two sentences that say what it is and what would be lost, and name the file that matters. Never repeat a password, a key, or personal data from a text."#;
 
+fn read(adviser: Adviser, output: &str, items: &[Item]) -> Result<Vec<Advice>, String> {
+    let last_message = |line: &str| {
+        let step = serde_json::from_str::<Value>(line).ok()?;
+        let item = step.get("item")?;
+        let is_message = item.get("type")? == "agent_message";
+        let text = item.get("text")?.as_str()?;
+        is_message.then(|| text.to_owned())
+    };
+    let text = match adviser {
+        Adviser::Claude => output.to_owned(),
+        Adviser::Codex => output
+            .lines()
+            .rev()
+            .find_map(last_message)
+            .unwrap_or_default(),
+        _ => service::answer(output)?,
+    };
+    advice_in(&text, items).ok_or("the answer could not be read".into())
+}
+
 /// `None` if this is no answer to the question.
-fn read(app: App, output: &str, items: &[Item]) -> Option<Vec<Advice>> {
+fn advice_in(text: &str, items: &[Item]) -> Option<Vec<Advice>> {
     #[derive(Deserialize)]
     struct Said {
         id: u32,
@@ -381,17 +461,6 @@ fn read(app: App, output: &str, items: &[Item]) -> Option<Vec<Advice>> {
         #[serde(default)]
         fine: Vec<Said>,
     }
-    let last_message = |line: &str| {
-        let step = serde_json::from_str::<Value>(line).ok()?;
-        let item = step.get("item")?;
-        let is_message = item.get("type")? == "agent_message";
-        let text = item.get("text")?.as_str()?;
-        is_message.then(|| text.to_owned())
-    };
-    let text = match app {
-        App::Codex => output.lines().rev().find_map(last_message)?,
-        _ => output.to_owned(),
-    };
     // Some models put the JSON in a code block.
     let json = text.get(text.find('{')?..=text.rfind('}')?)?;
     let answer: Answer = serde_json::from_str(json).ok()?;

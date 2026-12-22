@@ -46,9 +46,9 @@ const HIDES = { days: 30, newer: { bytes: 20 * GB, count: 4 } } as const;
 
 test('sizes are 1024-based and pick a readable unit', () => {
   expect([0, 1, MB, 999 * 1024, 999 * 1024 + 1, 999.4 * MB, 999.5 * MB, 41.7 * GB, 122.4 * GB, 999.4 * GB, 1862 * GB].map(size)).toEqual([
-    '0 kB', '1 kB', '1 MB', '999 kB', '1 MB', '999 MB', '1.0 GB', '41.7 GB', '122 GB', '999 GB', '1.82 TB',
+    '0\u00a0kB', '1\u00a0kB', '1\u00a0MB', '999\u00a0kB', '1\u00a0MB', '999\u00a0MB', '1.0\u00a0GB', '41.7\u00a0GB', '122\u00a0GB', '999\u00a0GB', '1.82\u00a0TB',
   ]);
-  expect([1021 * MB, 2.66 * GB, 75.4 * GB, 1862 * GB].map(roundSize)).toEqual(['1.0 GB', '2.7 GB', '75 GB', '1.82 TB']);
+  expect([1021 * MB, 2.66 * GB, 75.4 * GB, 1862 * GB].map(roundSize)).toEqual(['1.0\u00a0GB', '2.7\u00a0GB', '75\u00a0GB', '1.82\u00a0TB']);
 });
 
 test('dates are relative and count calendar days', () => {
@@ -67,8 +67,8 @@ test('dates are relative and count calendar days', () => {
 
 test('the headline fits every state', () => {
   expect(headline(view([], { phase: 'scanning' }))).toBe('Looking for space');
-  expect(headline(view([item()], { phase: 'scanning' }))).toBe('You could free up 2.0 GB');
-  expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You could free up 2.0 GB');
+  expect(headline(view([item()], { phase: 'scanning' }))).toBe('You could free up 2.0\u00a0GB');
+  expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You could free up 2.0\u00a0GB');
   expect(headline(view([item({ keep: 'edits' })]))).toBe('Nothing to free up right now');
   expect(headline(view([item({ newFiles: 1 })]))).toBe('Some things need a look first');
   expect(headline(view([item({ kind: 'branches', bytes: 0 })]))).toBe('Almost no space to free up');
@@ -82,10 +82,10 @@ test('never says that there is nothing while the age filter hides something', ()
   for (const items of [[], [item({ kind: 'chats' })], [item({ keep: 'edits' })]]) {
     const own = view(items, { ...HIDES, found: new Set(['copies']) });
     expect(headline(own)).toBe('Nothing older than 30 days');
-    expect(newerLine(own)).toBe('20 GB is newer.');
+    expect(newerLine(own)).toBe('20\u00a0GB is newer.');
   }
   const branches = view([item({ kind: 'branches', bytes: 0 })], HIDES);
-  expect([headline(branches), newerLine(branches)]).toEqual(['Almost no space to free up', '20 GB is newer.']);
+  expect([headline(branches), newerLine(branches)]).toEqual(['Almost no space to free up', '20\u00a0GB is newer.']);
   expect(newerLine(view([], { ...HIDES, newer: { bytes: 0, count: 3 } }))).toBe('3 items are newer.');
   expect(newerLine(view([item()], HIDES))).toBeNull();
   // The list is not complete then, and has to be scanned again first.
@@ -94,8 +94,8 @@ test('never says that there is nothing while the age filter hides something', ()
 
 test('chats are never part of the headline, but the header counts all of them', () => {
   const chats = [item({ kind: 'chats', bytes: 18 * GB }), item({ kind: 'chats', bytes: 2 * GB, keep: 'onlyInApp' })];
-  expect(headline(view([item(), ...chats]))).toBe('You could free up 2.0 GB');
-  expect(chatsLine([item(), ...chats])).toEqual(['Chats take up another 20 GB']);
+  expect(headline(view([item(), ...chats]))).toBe('You could free up 2.0\u00a0GB');
+  expect(chatsLine([item(), ...chats])).toEqual(['Chats take up another 20\u00a0GB']);
   expect(headline(view(chats, { phase: 'scanning' }))).toBe('Looking for space');
   expect(chatsLine([item()])).toEqual([]);
 });
@@ -104,7 +104,7 @@ test('a group says what it is and what needs attention', () => {
   const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
   const about = 'Second copies of your projects (worktrees), mostly made by AI apps.';
   expect(line(item())).toEqual([about]);
-  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([about, '1 to look at first: 2.0 GB']);
+  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([about, '1 to look at first: 2.0\u00a0GB']);
   expect(line(item({ keep: 'busy' }))).toEqual([about, 'Everything here has to stay']);
 });
 
@@ -126,7 +126,7 @@ test('branches show their size and their number', () => {
   const branch = (more: Partial<Item> = {}) => item({ kind: 'branches', bytes: 400, ...more });
   const branches = groupItems([branch(), branch({ id: 1 }), branch({ id: 2, bytes: 2000 }), branch({ id: 3, keep: 'busy' })])[3];
   const about = 'Old lines of work that are already in the main branch.';
-  expect(amount('branches', branches)).toBe('3 kB');
+  expect(amount('branches', branches)).toBe('3\u00a0kB');
   expect(groupLine(branches)).toEqual([about, '3 branches']);
   expect(projectLine('branches', branches.projects[0])).toEqual(['3 branches']);
   expect(groupLine(groupItems([branch({ keep: 'busy' })])[3])).toEqual([about, 'Everything here has to stay']);
@@ -134,7 +134,7 @@ test('branches show their size and their number', () => {
 
 test('chats show their full size', () => {
   const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[4];
-  expect(amount('chats', chats)).toBe('4.0 GB');
+  expect(amount('chats', chats)).toBe('4.0\u00a0GB');
   expect(projectLine('chats', chats.projects[0])).toEqual([]);
   expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
 });
@@ -200,12 +200,12 @@ test('the question about new files asks what they are and whether to keep them',
 
 test('the bar and the review say how much, or how many when it is almost nothing', () => {
   const plan = (items: Item[]) => planOf(items, items, new Set(items.map(({ id }) => id)), new Map());
-  expect(chosenLine(plan([item()]))).toBe('2.0 GB chosen');
-  expect(reviewTitle(plan([item()]))).toBe('Move 2.0 GB to the Recycle Bin?');
+  expect(chosenLine(plan([item()]))).toBe('2.0\u00a0GB chosen');
+  expect(reviewTitle(plan([item()]))).toBe('Move 2.0\u00a0GB to the Recycle Bin?');
   const branch = item({ kind: 'branches', bytes: 0 });
   expect(chosenLine(plan([branch]))).toBe('1 item chosen');
   expect(reviewTitle(plan([branch]))).toBe('Delete 1 item?');
-  expect(reviewTitle(plan([item({ kind: 'packages' }), item({ id: 1 })]))).toBe('Delete 4.0 GB?');
+  expect(reviewTitle(plan([item({ kind: 'packages' }), item({ id: 1 })]))).toBe('Delete 4.0\u00a0GB?');
 });
 
 test('the review says once that copies hold files Git does not have', () => {
@@ -218,13 +218,13 @@ test('the review says once that copies hold files Git does not have', () => {
 });
 
 test('another age says how much is not chosen any more', () => {
-  expect(droppedLine([item(), item()])).toBe('4.0 GB is no longer chosen.');
+  expect(droppedLine([item(), item()])).toBe('4.0\u00a0GB is no longer chosen.');
   expect(droppedLine([item({ bytes: 0 })])).toBe('1 item is no longer chosen.');
 });
 
 test('a copy says how much of it is packages', () => {
   const packages = [item({ kind: 'packages', bytes: GB }), item({ kind: 'packages', bytes: GB })];
-  expect(packagesLine(packages)).toEqual(['2.0 GB of it is packages']);
+  expect(packagesLine(packages)).toEqual(['2.0\u00a0GB of it is packages']);
   expect(packagesLine([])).toEqual([]);
 });
 
@@ -233,9 +233,9 @@ test('the end never calls space free that is still in the Recycle Bin', () => {
     freed: 0, binned: 0, binnedCopies: 0, gone: 0, stayed: new Map(), stayedCount: 0, untouched: 0, ...more,
   });
   const words = (more: Partial<Outcome>) => [doneTitle(outcome(more)), doneHint(outcome(more))];
-  expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40 GB', '9.0 GB more is in the Recycle Bin. Empty the bin to free that space.']);
-  expect(words({ freed: 40 * GB })).toEqual(['You freed 40 GB', undefined]);
-  expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0 GB moved to the Recycle Bin', 'Empty the bin to free that space.']);
+  expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40\u00a0GB', '9.0\u00a0GB more is in the Recycle Bin. Empty the bin to free that space.']);
+  expect(words({ freed: 40 * GB })).toEqual(['You freed 40\u00a0GB', undefined]);
+  expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0\u00a0GB moved to the Recycle Bin', 'Empty the bin to free that space.']);
   // Copies can hold work, so nobody is sent to empty the bin.
   expect(words({ binned: 9 * GB, binnedCopies: 1 })[1]).toBe(
     'You can restore copies from the bin. Emptying it is final, so look at them first.',
@@ -247,7 +247,7 @@ test('the end never calls space free that is still in the Recycle Bin', () => {
 test('free space is compared only where it grew', () => {
   const before = [{ name: 'C:\\', free: 93 * GB }, { name: 'D:\\', free: 800 * GB }];
   const after = [{ name: 'C:\\', free: 133 * GB }, { name: 'D:\\', free: 790 * GB }];
-  expect(freeSpaceChange(before, after)).toEqual(['C: had 93 GB free, now 133 GB']);
+  expect(freeSpaceChange(before, after)).toEqual(['C: had 93\u00a0GB free, now 133\u00a0GB']);
 });
 
 test('the text avoids words that only Git experts know', () => {

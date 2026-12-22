@@ -114,13 +114,14 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
   }
 }
 
-function donePage({ stayed, stayedCount, untouched }: Outcome, failed = false) {
+function donePage({ stayed, stayedCount, stillListed, untouched }: Outcome, failed = false) {
   return el(
     'div',
     { class: 'done-page' },
     failed ? el('p', {}, t('done.failedHint')) : null,
     !failed && untouched > 0 ? el('p', {}, t('done.stopped', plural(untouched))) : null,
     !failed && untouched === 0 && stayedCount === 0 ? el('p', {}, t('done.all')) : null,
+    stillListed > 0 ? el('p', {}, t('done.stillListed', plural(stillListed))) : null,
     stayedCount === 0 ? null : el('h2', {}, t('done.stayed', plural(stayedCount))),
     ...[...stayed].map(([keep, own]) =>
       el(

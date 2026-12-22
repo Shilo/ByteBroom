@@ -99,10 +99,14 @@ export function planOf(shown: Item[], ticks: Ticks, inside: Inside): Plan {
 /** Closing a program or emptying the bin solves these, so the item can be ticked again. */
 const PASSING: Keep[] = ['inUse', 'binFull'];
 
+/** The copy is in the bin, but Git could not forget it. */
+const stillListed = ({ keep, binned }: Cleaned) => keep === 'refused' && binned > 0;
+const isGone = (result: Cleaned) => result.keep === null || stillListed(result);
+
 /** The list after a cleanup, without a new scan. */
 export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside): Item[] {
   const byId = new Map(results.map((result) => [result.id, result]));
-  const gone = new Set(results.filter(({ keep }) => keep === null).map(({ id }) => id));
+  const gone = new Set(results.filter(isGone).map(({ id }) => id));
   const leftovers = covered(gone, inside);
   return items
     .filter(({ id }) => !leftovers.has(id))
@@ -120,6 +124,8 @@ export interface Outcome {
   /** What stayed, by reason. */
   stayed: Map<Keep, { item: Item; left: string | null }[]>;
   stayedCount: number;
+  /** Copies in the bin that Git still lists. */
+  stillListed: number;
   /** Chosen, but not reached before the cleanup ended. */
   untouched: number;
 }
@@ -127,7 +133,7 @@ export interface Outcome {
 export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
   const byId = new Map(chosen.map((item) => [item.id, item]));
   const stayed: Outcome['stayed'] = new Map();
-  const kept = results.filter(({ keep }) => keep !== null).map((result) => ({ ...result, item: byId.get(result.id)! }));
+  const kept = results.filter((result) => !isGone(result)).map((result) => ({ ...result, item: byId.get(result.id)! }));
   const keptCopies = kept.filter(({ item }) => item.kind === 'copies');
   let [freed, binned, stayedCount] = [0, 0, 0];
   for (const result of results) {
@@ -146,6 +152,7 @@ export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
     binned,
     stayed,
     stayedCount,
+    stillListed: results.filter(stillListed).length,
     gone: results.length - kept.length,
     untouched: chosen.length - results.length,
   };

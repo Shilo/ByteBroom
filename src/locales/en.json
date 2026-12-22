@@ -189,6 +189,10 @@
       "other": "You stopped early. {n} items are still in the list."
     },
     "stayed": { "one": "{n} item stayed", "other": "{n} items stayed" },
+    "stillListed": {
+      "one": "{n} copy is in the Recycle Bin, but Git still lists it. That does no harm.",
+      "other": "{n} copies are in the Recycle Bin, but Git still lists them. That does no harm."
+    },
     "left": "The folder is now here: {path}",
     "back": "Back to the list",
     "failed": "The cleanup stopped early",

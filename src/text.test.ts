@@ -165,7 +165,7 @@ test('a copy says that its packages go too, unless it has to stay', () => {
 
 test('the end never calls space free that is still in the Recycle Bin', () => {
   const outcome = (more: Partial<Outcome>): Outcome => ({
-    freed: 0, binned: 0, gone: 0, stayed: new Map(), stayedCount: 0, untouched: 0, ...more,
+    freed: 0, binned: 0, gone: 0, stayed: new Map(), stayedCount: 0, stillListed: 0, untouched: 0, ...more,
   });
   const words = (more: Partial<Outcome>) => [doneTitle(outcome(more)), doneHint(outcome(more))];
   expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40 GB', '9.0 GB more when you empty the Recycle Bin.']);

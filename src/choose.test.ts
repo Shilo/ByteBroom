@@ -142,3 +142,11 @@ test('one problem in a copy and its packages shows once', () => {
   const each = outcomeOf([copy, own], [result(2, { keep: 'failed' }), result(1, { keep: 'inUse' })]);
   expect(each).toMatchObject({ gone: 0, stayedCount: 2 });
 });
+
+test('a copy in the bin is gone, also when Git still lists it', () => {
+  const results = [result(10, { keep: 'refused', binned: 10 }), result(1, { keep: 'refused' })];
+  expect(outcomeOf(items, results)).toMatchObject({ binned: 10, gone: 1, stayedCount: 1, stillListed: 1 });
+  const ids = afterCleaning(items, results, inside).map(({ id }) => id);
+  expect(ids).not.toContain(10);
+  expect(ids).toContain(1);
+});

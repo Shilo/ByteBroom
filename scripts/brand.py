@@ -6,7 +6,7 @@
 
 import re
 from io import BytesIO
-from math import atan2, cos, degrees, hypot, sin
+from math import exp, hypot, sin
 from pathlib import Path
 from random import Random
 from struct import pack, unpack_from
@@ -27,7 +27,7 @@ MINT = "#7fd0b6"
 # Where the broom is inside the icon: x, y, width, height.
 BROOM = (38, 34, 158, 182)
 # Where the text of the social preview is: left, top, right, bottom.
-TEXT = (228, 168, 858, 424)
+TEXT = (140, 158, 800, 426)
 
 
 def read(path):
@@ -77,70 +77,38 @@ def ico(images):
 
 
 def clear(x, y, size):
-    """Nothing behind or close to the name and the catchphrase, or they get hard to read."""
-    return not (TEXT[0] - 28 - size < x < TEXT[2] + 28 + size and TEXT[1] - 28 - size < y < TEXT[3] + 28 + size)
+    """Nothing behind or close to the text, or it gets hard to read."""
+    return not (TEXT[0] - 30 - size < x < TEXT[2] + 30 + size and y < TEXT[3] + 26 + size)
 
 
-# The path of the swept bytes on the social preview, from the broom under the text and up the left side: x, y, half width.
-PATH = [(1128, 566, 1), (1075, 578, 30), (965, 588, 58), (790, 598, 74), (590, 602, 84), (380, 586, 90), (188, 524, 96), (88, 392, 82),
-        (80, 254, 60), (158, 138, 36), (285, 82, 15), (420, 62, 0), (600, 58, 0)]
+def crest(x, height, phase):
+    """The top edge of a wave: low on the right, where the broom starts, and higher to the left."""
+    return 640 - height * (70 + 95 * exp(-(((x - 250) / 420) ** 2)) + 45 * exp(-(((x - 1000) / 260) ** 2))) - 9 * sin(x / 105 + phase)
 
 
-def along(t):
-    """A smooth curve through PATH. t goes from 0 to 1. Returns x, y, half width."""
-    i, t = min(int(t * (len(PATH) - 1)), len(PATH) - 2), t * (len(PATH) - 1)
-    t -= i
-    near = [PATH[max(0, min(j, len(PATH) - 1))] for j in range(i - 1, i + 3)]
-    return [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3)
-            for a, b, c, d in zip(*near)]
-
-
-def beside(t, side):
-    """A point next to the path: side 0 is the middle, 1 the outer edge, -1 the edge at the text. And the direction there."""
-    (x, y, half), (x2, y2, _) = along(t), along(min(t + 0.004, 1))
-    (x1, y1, _) = along(max(t - 0.004, 0))
-    turn = atan2(y2 - y1, x2 - x1)
-    return x + sin(turn) * half * side, y - cos(turn) * half * side, turn
-
-
-def wave(inner, outer, phase, color):
-    """One layer of the wave, with edges that swell and shrink."""
-    steps = [i / 98 for i in range(91)]  # It ends where the dust begins.
-    edge = [beside(t, inner + 0.16 * sin(17 * t + phase)) for t in steps]
-    edge += [beside(t, outer + 0.2 * sin(13 * t + 2 * phase)) for t in reversed(steps)]
-    return f'<path fill="{color}" d="M{"L".join(f"{x:.0f} {y:.0f}" for x, y, _ in edge)}Z"/>'
+def hill(height, phase, color):
+    edge = "L".join(f"{x} {crest(x, height, phase):.1f}" for x in range(0, 1281, 10))
+    return f'<path fill="{color}" d="M0 640L{edge}L1280 640Z"/>'
 
 
 def scene():
-    """A big broom sweeps a wave of zeros, ones and dust around the text. The same picture every time."""
-    random = Random(1)
-    parts = [wave(-1.05, 1.5, 0.4, "#182421"), wave(-0.75, 1.15, 2.1, "#1a3a31"), wave(-0.4, 0.8, 4.0, "#1b5144")]
+    """A pile of swept zeros and ones along the bottom. The same picture every time."""
+    random = Random(3)
+    parts = [hill(1.0, 0.6, "#192b26"), hill(0.68, 2.4, "#1b4036"), hill(0.36, 4.4, GREEN)]
     taken = []
-    for _ in range(5200):
-        t = random.random()
-        side = random.gauss(0.12, 0.62)
-        x, y, turn = beside(t, side)
-        # Toward its end the wave breaks up into dust that drifts apart.
-        drift = max(0, t - 0.62) * 60
-        x, y = x + random.gauss(0, drift), y + random.gauss(0, drift)
-        size = random.uniform(5, 27) * (1 - 0.6 * t) * (1 - 0.28 * min(abs(side), 2))
-        if random.random() < (t - 0.7) * 3:
-            continue
-        if size < 3.4 or not clear(x, y, size) or any(hypot(x - a, y - b) < (size + c) * 0.74 for a, b, c in taken):
+    for _ in range(4000):
+        x, size = random.uniform(24, 1256), random.uniform(16, 25)
+        top = crest(x, 1.0, 0.6)
+        y = random.uniform(top - 6, 622)
+        if len(taken) == 24:
+            break
+        if not clear(x, y, size) or any(hypot(x - a, y - b) < (size + c) * 1.7 for a, b, c in taken):
             continue
         taken.append((x, y, size))
-        color = random.choice([MINT] * 5 + [GREEN] * 5 + [CREAM] * 3 + [GOLD] * 4 + ["#d9573f"] * 2)
-        if size < 8:
-            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size / 2.6:.1f}" fill="{color}"/>')
-            continue
-        shape = random.choice(('<rect x="-6" y="-10" width="12" height="20" rx="6" fill="none"/>', '<path d="M-4 -7 1 -10V10" fill="none"/>'))
-        lean = degrees(turn) + 90 + random.gauss(0, 32)
-        parts.append(f'<g transform="translate({x:.1f} {y:.1f}) rotate({lean:.0f}) scale({size / 15:.2f})" stroke="{color}" '
-                     f'stroke-width="5" stroke-linecap="round" stroke-linejoin="round">{shape}</g>')
-    # What the broom leaves behind shines.
-    for x, y, size in ((1178, 474, 20), (1142, 530, 11), (1210, 534, 8)):
-        parts.append(f'<path transform="translate({x} {y}) scale({size})" fill="{CREAM}" d="M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1Z"/>')
-    return "".join(parts)
+        color = random.choice([MINT] * 6 + [CREAM] * 2 + [GOLD] * 2)
+        shape = random.choice(('<rect x="-6" y="-10" width="12" height="20" rx="6"/>', '<path d="M-4 -7 1 -10V10"/>'))
+        parts.append(f'<g transform="translate({x:.1f} {y:.1f}) rotate({random.uniform(-50, 50):.0f}) scale({size / 15:.2f})" stroke="{color}">{shape}</g>')
+    return f'<g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">{"".join(parts)}</g>'
 
 
 BRAND.mkdir(parents=True, exist_ok=True)
@@ -168,11 +136,11 @@ for suffix, symbol, word in (("", broom, name), ("-light", light_broom, light_na
     below, word_height = place(word, 560, 0, 288)
     write(f"stacked{suffix}", svg(560, round(288 + word_height), place(symbol, 226, 167, 0)[0], below))
 
-# Social preview: the name and the catchphrase, and the broom at work around them.
+# Social preview: the name, the catchphrase, and the broom behind a pile of bytes.
 title, title_height = place(name, TEXT[2] - TEXT[0], TEXT[0], TEXT[1])
 tagline, _ = place(read(MASTERS / "og-tagline.svg"), TEXT[2] - TEXT[0], TEXT[0], TEXT[1] + title_height + 34)
-sweeper, _ = place(broom, 318, 898, 146)
-preview = svg(1280, 640, f'<rect width="1280" height="640" fill="{NIGHT}"/>', scene(), sweeper, title, tagline)
+sweeper, _ = place(broom, 340, 868, 130)
+preview = svg(1280, 640, f'<rect width="1280" height="640" fill="{NIGHT}"/>', sweeper, scene(), title, tagline)
 render(preview, 1280).convert("RGB").save(PUBLIC / "og.png", optimize=True)
 if (PUBLIC / "og.png").stat().st_size >= 1_000_000:
     raise ValueError("GitHub takes a social preview only under 1 MB")

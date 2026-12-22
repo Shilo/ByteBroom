@@ -1,16 +1,23 @@
 import { scan } from './backend';
-import { packagesInside } from './choose';
-import { button, el, setFacts, setText } from './dom';
+import { afterCleaning, holdCopies, packagesInside, planOf, type Inside } from './choose';
+import { startCleanup } from './cleanup';
+import { action, button, el, setText } from './dom';
 import { number, plural } from './format';
+import { announce, announceHeader, focusTitle, show } from './frame';
 import { groupRow } from './group-row';
 import { filterByAge, groupItems, KINDS, type MinDays } from './groups';
 import { t } from './i18n';
 import type { Item, ScanEvent, Summary } from './model';
-import { chatsLine, drives, headline, isHidden, type Phase, type View } from './text';
+import { chatsLine, chosenLine, driveLines, headline, isHidden, type Phase, type View } from './text';
+import { clearTicks, currentTicks, limitTicks, onTick, syncTicks } from './ticks';
 
 let phase: Phase = 'scanning';
 let days: MinDays = 0;
 let items: Item[] = [];
+/** What the filter leaves. Only this can be ticked and cleaned. */
+let shown: Item[] = [];
+let inside: Inside = new Map();
+let view: View;
 let folders = 0;
 /** Set once Git has started to check the projects. */
 let checking: { done: number; total: number } | null = null;
@@ -18,16 +25,11 @@ let summary: Summary | null = null;
 let failure = '';
 let redraw: ReturnType<typeof setTimeout> | undefined;
 
-const title = el('h1');
-const status = el('p', { class: 'facts' });
-const scanButton = button({ class: 'scan' }, start);
-const announcer = el('p', { class: 'visually-hidden', role: 'status' });
-const header = el(
-  'header',
-  {},
-  el('div', { class: 'inner' }, title, el('p', { class: 'only-looks' }, t('header.onlyLooks')), status, scanButton),
-  el('div', { class: 'bristles' }),
-);
+const scanButton = action({ class: 'button' }, start);
+const reviewButton = action({ class: 'button' }, review, t('choose.review'));
+const chosen = el('p', { class: 'chosen' });
+const along = el('p', { class: 'along' }, t('choose.along'));
+const bar = el('div', { class: 'inner' }, el('div', {}, chosen, along), reviewButton);
 
 const rows = KINDS.map(groupRow);
 const list = el('ul', { class: 'groups' }, ...rows.map(({ element }) => element));
@@ -50,7 +52,7 @@ const filter = el(
 
 const message = el('div', { class: 'message' });
 const unreadable = el('details', { class: 'unreadable' }, el('summary'), el('ul'));
-document.querySelector('#app')!.append(header, el('main', { class: 'inner' }, filter, message, list, unreadable), announcer);
+const page = el('div', {}, filter, message, list, unreadable);
 
 function showAge(value: MinDays) {
   days = value;
@@ -62,17 +64,16 @@ function showAge(value: MinDays) {
 function draw() {
   clearTimeout(redraw);
   redraw = undefined;
-  const view: View = {
+  inside = packagesInside(items);
+  shown = filterByAge(holdCopies(items, inside), days, Date.now(), inside);
+  view = {
     phase,
     days,
     found: items.length > 0,
-    groups: groupItems(filterByAge(items, days, Date.now(), packagesInside(items))),
+    groups: groupItems(shown),
   };
   const ended = phase !== 'scanning';
 
-  document.body.classList.toggle('scanning', !ended);
-  setText(title, headline(view));
-  setFacts(status, statusLine(view));
   scanButton.setAttribute('aria-disabled', String(!ended));
   setText(scanButton, phase === 'scanning' ? t('header.scanning') : phase === 'failed' ? t('header.tryAgain') : t('header.scanAgain'));
 
@@ -81,11 +82,69 @@ function draw() {
   message.replaceChildren(...messages(view));
   message.hidden = message.childElementCount === 0;
   rows.forEach((row, index) => row.update(view.groups[index], view));
+  limitTicks(shown, inside, phase === 'done');
+  showList();
+  // After `showList`, because the list may have been out of the window until now.
+  syncTicks();
 }
 
-function statusLine(view: View): string[] {
+function showList() {
+  const plan = planOf(shown, currentTicks(), inside);
+  setText(chosen, chosenLine(plan));
+  along.hidden = plan.along === 0;
+  show({
+    title: headline(view),
+    hint: hintLine(),
+    facts: statusLine(),
+    action: scanButton,
+    page,
+    bar: plan.items.length > 0 ? bar : undefined,
+    busy: phase === 'scanning' ? 'scanning' : undefined,
+  });
+}
+
+function hintLine(): string | undefined {
+  if (phase === 'scanning') return t('header.safe');
+  const some = view.groups.some(({ kind, freeCount, lookCount }) => kind !== 'chats' && freeCount + lookCount > 0);
+  return phase === 'done' && some ? t('header.hint') : undefined;
+}
+
+onTick(() => {
+  showList();
+  announce(currentTicks().size > 0 ? chosen.textContent : t('choose.none'));
+});
+
+function review() {
+  const scrolled = scrollY;
+  const backToList = () => {
+    clearTicks();
+    draw();
+    for (const row of rows) row.refresh();
+    scrollTo(0, 0);
+    focusTitle();
+  };
+  startCleanup(planOf(shown, currentTicks(), inside), {
+    drives: summary!.drives,
+    goBack: () => {
+      showList();
+      scrollTo(0, scrolled);
+      reviewButton.focus({ preventScroll: true });
+    },
+    cleaned: (results, drives) => {
+      items = afterCleaning(items, results, inside);
+      if (drives) summary!.drives = drives;
+    },
+    backToList,
+    scanAgain: () => {
+      focusTitle();
+      void start();
+    },
+  });
+}
+
+function statusLine(): string[] {
   if (phase === 'failed') return [t('failed.details', { error: failure })];
-  if (summary) return [...chatsLine(view), ...drives(summary)];
+  if (summary) return [...chatsLine(view), ...driveLines(summary.drives)];
   if (checking) return [t('header.checking', { ...plural(checking.total), done: number(checking.done) })];
   return [folders === 0 ? t('header.starting') : t('header.folders', plural(folders))];
 }
@@ -125,16 +184,17 @@ function receive(event: ScanEvent) {
 function end(next: Phase) {
   phase = next;
   draw();
-  setText(announcer, [title.textContent, ...[...status.children].map((fact) => fact.textContent)].join('. '));
+  announceHeader();
 }
 
 async function start() {
   phase = 'scanning';
+  clearTicks();
   items = [];
   folders = 0;
   checking = null;
   summary = null;
-  setText(announcer, '');
+  announce('');
   drawUnreadable([]);
   draw();
   try {

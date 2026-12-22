@@ -1,7 +1,8 @@
+import { bytesOf, type Outcome, type Plan } from './choose';
 import { ago, list, monthName, plural, roundSize, size } from './format';
-import type { Group, MinDays, Project } from './groups';
+import { looksFirst, type Group, type MinDays, type Project } from './groups';
 import { t } from './i18n';
-import type { App, Item, Kind, Summary } from './model';
+import type { App, Drive, Item, Kind } from './model';
 
 export type Phase = 'scanning' | 'done' | 'failed';
 
@@ -30,7 +31,8 @@ export function headline(view: View): string {
   if (view.phase === 'scanning') return t('header.looking');
   if (!view.found) return t('header.nothing');
   if (isHidden(view)) return t('header.noneThatOld');
-  if (groups.every((group) => group.freeCount === 0)) return t('header.onlyKept');
+  if (groups.every((group) => group.freeCount === 0))
+    return groups.some((group) => group.lookCount > 0) ? t('header.onlyLook') : t('header.onlyKept');
   return t('header.almostNone');
 }
 
@@ -39,18 +41,22 @@ export function chatsLine(view: View): string[] {
   return chats && chats.free >= MB ? [t('header.chats', { size: roundSize(chats.free) })] : [];
 }
 
-export const drives = (summary: Summary) =>
-  summary.drives.map(({ name, free }) => t('header.drive', { drive: name.replace(/\\$/, ''), size: roundSize(free) }));
+const driveName = ({ name }: Drive) => name.replace(/\\$/, '');
+
+export const driveLines = (drives: Drive[]) =>
+  drives.map((drive) => t('header.drive', { drive: driveName(drive), size: roundSize(drive.free) }));
 
 /** Branches take almost no space, so their number says more than their size. */
-export function amount(kind: Kind, { free, freeCount, items }: Group | Project): string {
+export function amount(kind: Kind, { free, freeCount, lookCount, items }: Group | Project): string {
   if (items.length === 0) return '';
-  if (freeCount === 0) return t('list.nothingToFree');
+  if (freeCount === 0) return lookCount > 0 ? t('list.lookHeading') : t('list.nothingToFree');
   return kind === 'branches' ? t('counts.branches', plural(freeCount)) : size(free);
 }
 
-const kept = ({ keptCount, freeCount }: Group | Project) =>
-  keptCount === 0 ? [] : [freeCount === 0 ? t('list.keptAll') : t('list.keptSome', plural(keptCount))];
+const notFree = ({ keptCount, freeCount, lookCount }: Group | Project) => [
+  ...(lookCount === 0 ? [] : [t('list.look', plural(lookCount))]),
+  ...(keptCount === 0 ? [] : [freeCount + lookCount === 0 ? t('list.keptAll') : t('list.keptSome', plural(keptCount))]),
+];
 
 /** The one line under a group's explanation. It is never empty, so rows keep their height during a scan. */
 export function groupLine(group: Group, view: View): string[] {
@@ -62,13 +68,13 @@ export function groupLine(group: Group, view: View): string[] {
           ? t('list.nothingThatOld')
           : t('list.nothingFound'),
     ];
-  if (group.freeCount === 0) return kept(group);
+  if (group.freeCount === 0) return notFree(group);
   const [first] = group.projects;
   const where =
     group.projects.length === 1
       ? t('list.onlyProject', { project: first.name })
       : t('list.biggest', { project: first.name, size: amount(group.kind, first) });
-  return [where, ...kept(group)];
+  return [where, ...notFree(group)];
 }
 
 export function projectLine(kind: Kind, project: Project): string[] {
@@ -76,7 +82,7 @@ export function projectLine(kind: Kind, project: Project): string[] {
     kind === 'chats' ? project.items.reduce((sum, item) => sum + item.count, 0) : project.items.length;
   // A branch count is already on the right.
   const counted = kind === 'branches' || total === 0 ? [] : [t(`counts.${kind}`, plural(total))];
-  return [...counted, ...kept(project), ...(project.where ? [project.where] : [])];
+  return [...counted, ...notFree(project), ...(project.where ? [project.where] : [])];
 }
 
 /** Some apps name folders for themselves, not for people. */
@@ -100,18 +106,67 @@ export function itemLine(item: Item, now: number, where = false): string[] {
   return parts;
 }
 
+export const NAMES_SHOWN = 3;
+
 export function extrasLine(item: Item): string | null {
   if (item.kind !== 'copies' || item.count === 0) return null;
-  const vars = { ...plural(item.count), names: list(item.extras) };
+  const names = item.extras.slice(0, NAMES_SHOWN);
+  const vars = { ...plural(item.count), names: list(names) };
   // A name can be a whole folder, so what is left cannot be counted from the names.
-  return item.count > item.extras.length ? t('item.someExtras', vars) : t('item.extras', vars);
+  return item.count > names.length ? t('item.someExtras', vars) : t('item.extras', vars);
 }
 
-export function reason({ keep, app }: Item): string | null {
+export function reason({ keep, app }: Pick<Item, 'keep' | 'app'>): string | null {
   if (keep === null) return null;
   if (keep === 'onlyInApp') return app ? t('keep.onlyInApp', { app: APPS[app] }) : t('keep.onlyInSomeApp');
   return t(`keep.${keep}`);
 }
 
-export const question = (item: Item) =>
-  t('question', { path: item.path, project: item.project, reason: reason(item) ?? '' });
+export function question(item: Item): string {
+  const vars = { path: item.path, project: item.project };
+  const ask = looksFirst(item)
+    ? t('question.look', { ...vars, ...plural(item.newFiles) })
+    : t('question.keep', { ...vars, reason: reason(item) ?? '' });
+  return `${ask}\n\n${t('question.rules')}`;
+}
+
+/** Says it before a person ticks the copy. */
+export const packagesLine = (copy: Item, packages: Item[]): string[] =>
+  copy.keep === null && packages.length > 0 ? [t('item.packagesToo', { size: size(bytesOf(packages)) })] : [];
+
+/** What tells a name apart when it is not under its project. */
+export const whereLine = (item: Item): string[] => [
+  item.project,
+  ...(item.copy ? [t('item.inCopy', { copy: item.copy })] : []),
+];
+
+export function chosenLine({ items }: Plan): string {
+  const bytes = bytesOf(items);
+  return bytes >= MB ? t('choose.size', { size: size(bytes) }) : t('choose.count', plural(items.length));
+}
+
+export function reviewTitle({ items }: Plan): string {
+  const bytes = bytesOf(items);
+  return bytes >= MB ? t('review.title', { size: size(bytes) }) : t('review.titleCount', plural(items.length));
+}
+
+/** Only `freed` is free now. What went to the Recycle Bin still takes its space. */
+export function doneTitle({ freed, binned, gone }: Outcome): string {
+  if (freed >= MB) return t('done.freed', { size: roundSize(freed) });
+  if (binned >= MB) return t('done.binned', { size: roundSize(binned) });
+  return gone > 0 ? t('done.count', plural(gone)) : t('done.nothing');
+}
+
+export function doneHint({ freed, binned }: Outcome): string | undefined {
+  if (binned < MB) return undefined;
+  return freed >= MB ? t('done.moreInBin', { size: roundSize(binned) }) : t('done.emptyBin');
+}
+
+/** Before and after, for the drives where a person can see a difference. */
+export function freeSpaceChange(before: Drive[], after: Drive[]): string[] {
+  return after.flatMap((drive) => {
+    const old = before.find(({ name }) => name === drive.name);
+    if (!old || drive.free <= old.free || roundSize(old.free) === roundSize(drive.free)) return [];
+    return [t('done.drive', { drive: driveName(drive), before: roundSize(old.free), after: roundSize(drive.free) })];
+  });
+}

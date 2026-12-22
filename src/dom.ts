@@ -20,6 +20,14 @@ export function button(attributes: Record<string, string>, onClick: () => void, 
   return element;
 }
 
+/** A button that leads to another screen. A double click or a held key must not press what comes next. */
+export function action(attributes: Record<string, string>, onClick: () => void, ...children: Child[]) {
+  const element = button(attributes, onClick, ...children);
+  element.addEventListener('click', (event) => event.detail > 1 && event.stopImmediatePropagation(), { capture: true });
+  element.addEventListener('keydown', (event) => event.repeat && event.preventDefault());
+  return element;
+}
+
 /** Leaves the page alone when nothing changed, so a scan does not disturb a text selection or a screen reader. */
 export function setText(element: Element, text: string) {
   if (element.textContent !== text) element.textContent = text;
@@ -32,4 +40,10 @@ export function setFacts(element: Element, facts: string[]) {
   } else {
     element.replaceChildren(...facts.map((fact) => el('span', {}, fact)));
   }
+}
+
+export function factsOf(facts: string[]) {
+  const element = el('p', { class: 'facts' });
+  setFacts(element, facts);
+  return element;
 }

@@ -3,7 +3,8 @@ import { ago, roundSize, size } from './format';
 import { groupItems, type MinDays } from './groups';
 import en from './locales/en.json';
 import type { Item, Keep } from './model';
-import { amount, chatsLine, extrasLine, groupLine, headline, itemLine, itemName, projectLine, question, reason, type Phase, type View } from './text';
+import { planOf, type Outcome } from './choose';
+import { amount, chatsLine, chosenLine, doneHint, doneTitle, extrasLine, freeSpaceChange, groupLine, headline, itemLine, itemName, packagesLine, projectLine, question, reason, reviewTitle, type Phase, type View } from './text';
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
@@ -56,6 +57,7 @@ test('the headline fits every state', () => {
   expect(headline(view([item()], 'scanning'))).toBe('You could free up 2.0 GB');
   expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You could free up 2.0 GB');
   expect(headline(view([item({ keep: 'edits' })]))).toBe('Nothing to free up right now');
+  expect(headline(view([item({ newFiles: 1 })]))).toBe('Some copies need a look first');
   expect(headline(view([item({ kind: 'branches', bytes: 0 })]))).toBe('Almost no space to free up');
   expect(headline(view([]))).toBe('Nothing to clean up');
   expect(headline(view([], 'done', 30, true))).toBe('Nothing is that old');
@@ -80,6 +82,7 @@ test('a group says where most of it is and how much has to stay', () => {
     '1 has to stay',
   ]);
   expect(line([item()])).toEqual(['All in tidepool']);
+  expect(line([item({ newFiles: 1 }), item({ keep: 'busy' })])).toEqual(['1 to look at first', '1 has to stay']);
   expect(line([item({ keep: 'busy' })])).toEqual(['Everything here has to stay']);
   expect(line([], 'scanning')).toEqual(['Nothing yet']);
   expect(line([])).toEqual(['Nothing found']);
@@ -114,6 +117,7 @@ test('files Git does not have are named, and the rest counted', () => {
   expect(extrasLine(item({ count: 12, extras: ['.env', 'notes.md'] }))).toBe(
     '12 files here are not in Git, for example .env and notes.md. They may be your only copies.',
   );
+  expect(extrasLine(item({ count: 4, extras: ['a', 'b', 'c', 'd'] }))).toContain('for example a, b, and c.');
   expect(extrasLine(item())).toBeNull();
 });
 
@@ -131,6 +135,50 @@ test('the question for AI names the folder and the reason, and asks to change no
   expect(text).toContain(en.keep.edits);
   expect(text).toContain('Do not change anything');
   expect(text).not.toContain('{');
+});
+
+test('the question about new files asks what they are and whether to keep them', () => {
+  const text = question(item({ newFiles: 832 }));
+  expect(text).toContain('C:\\Projects\\tidepool-copy');
+  expect(text).toContain('832 new files');
+  expect(text).toContain('already saved somewhere else');
+  expect(text).toContain('worth keeping');
+  expect(text).toContain('Do not change anything');
+  expect(text).not.toContain('{');
+});
+
+test('the bar and the review say how much, or how many when it is almost nothing', () => {
+  const plan = (items: Item[]) => planOf(items, new Set(items.map(({ id }) => id)), new Map());
+  expect(chosenLine(plan([item()]))).toBe('2.0 GB chosen');
+  expect(reviewTitle(plan([item()]))).toBe('Delete 2.0 GB?');
+  const branch = item({ kind: 'branches', bytes: 0 });
+  expect(chosenLine(plan([branch]))).toBe('1 item chosen');
+  expect(reviewTitle(plan([branch]))).toBe('Delete 1 item?');
+});
+
+test('a copy says that its packages go too, unless it has to stay', () => {
+  const packages = [item({ kind: 'packages', bytes: GB }), item({ kind: 'packages', bytes: GB })];
+  expect(packagesLine(item(), packages)).toEqual(['Its packages go too: 2.0 GB']);
+  expect(packagesLine(item({ keep: 'edits' }), packages)).toEqual([]);
+  expect(packagesLine(item(), [])).toEqual([]);
+});
+
+test('the end never calls space free that is still in the Recycle Bin', () => {
+  const outcome = (more: Partial<Outcome>): Outcome => ({
+    freed: 0, binned: 0, gone: 0, stayed: new Map(), stayedCount: 0, untouched: 0, ...more,
+  });
+  const words = (more: Partial<Outcome>) => [doneTitle(outcome(more)), doneHint(outcome(more))];
+  expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40 GB', '9.0 GB more when you empty the Recycle Bin.']);
+  expect(words({ freed: 40 * GB })).toEqual(['You freed 40 GB', undefined]);
+  expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0 GB moved to the Recycle Bin', 'Empty the bin to free the space.']);
+  expect(words({ gone: 12 })).toEqual(['12 items cleaned up', undefined]);
+  expect(words({})).toEqual(['Nothing was deleted', undefined]);
+});
+
+test('free space is compared only where it grew', () => {
+  const before = [{ name: 'C:\\', free: 93 * GB }, { name: 'D:\\', free: 800 * GB }];
+  const after = [{ name: 'C:\\', free: 133 * GB }, { name: 'D:\\', free: 790 * GB }];
+  expect(freeSpaceChange(before, after)).toEqual(['C: had 93 GB free, now 133 GB']);
 });
 
 test('the text avoids words that only Git experts know', () => {

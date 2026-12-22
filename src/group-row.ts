@@ -1,28 +1,21 @@
 import { button, el, setFacts, setText } from './dom';
-import { sameNames, type Group, type Project } from './groups';
-import { number } from './format';
+import { looksFirst, sameNames, type Group, type Project } from './groups';
 import { t } from './i18n';
 import { itemRow } from './item-row';
+import { longList } from './long-list';
 import type { Item, Kind } from './model';
 import { amount, groupLine, projectLine, type View } from './text';
-
-const FIRST = 10;
-
-/** The biggest come first and are most of the space, so a long rest waits behind a button. */
-function longList<T>(values: T[], row: (value: T, index: number) => HTMLElement): Node[] {
-  const list = el('ul', {}, ...values.slice(0, FIRST).map(row));
-  if (values.length <= FIRST) return [list];
-  const more = button({ class: 'link more' }, () => {
-    const rest = values.slice(FIRST).map((value, index) => row(value, FIRST + index));
-    list.append(...rest);
-    more.remove();
-    rest[0].querySelector('button')?.focus();
-  }, t('list.showMore', { n: number(values.length) }));
-  return [list, more];
-}
+import { tickBox } from './ticks';
 
 /** A row that opens. Its content is built only then, because a busy PC has thousands of items. */
-function expander(id: string, title: string, about: string | null, build: () => Node[]) {
+function expander(
+  heading: 'h2' | 'h3',
+  id: string,
+  title: string,
+  about: string | null,
+  itemsOf: () => Item[],
+  build: () => (Node | string)[],
+) {
   const size = el('span', { class: 'size', id: `${id}-size` });
   const facts = el('span', { class: 'facts', id: `${id}-facts` });
   const body = el('div', { class: 'body', id: `${id}-body`, hidden: '' });
@@ -51,22 +44,23 @@ function expander(id: string, title: string, about: string | null, build: () => 
     body.replaceChildren();
     toggle.setAttribute('aria-expanded', 'false');
   }
-  return { toggle, size, facts, body, open, close };
+  const tick = tickBox({ 'aria-labelledby': `${id}-name ${id}-size` }, itemsOf);
+  const line = el('div', { class: 'row' }, tick, el(heading, {}, toggle));
+  return { line, toggle, size, facts, body, open, close };
 }
 
 function projectRow(kind: Kind, id: string, first: Project) {
   let project = first;
-  const row = expander(id, project.name, null, () => {
+  const row = expander('h3', id, project.name, null, () => project.items, () => {
     const now = Date.now();
     const alike = kind === 'branches' ? new Set() : sameNames(project.items);
     const draw = (item: Item) => itemRow(item, now, alike.has(item));
-    const free = project.items.filter((item) => item.keep === null);
-    const kept = project.items.filter((item) => item.keep !== null);
+    const part = (heading: string | null, items: Item[]) =>
+      items.length ? [heading ? el('h4', {}, heading) : '', ...longList(items, draw)] : [];
     return [
-      ...longList(free, draw),
-      ...(kept.length
-        ? [el('h4', {}, t('list.keptHeading')), ...longList(kept, draw)]
-        : []),
+      ...part(null, project.items.filter((item) => item.keep === null && !looksFirst(item))),
+      ...part(t('list.lookHeading'), project.items.filter(looksFirst)),
+      ...part(t('list.keptHeading'), project.items.filter((item) => item.keep !== null)),
     ];
   });
   const update = (next: Project) => {
@@ -76,18 +70,18 @@ function projectRow(kind: Kind, id: string, first: Project) {
     setFacts(row.facts, projectLine(kind, project));
   };
   update(first);
-  return { ...row, update, element: el('li', { class: 'project' }, el('h3', {}, row.toggle), row.body) };
+  return { ...row, update, element: el('li', { class: 'project' }, row.line, row.body) };
 }
 
 export function groupRow(kind: Kind) {
-  let group: Group;
+  let group: Group | undefined;
   let scanning = true;
   /** Opened during a scan, so projects found later are missing and the order is not final. */
   let partial = false;
   let projects = new Map<string, ReturnType<typeof projectRow>>();
   const notice = el('div', { class: 'notice' });
 
-  const row = expander(kind, t(`groups.${kind}.name`), t(`groups.${kind}.about`), () => {
+  const row = expander('h2', kind, t(`groups.${kind}.name`), t(`groups.${kind}.about`), () => group?.items ?? [], () => {
     partial = scanning;
     projects = new Map();
     drawNotice();
@@ -96,7 +90,7 @@ export function groupRow(kind: Kind) {
       projects.set(project.key, row);
       return row.element;
     };
-    return [notice, ...longList(group.projects, addRow)];
+    return [notice, ...longList(group?.projects ?? [], addRow)];
   });
 
   /** Rows never move by themselves: after the scan, a person asks for the full list. */
@@ -129,5 +123,5 @@ export function groupRow(kind: Kind) {
     if (ended) drawNotice();
   }
 
-  return { ...row, update, refresh, element: el('li', { class: 'group' }, el('h2', {}, row.toggle), row.body) };
+  return { ...row, update, refresh, element: el('li', { class: 'group' }, row.line, row.body) };
 }

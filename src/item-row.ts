@@ -1,17 +1,24 @@
 import { openFolder } from './backend';
 import { button, el, setFacts, setText } from './dom';
-import { fullDate, size } from './format';
+import { fullDate, plural, size } from './format';
+import { looksFirst } from './groups';
 import { t } from './i18n';
 import type { Item } from './model';
-import { extrasLine, itemLine, itemName, question, reason } from './text';
+import { extrasLine, itemLine, itemName, NAMES_SHOWN, packagesLine, question, reason } from './text';
+import { packagesOf, tickBox } from './ticks';
+
+/** The scan names no more than this. */
+const MOST_NAMES = 200;
 
 export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement {
   const name = itemName(item);
   const why = reason(item);
-  const extras = extrasLine(item);
+  const look = looksFirst(item);
+  const extras = look ? null : extrasLine(item);
+  const id = `item-${item.id}`;
   const problem = el('p', { class: 'problem', role: 'alert' });
-  const facts = el('p', { class: 'facts' });
-  setFacts(facts, itemLine(item, now, where));
+  const facts = el('p', { class: 'facts', id: `${id}-facts` });
+  setFacts(facts, [...packagesLine(item, packagesOf(item)), ...itemLine(item, now, where)]);
   if (item.lastChanged !== null) facts.title = fullDate(item.lastChanged);
 
   const open = button({ class: 'link', 'aria-label': t('item.openFolderNamed', { name }) }, async () => {
@@ -27,14 +34,38 @@ export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement 
   return el(
     'li',
     { class: why ? 'item kept' : 'item' },
-    el('span', { class: 'name', title: item.path }, name),
+    tickBox({ id, 'aria-describedby': facts.id }, () => [item], true),
+    el(why ? 'span' : 'label', { class: 'name', title: item.path, ...(why ? {} : { for: id }) }, name),
     // A branch frees nothing worth showing.
     item.kind === 'branches' ? null : el('span', { class: 'size' }, size(item.bytes)),
     why ? el('p', { class: 'why' }, why) : null,
     extras ? el('p', {}, extras) : null,
+    look ? newFiles(item) : null,
     facts,
-    el('div', { class: 'actions' }, item.kind === 'copies' && why ? copyButton(item, problem) : null, open),
+    el('div', { class: 'actions' }, item.kind === 'copies' && (why || look) ? copyButton(item, problem) : null, open),
     problem,
+  );
+}
+
+function newFiles({ newFiles, extras }: Item) {
+  const row = (name: string) => el('li', {}, name);
+  // The new files come first in `extras`, and only those belong under this sentence.
+  const first = Math.min(NAMES_SHOWN, newFiles);
+  const names = el('ul', { class: 'files' }, ...extras.slice(0, first).map(row));
+  const more = button({ class: 'link' }, () => {
+    names.replaceChildren(...extras.map(row), extras.length < MOST_NAMES ? '' : row(t('item.moreFiles')));
+    more.remove();
+    // It scrolls now, so the keyboard has to reach it.
+    names.classList.add('all');
+    names.tabIndex = 0;
+    names.focus({ preventScroll: true });
+  }, t('item.showNames'));
+  return el(
+    'div',
+    { class: 'new-files' },
+    el('p', {}, t('item.newFiles', plural(newFiles))),
+    names,
+    extras.length > first ? more : null,
   );
 }
 

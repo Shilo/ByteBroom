@@ -1,6 +1,7 @@
 // Invented data for `npm run dev` in a normal browser. Never part of a build.
-// Try ?sample=few, empty, kept, or fail. The default is about as much as a busy PC has.
-import type { App, Item, Keep, Kind, ScanEvent } from './model';
+// Try ?sample=few, empty, kept, fail, old, or cleanfail. The default is about as much as a busy PC has.
+import { packagesInside } from './choose';
+import type { App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -43,11 +44,14 @@ function item(kind: Kind, name: string, owner: string, bytes: number, more: Part
 
 function copy(index: number, keep: Keep | null): Item {
   const extras = random() < 0.5 ? ['.env', 'notes.md', 'data/sample.json'] : [];
+  const newFiles = index % 5 === 3 ? 1 + index * 12 : 0;
+  const news = Array.from({ length: Math.min(newFiles, 200 - extras.length) }, (_, n) => `src/drafts/page-${n + 1}.ts`);
   return item('copies', `${pick(TASKS)}-${index}`, project(), random() ** 2 * 900 * MB, {
     app: pick<App>(['t3', 'claude', 'codex']),
     keep,
-    extras,
-    count: extras.length && 3 + Math.floor(random() * 40),
+    newFiles,
+    extras: [...news, ...extras],
+    count: newFiles + (extras.length && 3 + Math.floor(random() * 40)),
     lastChanged: keep === 'busy' ? Date.now() : Date.now() - random() ** 2 * 90 * DAY,
   });
 }
@@ -55,15 +59,18 @@ function copy(index: number, keep: Keep | null): Item {
 const inApp = (app: App, name: string, bytes: number) =>
   item('chats', 'All chats', name, bytes, { app, projectPath: '', path: 'C:\\AppData\\chats', keep: 'onlyInApp' });
 
+const inCopy = (owner: Item, name: string, bytes: number, keep: Keep | null = null) =>
+  item('packages', name, owner.project, bytes, { copy: owner.name, path: `${owner.path}\\${name}`, keep });
+
 function busyPc(): Item[] {
   const items: Item[] = [];
+  const copies = Array.from({ length: 75 }, (_, i) => copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
+  items.push(...copies);
   for (let i = 0; i < 1700; i++) {
     const folder = pick(['node_modules', 'dist', 'target', '.next', 'packages/web/node_modules', 'tools/build']);
-    items.push(item('packages', folder, project(), random() ** 4 * 130 * MB, {
-      copy: random() < 0.4 ? `${pick(TASKS)}-${i}` : null,
-    }));
+    const bytes = random() ** 4 * 130 * MB;
+    items.push(random() < 0.4 ? inCopy(pick(copies), `${folder}-${i}`, bytes) : item('packages', folder, project(), bytes));
   }
-  for (let i = 0; i < 75; i++) items.push(copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
   for (let i = 0; i < 240; i++) items.push(item('branches', `agent/${pick(TASKS)}-${i}`, project(), 0));
   items.push(
     item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 0),
@@ -91,21 +98,32 @@ const recent = { lastChanged: Date.now() - 2 * DAY };
 const few = () => [
   item('packages', 'node_modules', 'tidepool', 612 * MB, recent),
   item('packages', 'target', 'kettle-api', 1900 * MB, recent),
-  { ...copy(1, null), ...recent },
-  { ...copy(2, 'edits'), ...recent },
+  ...[copy(1, null), copy(3, null), copy(2, 'edits'), copy(4, null)].flatMap((owner, index) => [
+    { ...owner, ...recent },
+    // The last copy has to stay because of its packages.
+    { ...inCopy(owner, 'node_modules', 240 * MB, index === 3 ? 'linked' : null), ...recent },
+  ]),
 ];
 
 const samples: Record<string, () => Item[]> = {
   few,
   fail: few,
+  old: few,
+  cleanfail: few,
   empty: () => [],
   kept: () => KEEPS.map((keep, index) => copy(index, keep)),
 };
 
+const sampleName = () => new URLSearchParams(location.search).get('sample') ?? '';
+const drives: Drive[] = [{ name: 'C:', free: 122.4 * 1024 * MB }, { name: 'D:', free: 804 * 1024 * MB }];
+let scanned: Item[] = [];
+let stopped = false;
+
 export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
   const wait = () => new Promise((done) => setTimeout(done, 80));
-  const name = new URLSearchParams(location.search).get('sample') ?? '';
+  const name = sampleName();
   const items = (samples[name] ?? busyPc)();
+  scanned = items;
   const batch = Math.ceil(items.length / 60) || 1;
   for (let step = 1; step <= 60; step++) {
     await wait();
@@ -116,8 +134,44 @@ export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
     if (name === 'fail' && step === 30) throw 'the disk was removed';
   }
   const unreadable = name === 'empty' ? [] : ['C:\\Projects\\old-backup', 'D:\\Archive\\locked'];
-  const drives = [{ name: 'C:', free: 122.4 * 1024 * MB }, { name: 'D:', free: 804 * 1024 * MB }];
-  onEvent({ type: 'done', summary: { drives, unreadable } });
+  onEvent({ type: 'done', summary: { drives: structuredClone(drives), unreadable } });
+}
+
+/** The third of each kind stays, so that every reason can be seen. */
+const TROUBLE: Partial<Record<Kind, Partial<Record<number, Keep>>>> = {
+  packages: { 2: 'inUse' },
+  temp: { 2: 'binFull' },
+  copies: { 2: 'changed', 4: 'failed' },
+};
+const ORDER: Kind[] = ['packages', 'temp', 'copies', 'branches'];
+
+export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {
+  if (sampleName() === 'old') throw 'old';
+  stopped = false;
+  const chosen = ORDER.flatMap((kind) => scanned.filter((item) => item.kind === kind && ids.includes(item.id)));
+  const inside = packagesInside(scanned);
+  const results = new Map<number, Cleaned>();
+  const seen: Partial<Record<Kind, number>> = {};
+  for (const [index, { id, kind, name, bytes }] of chosen.entries()) {
+    if (index % Math.ceil(chosen.length / 80) === 0) await new Promise((done) => setTimeout(done, 80));
+    if (stopped) break;
+    if (sampleName() === 'cleanfail' && index === 2) throw 'the disk was removed';
+    const turn = (seen[kind] = (seen[kind] ?? -1) + 1);
+    const held = inside.get(id)?.map((own) => results.get(own.id)?.keep).find(Boolean);
+    const keep = held ?? TROUBLE[kind]?.[turn] ?? null;
+    const freed = keep === null && kind === 'packages' ? bytes : 0;
+    const binned = keep === null && kind !== 'packages' ? bytes : 0;
+    const result = { id, freed, binned, keep, left: keep === 'failed' ? `C:\\Projects\\${name} (ByteBroom)` : null };
+    results.set(id, result);
+    drives[0].free += freed;
+    onEvent({ type: 'cleaned', result });
+  }
+  scanned = scanned.filter(({ id }) => results.get(id)?.keep !== null);
+  onEvent({ type: 'done', drives: structuredClone(drives) });
+}
+
+export async function stopCleaning(): Promise<void> {
+  stopped = true;
 }
 
 export async function openFolder(path: string): Promise<void> {

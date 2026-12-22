@@ -380,6 +380,25 @@ fn finds_a_browser_below_the_shells_that_wait_for_it() {
     assert_eq!(case.verdict(TOP), None);
 }
 
+/// A script of a chat runs for hours below one shell and starts one browser after the other.
+#[test]
+fn the_age_of_a_browser_is_not_the_age_of_its_shell() {
+    let case = with(|case| {
+        case.transcript(CHAT, Duration::ZERO);
+        case.another_browser(300, HOUR * 2);
+        for id in 1..LAST_BROWSERS as u32 {
+            case.another_browser(300 + id, HOUR);
+        }
+        case.start(80, 4, "bash.exe", &["-c", "test.sh"]);
+        case.program(80).created = ago(HOUR * 5);
+        let browser = case.program(BROWSER);
+        browser.parent = 80;
+        browser.created = ago(Duration::from_secs(20 * 60));
+    });
+    assert_eq!(case.verdict(80), Some(Stay(Stays::ChatInUse)));
+    assert_eq!(case.verdict(300), Some(MayStop));
+}
+
 #[test]
 fn a_new_browser_stays() {
     let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(14 * 60)));
@@ -464,11 +483,35 @@ fn finds_a_server_below_the_shells_that_wait_for_it() {
         case.program(SERVER).parent = TOP + 1;
     };
     assert_eq!(with(shells).verdict(TOP), Some(MayStop));
+    // The tool of Claude Code for PowerShell.
+    let case = with(|case| {
+        shells(case);
+        case.program(TOP + 1).name = "pwsh.exe".into();
+        case.details(TOP + 1).arguments = ["pwsh", "-NoProfile", "-Command", "npm run dev"]
+            .map(String::from)
+            .to_vec();
+    });
+    assert_eq!(case.verdict(TOP), Some(MayStop));
+    for typed in [
+        &["pwsh"][..],
+        &["pwsh", "-NoExit", "-Command", "x"],
+        &["pwsh", "-NoLogo"],
+    ] {
+        let case = with(|case| {
+            shells(case);
+            case.program(TOP).name = "pwsh.exe".into();
+            case.details(TOP).arguments = typed.iter().map(ToString::to_string).collect();
+        });
+        assert_eq!(case.verdict(TOP), None, "{typed:?}");
+    }
     for typed in [
         &["bash"][..],
         &["bash", "--login"],
         &["bash", "-li"],
         &["bash", "-i", "x"],
+        &["bash", "-ic", "x"],
+        &["bash", "--rcfile", "x"],
+        &["bash", "-o", "igncr", "-i"],
     ] {
         let case = with(|case| {
             shells(case);
@@ -529,6 +572,21 @@ fn a_server_stays_while_its_claude_code_goes_on_in_another_chat() {
     let elsewhere = |program| with(|case| case.open(program, OTHER, r"C:\else".into(), HOUR));
     assert_eq!(elsewhere(8).server(), Some(Stay(Stays::ChatInUse)));
     assert_eq!(elsewhere(12).server(), Some(MayStop));
+}
+
+/// What a chat starts gets its marks, and hands them on. So a Codex that Claude Code started has
+/// the marks of both.
+#[test]
+fn a_claude_chat_says_nothing_about_a_chat_of_another_app() {
+    for mark in [CODEX_CHAT, OPEN_CODE_CHAT] {
+        let case = with(|case| {
+            for id in [SERVER, BROWSER] {
+                case.mark(id, mark, "x");
+            }
+        });
+        assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
+        assert_eq!(case.browser(), Some(Stay(Stays::Unchecked)));
+    }
 }
 
 #[test]

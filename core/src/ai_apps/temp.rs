@@ -46,7 +46,7 @@ pub fn temp(places: &Places, known: &Known) -> Found {
 fn browsers(found: &mut Found, known: &Known, home: &Path, temp: &Path) {
     let mut folders = found.folders(temp);
     // `scratch` judges what is in there, chat by chat.
-    folders.retain(|folder| name(folder) != "claude");
+    folders.retain(|folder| !name(folder).eq_ignore_ascii_case("claude"));
     for part in for_each(&folders, |folder| {
         let mut found = Found::default();
         if let Some(tool) = browser_tool(folder)

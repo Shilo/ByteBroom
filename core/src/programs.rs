@@ -211,7 +211,7 @@ fn row(family: &Family, places: &Places) -> Row {
         runs: family.runs.clone(),
         ports,
         memory: family.members.iter().map(|member| member.memory).sum(),
-        started: started(family.top()).unwrap_or_default(),
+        started: started(family.main()).unwrap_or_default(),
         chat_used: family.used,
         stays: family.stays,
     }

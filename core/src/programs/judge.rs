@@ -37,11 +37,16 @@ const BROWSERS: [&str; 4] = [
     "msedge.exe",
 ];
 const SERVERS: [&str; 2] = ["node.exe", "bun.exe"];
-/// `npm` and Git Bash wait above the server that they started.
-const SHELLS: [&str; 3] = ["cmd.exe", "bash.exe", "sh.exe"];
+/// `npm`, Git Bash, and PowerShell wait above the server that they started.
+const SHELLS: [&str; 5] = [
+    "cmd.exe",
+    "bash.exe",
+    "sh.exe",
+    "pwsh.exe",
+    "powershell.exe",
+];
 /// How the names of other programs begin that a chat starts by itself. One of them can still need
-/// the chat's server.
-/// The last two hand on its address to other people.
+/// the chat's server. The last two hand on its address to other people.
 const COMMANDS: [&str; 6] = ["node.", "bun.", "deno.", "python", "cloudflared.", "ngrok."];
 
 const CLAUDE_PID: &str = "CLAUDE_PID";
@@ -87,6 +92,13 @@ pub struct Family {
 impl Family {
     pub fn top(&self) -> &Running {
         &self.members[0]
+    }
+
+    /// The first one that is no shell.
+    pub fn main(&self) -> &Running {
+        let waits = |one: &Running| one.name == "conhost.exe" || SHELLS.contains(&&*one.name);
+        let main = self.members.iter().find(|one| !waits(one));
+        main.unwrap_or(self.top())
     }
 
     fn has(&self, id: u32) -> bool {
@@ -280,6 +292,15 @@ pub fn started(program: &Running) -> Option<u64> {
 
 /// When its Claude chat was last used. `/branch` goes on in the same Claude Code with a new chat.
 fn last_used(case: &Case, details: &Details) -> Option<u64> {
+    // A Codex that a Claude chat started hands on the marks of both, and the Claude chat can be
+    // quiet while that one works.
+    let other_apps = [CODEX_CHAT, OPEN_CODE_CHAT];
+    if other_apps
+        .iter()
+        .any(|mark| details.variable(mark).is_some())
+    {
+        return None;
+    }
     let used = case.chats.used(details.claude_chat()?)?;
     let same_claude = case
         .chats
@@ -368,9 +389,9 @@ fn is_used_by_another_chat(case: &Case, server: &Details) -> bool {
 }
 
 /// An agent can come back to its test browser after a long pause, with a new script. Nothing shows
-/// that, but it comes back to the last one that it started.
+/// that, but it comes back to one of the last that its chat started.
 fn keep_last_browsers(case: &Case, browsers: &mut [Family]) {
-    browsers.sort_by_key(|browser| Reverse(browser.top().created));
+    browsers.sort_by_key(|browser| Reverse(browser.main().created));
     let mut newer: BTreeMap<String, usize> = BTreeMap::new();
     for browser in browsers {
         let newer = newer.entry(browser.chat.clone()).or_default();
@@ -437,14 +458,28 @@ impl Details {
 
     /// Whether this shell runs a command. A person types in the others.
     fn is_command(&self, name: &str) -> bool {
-        let mut arguments = self.arguments.iter().skip(1).map(String::as_str);
-        if name == "cmd.exe" {
-            return arguments.any(|argument| argument.eq_ignore_ascii_case("/c"));
+        let arguments = self.arguments.get(1..).unwrap_or_default();
+        let has = |names: &[&str]| {
+            let is_one = |one: &String| names.iter().any(|name| one.eq_ignore_ascii_case(name));
+            arguments.iter().any(is_one)
+        };
+        match name {
+            "cmd.exe" => has(&["/c"]),
+            "pwsh.exe" | "powershell.exe" => {
+                has(&["-command", "-c", "-encodedcommand", "-file"]) && !has(&["-noexit"])
+            }
+            _ => {
+                // Such as `-c` and `-lc`.
+                let is_short = |one: &str, letter| {
+                    one.starts_with('-') && !one.starts_with("--") && one.contains(letter)
+                };
+                let run = arguments.iter().position(|one| is_short(one, 'c'));
+                let is_script = arguments.first().is_some_and(|one| !one.starts_with('-'));
+                let options = &arguments[..run.map_or(arguments.len(), |place| place + 1)];
+                let is_typed = options.iter().any(|one| is_short(one, 'i'));
+                (run.is_some() || is_script) && !is_typed && !has(&["--rcfile", "--init-file"])
+            }
         }
-        let options: Vec<&str> = arguments.take_while(|one| one.starts_with('-')).collect();
-        // Such as `-i` or `-li`.
-        let is_typed = |option: &&str| !option.starts_with("--") && option.contains('i');
-        !options.iter().any(is_typed) && self.arguments.len() > options.len() + 1
     }
 
     /// Whether the Claude Code with this number started it.

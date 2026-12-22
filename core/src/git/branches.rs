@@ -8,6 +8,8 @@ use super::{Answer, Failed, Repo};
 
 const LOCAL: &str = "refs/heads/";
 const REMOTE: &str = "refs/remotes/origin/";
+/// People expect these to stay, also when the remote names another main branch.
+const LASTING: [&str; 4] = ["main", "master", "develop", "trunk"];
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Branch {
@@ -42,7 +44,10 @@ impl Repo<'_> {
             .iter()
             .filter_map(|branch| Some((branch.name.strip_prefix(LOCAL)?, branch)))
             .filter(|(name, branch)| {
-                *name != main && branch.used_in.is_empty() && !paused.contains(*name)
+                *name != main
+                    && !LASTING.contains(name)
+                    && branch.used_in.is_empty()
+                    && !paused.contains(*name)
             })
             .collect();
         if unused.is_empty() {

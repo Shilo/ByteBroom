@@ -921,6 +921,22 @@ fn a_branch_stays_when_git_refuses() {
     assert!(lab.has_branch("done"));
 }
 
+#[test]
+fn a_main_branch_is_never_a_finished_one() {
+    let lab = Lab::new();
+    lab.git("app", &["checkout", "-q", "-b", "develop"]);
+    lab.commit("app");
+    lab.git("app", &["clone", "-q", ".", "../clone"]);
+    lab.git("clone", &["branch", "main", "origin/main"]);
+    for name in ["master", "trunk", "done"] {
+        lab.git("clone", &["branch", name]);
+    }
+    let mut branches = of(&lab.aged(), Kind::Branches);
+    branches.retain(|branch| branch.project == "clone");
+    let names: Vec<_> = branches.iter().map(|branch| &branch.name).collect();
+    assert_eq!(names, ["done"]);
+}
+
 // Several items
 
 #[test]

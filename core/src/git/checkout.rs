@@ -41,7 +41,7 @@ pub struct State {
 }
 
 /// The project folder a linked worktree's `.git` file points to, even if it is gone.
-/// The checkout itself when that folder is on another computer.
+/// The checkout itself when that folder is on another computer or cannot exist.
 /// `None` when the folder is not a linked worktree.
 pub fn main_of_linked(checkout: &Path) -> Option<PathBuf> {
     let dot_git = checkout.join(".git");
@@ -55,7 +55,11 @@ pub fn main_of_linked(checkout: &Path) -> Option<PathBuf> {
         return None;
     }
     let shared = list.parent()?;
-    if !stays_here(shared) {
+    // This text goes into a question for an AI. No folder on Windows has such a name.
+    let is_name = !shared
+        .to_string_lossy()
+        .contains(|c: char| c.is_control() || c == '"');
+    if !is_name || !stays_here(shared) {
         return Some(checkout.to_path_buf());
     }
     Some(project_of(

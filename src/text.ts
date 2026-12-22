@@ -1,5 +1,5 @@
 import { bytesOf, type Outcome, type Plan } from './choose';
-import { ago, list, monthName, plural, roundSize, size } from './format';
+import { ago, list, monthName, plural, roundSize, size, visible } from './format';
 import { changedAt, looksFirst, type Group, type MinDays, type Project } from './groups';
 import { t } from './i18n';
 import type { Found } from './search';
@@ -130,7 +130,7 @@ export function reason({ keep, app }: Pick<Item, 'keep' | 'app'>): string | null
 }
 
 export function question(item: Item): string {
-  const vars = { path: item.path, project: item.project };
+  const vars = { path: visible(item.path), project: visible(item.project) };
   const ask = looksFirst(item)
     ? t('question.look', { ...vars, ...plural(item.newFiles) })
     : t('question.keep', { ...vars, reason: reason(item) ?? '' });

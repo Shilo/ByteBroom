@@ -25,6 +25,10 @@ export function size(bytes: number): string {
 /** For the headline, where a decimal only matters when the number is small. */
 export const roundSize = (bytes: number) => (bytes >= 9.95 * GB ? unit(bytes / GB, 'gigabyte', 0) : size(bytes));
 
+/** A name can hold characters that nobody sees, that turn the text around, or that start a new line. */
+export const visible = (text: string) =>
+  text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu, '\uFFFD');
+
 /** The number twice: `count` picks singular or plural, `{n}` is what people read. */
 export const plural = (value: number) => ({ count: value, n: number(value) });
 

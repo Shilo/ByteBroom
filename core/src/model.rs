@@ -77,12 +77,22 @@ pub struct Item {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type")]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "type"
+)]
 pub enum Event {
     /// Sent a few times a second while folders are read.
-    Progress { folders: u64 },
-    Items { items: Vec<Item> },
-    Done { summary: Summary },
+    Progress {
+        folders: u64,
+    },
+    Items {
+        items: Vec<Item>,
+    },
+    Done {
+        summary: Summary,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

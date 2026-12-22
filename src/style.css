@@ -153,6 +153,24 @@ main {
   padding-bottom: 2rem;
 }
 
+/* The second opinion */
+
+.advice > .choices,
+.advice > .button,
+.advice > progress {
+  margin-top: 0.75rem;
+}
+
+.advice > progress {
+  width: calc(100% - 2rem);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* Language */
 
 .language {

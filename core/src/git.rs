@@ -9,7 +9,6 @@ pub mod checkout;
 pub mod reach;
 
 use std::collections::BTreeSet;
-use std::ffi::OsStr;
 use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -17,7 +16,7 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use crate::reach::stays_here;
+use crate::reach::on_path;
 
 const LIMIT: Duration = Duration::from_secs(60);
 
@@ -48,7 +47,7 @@ impl Git {
     /// it would leave the real one running. So this looks up the real one.
     pub fn find() -> Git {
         let mut git = Git {
-            program: on_path(&std::env::var_os("PATH").unwrap_or_default()),
+            program: on_path("git.exe"),
             limit: LIMIT,
         };
         let real = git
@@ -171,14 +170,6 @@ impl Repo<'_> {
     }
 }
 
-/// Windows by itself would first look beside `bytebroom.exe`, which can be the downloads folder.
-fn on_path(path: &OsStr) -> Option<PathBuf> {
-    std::env::split_paths(path)
-        .filter(|folder| folder.is_absolute() && stays_here(folder))
-        .map(|folder| folder.join("git.exe"))
-        .find(|program| program.is_file())
-}
-
 fn isolate(command: &mut Command, config: &[Setting]) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
@@ -229,26 +220,6 @@ mod tests {
     #[test]
     fn finds_the_real_git() {
         assert!(Git::find().program.unwrap().is_absolute());
-    }
-
-    #[test]
-    fn takes_git_only_from_a_full_path() {
-        // On the drive of the current folder. TEMP can be on another one.
-        let program = std::env::current_exe().unwrap();
-        let folder = tempfile::tempdir_in(program.parent().unwrap()).unwrap();
-        let program = folder.path().join("git.exe");
-        std::fs::write(&program, "").unwrap();
-        // The same folder, as seen from the current one.
-        let here = std::env::current_dir().unwrap();
-        let up = "../".repeat(here.components().count());
-        let below_drive: PathBuf = folder.path().components().skip(2).collect();
-        let relative = Path::new(&up).join(below_drive);
-        assert!(relative.join("git.exe").is_file());
-
-        let path = |folders: &[&Path]| std::env::join_paths(folders).unwrap();
-        assert_eq!(on_path(&path(&[&relative, Path::new("")])), None);
-        let both = path(&[&relative, folder.path()]);
-        assert_eq!(on_path(&both), Some(program));
     }
 
     #[test]

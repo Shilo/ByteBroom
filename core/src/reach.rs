@@ -2,7 +2,8 @@
 //! computer a hash of the person's password. So a path that comes from a file or a link is
 //! checked here before anything opens it.
 
-use std::path::{Component, Path};
+use std::ffi::OsStr;
+use std::path::{Component, Path, PathBuf};
 
 use crate::walk::drives;
 
@@ -33,7 +34,7 @@ fn follow(path: &Path, links: u32) -> bool {
         return false;
     }
     let mut parts = path.components();
-    let mut at = std::path::PathBuf::new();
+    let mut at = PathBuf::new();
     while let Some(part) = parts.next() {
         at.push(part);
         let is_link = matches!(part, Component::Normal(_))
@@ -47,6 +48,19 @@ fn follow(path: &Path, links: u32) -> bool {
     true
 }
 
+/// Finds an installed program. Windows by itself would first look beside `bytebroom.exe`, which
+/// can be the downloads folder.
+pub fn on_path(program: &str) -> Option<PathBuf> {
+    in_folders(&std::env::var_os("PATH").unwrap_or_default(), program)
+}
+
+fn in_folders(path: &OsStr, program: &str) -> Option<PathBuf> {
+    std::env::split_paths(path)
+        .filter(|folder| folder.is_absolute() && stays_here(folder))
+        .map(|folder| folder.join(program))
+        .find(|program| program.is_file())
+}
+
 /// The drive letter a path starts with.
 fn drive(path: &str) -> Option<char> {
     let mut letters = path.chars();
@@ -57,6 +71,29 @@ fn drive(path: &str) -> Option<char> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn takes_a_program_only_from_a_full_path() {
+        // On the drive of the current folder. TEMP can be on another one.
+        let program = std::env::current_exe().unwrap();
+        let folder = tempfile::tempdir_in(program.parent().unwrap()).unwrap();
+        let program = folder.path().join("git.exe");
+        std::fs::write(&program, "").unwrap();
+        // The same folder, as seen from the current one.
+        let here = std::env::current_dir().unwrap();
+        let up = "../".repeat(here.components().count());
+        let below_drive: PathBuf = folder.path().components().skip(2).collect();
+        let relative = Path::new(&up).join(below_drive);
+        assert!(relative.join("git.exe").is_file());
+
+        let path = |folders: &[&Path]| std::env::join_paths(folders).unwrap();
+        assert_eq!(
+            in_folders(&path(&[&relative, Path::new("")]), "git.exe"),
+            None
+        );
+        let both = path(&[&relative, folder.path()]);
+        assert_eq!(in_folders(&both, "git.exe"), Some(program));
+    }
 
     #[test]
     fn knows_every_way_to_write_a_network_path() {

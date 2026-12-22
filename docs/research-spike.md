@@ -59,7 +59,7 @@ Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB
 
 A row says what a group is. An open group and the review say what a delete will do, in a full sentence, so nobody reads it as something that already happened. An open group is one framed sheet, and each level steps in under its parent, so everybody sees what is inside what. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the bar says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
 
-Use everyday words. Say "project copy" and explain once that Git calls it a worktree. Never say stale, orphan, prune, or detached.
+Use everyday words. Say "project copy" and name "worktrees" in the row of that group, because people look for that word. The search knows it too. Never say stale, orphan, prune, or detached.
 
 ## Deletion rules
 
@@ -94,9 +94,9 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 | Release | Contents |
 |---|---|
-| **1** | Scan, packages and build files, project copies, temporary files, finished branches, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button. Windows, English. |
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
-| **3, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
+| **3, if wanted** | macOS and Linux. |
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
 
@@ -119,7 +119,10 @@ Programs left running came forward from release 3, because they can stop work at
 - **AI never decides what is safe and never deletes.** Fixed rules do that better, faster, and for free.
 - **AI is useful for one question:** "What is this unfinished work, and do I still need it?" Someone who is not a Git expert cannot answer that from a file list.
 - **Simplest version, in release 1:** kept copies get a "Copy question for AI" button. It copies a ready-made, read-only question with the folder path, to paste into any AI app. It copies no file contents and needs no key or sign-in. It works with any AI that can open folders on the PC, such as Claude Code, Codex, or T3 Code.
-- Build answers into ByteBroom only if people use the button.
+- **A second opinion before deleting,** because the owner wants that comfort. The confirmation page offers it first, but nobody has to use it. "Ask Claude Code" or "Ask Codex" runs that app, with the person's own plan, over the chosen items. It answers with items to look at again, and one button keeps them. It can never add an item or delete one.
+  - It gets names, sizes, dates, and up to 20 file names per item. Never a path or what is in a file. The page says so, and that this goes online, before the button is pressed.
+  - It runs without tools, because a folder name can hold orders for an AI. Claude Code has a switch for that. Codex keeps the names of a few tools, so what runs them is switched off, and ByteBroom ends it at the first step that is not talk. Tested: both could not read a file when told to.
+  - It leaves no chat on the disk, ends with ByteBroom, and has 3 minutes. An app that does not know a switch stops with an error instead of getting more rights.
 
 ## Where the reviewers disagreed
 

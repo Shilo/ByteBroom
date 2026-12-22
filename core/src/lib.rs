@@ -1,9 +1,11 @@
 //! Finds what AI-assisted development left on the disk, and removes what a person chose.
 //! Only `clean`, `recycle`, and `programs` change anything.
 
+pub mod advice;
 pub mod ai_apps;
 pub mod clean;
 pub mod git;
+mod job;
 pub mod model;
 pub mod programs;
 pub mod reach;

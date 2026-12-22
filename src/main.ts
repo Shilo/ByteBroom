@@ -17,7 +17,7 @@ import { arrowKeys } from './press';
 import { programs } from './programs';
 import { search } from './search';
 import { chatsLine, chosenLine, driveLines, droppedLine, headline, hiddenLine, newerLine, type Phase, type View } from './text';
-import { chooseAgain, clearTicks, currentTicks, limitTicks, onTick, showItems, syncTicks } from './ticks';
+import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
 
 /** The core cleans nothing 30 minutes after a scan. One minute less, so that a slow review does not end in that. */
 const FRESH = 29 * 60 * 1000;
@@ -47,7 +47,7 @@ let quiet: ReturnType<typeof setTimeout> | undefined;
 const isOld = () => phase === 'done' && Date.now() - scanEnded > FRESH;
 
 const scanButton = action({ class: 'button' }, start);
-const reviewButton = action({ class: 'button main' }, review, t('choose.review'));
+const reviewButton = action({ class: 'button main' }, () => review(), t('choose.review'));
 const againButton = action({ class: 'button main' }, scanAgain, t('header.scanAgain'));
 const chosen = el('p', { class: 'chosen' });
 const note = el('p', { class: 'note' });
@@ -209,14 +209,14 @@ addEventListener('focus', () => {
   if (page.isConnected && isOld()) showList();
 });
 
-function review() {
+/** `stay` items were just taken off the list after a second opinion. */
+function review(stay = 0, scrolled = scrollY) {
   if (isOld()) {
     showList();
     againButton.focus();
     announce(sentences(t('old.title'), t('old.hint')));
     return;
   }
-  const scrolled = scrollY;
   const ticks = currentTicks();
   startCleanup(planOf(allowed, shown, ticks, inside), {
     drives: summary!.drives,
@@ -225,6 +225,16 @@ function review() {
       showList();
       scrollTo(0, scrolled);
       (isOld() ? againButton : reviewButton).focus({ preventScroll: true });
+    },
+    stay,
+    keep: (own) => {
+      leaveOut(own);
+      dropped = '';
+      if (currentTicks().size > 0) return review(own.length, scrolled);
+      showList();
+      scrollTo(0, scrolled);
+      focusTitle();
+      announce(chosen.textContent!);
     },
     cleaned: (results, drives) => {
       items = afterCleaning(items, results, inside);

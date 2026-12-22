@@ -28,7 +28,7 @@ decide what goes.
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.
 Windows 11 comes first.
 
-The interface is planned in 10 languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese,
+The interface speaks 10 languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese,
 German, French, Korean, Turkish, and Indonesian.
 
 ## How it works
@@ -36,7 +36,8 @@ German, French, Korean, Turkish, and Indonesian.
 1. **Scan.** ByteBroom looks for leftovers without changing anything.
 2. **Choose.** Start with what nobody touched for 30 days, or search for a project. See how much space each item uses and
    tick what can go. Not sure? Copy a question about it for your AI.
-3. **Confirm.** See what is deleted for good and what goes to the Recycle Bin.
+3. **Confirm.** See what will be deleted for good and what will go to the Recycle Bin. If you like, ask Claude Code or
+   Codex for a second opinion first.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
 
 Programs left running have their own page. Stopping them frees memory, not disk space.
@@ -59,7 +60,8 @@ from half a minute to a few minutes, depending on how many folders you have and 
 - **Unsaved work stays safe.** Uncommitted changes, unpushed commits, and items in use are protected. Private files such
   as `.env` go to the Recycle Bin with their copy, so you can get them back.
 - **When in doubt, keep it.** If ByteBroom is unsure about an item, it keeps it and tells you why.
-- **AI only advises.** An AI review can never delete anything.
+- **AI only advises.** A second opinion is optional and can never delete anything. The AI gets names, sizes, and dates,
+  never what is in your files.
 
 ## Contributing
 

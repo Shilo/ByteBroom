@@ -51,14 +51,19 @@ impl Desk {
 
     pub fn clean(&self, ids: &[u32], report: &(dyn Fn(CleanEvent) + Sync)) -> Result<(), String> {
         let _working = self.working.try_lock().map_err(|_| "busy")?;
-        let last = self.last.lock().unwrap();
-        let items = last.as_ref().and_then(|last| last.pick(ids)).ok_or("old")?;
-        drop(last);
+        let items = self.items(ids)?;
         self.stop.store(false, SeqCst);
         self.cleaning.store(true, SeqCst);
         let result = source::clean(items, &self.stop, report);
         self.cleaning.store(false, SeqCst);
         result
+    }
+
+    /// Items of the last scan, by their numbers.
+    pub fn items(&self, ids: &[u32]) -> Result<Vec<Item>, String> {
+        let last = self.last.lock().unwrap();
+        let items = last.as_ref().and_then(|last| last.pick(ids));
+        items.ok_or("old".into())
     }
 
     pub fn stop(&self) {

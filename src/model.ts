@@ -62,4 +62,10 @@ export interface Cleaned {
   left: string | null;
 }
 
+/** An item that an AI app would look at again. Mirrors core/src/advice.rs. */
+export interface Advice {
+  id: number;
+  why: string;
+}
+
 export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[] };

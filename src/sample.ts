@@ -1,9 +1,9 @@
 // Invented data for `npm run dev` in a normal browser. Never part of a build.
-// Try ?sample=few, one, many, kept, new, empty, fail, old, or cleanfail. The default is about as much as a busy PC has:
+// Try ?sample=few, one, many, kept, new, empty, fail, old, cleanfail, or noai. The default is about as much as a busy PC has:
 // 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
 import { packagesInside } from './choose';
 import { changedAt } from './groups';
-import type { App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, ScanEvent } from './model';
+import type { Advice, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -233,6 +233,18 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
 
 export async function stopCleaning(): Promise<void> {
   stopped = true;
+}
+
+export const findAdvisers = async (): Promise<App[]> => (sampleName() === 'noai' ? [] : ['claude', 'codex']);
+
+/** Claude Code finds something, unless it was asked before. Codex does not answer. */
+let asked = false;
+export async function askAdviser(app: App, ids: number[]): Promise<Advice[]> {
+  await new Promise((done) => setTimeout(done, 1500));
+  if (app === 'codex') throw 'the answer could not be read';
+  const found = asked ? [] : scanned.filter(({ id, kind }) => ids.includes(id) && kind !== 'packages').slice(0, 2);
+  asked = true;
+  return found.map(({ id, name }) => ({ id, why: `"${name}" sounds like something that you may still need.` }));
 }
 
 export async function openFolder(path: string): Promise<void> {

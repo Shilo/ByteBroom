@@ -1,3 +1,4 @@
+import { advicePart } from './advice';
 import { clean, stopCleaning } from './backend';
 import { outcomeOf, type Outcome, type Plan } from './choose';
 import { action, el, setText } from './dom';
@@ -5,7 +6,7 @@ import { number, plural } from './format';
 import { announce, announceHeader, focusTitle, show } from './frame';
 import { t } from './i18n';
 import { longList } from './long-list';
-import type { Cleaned, Drive } from './model';
+import type { Cleaned, Drive, Item } from './model';
 import { nameRow, reviewBar, reviewPage } from './review';
 import { doneHint, doneTitle, freeSpaceChange, reason, reviewTitle } from './text';
 
@@ -13,6 +14,10 @@ interface Callbacks {
   /** Free space before the cleanup. */
   drives: Drive[];
   goBack: () => void;
+  /** Items that an AI app pointed at, and that a person wants to keep. */
+  keep: (items: Item[]) => void;
+  /** How many items were kept that way just before. */
+  stay: number;
   /** Also called when the cleanup failed: `drives` is null then. */
   cleaned: (results: Cleaned[], drives: Drive[] | null) => void;
   /** `results` say what is not done yet. */
@@ -35,10 +40,18 @@ export function startCleanup(plan: Plan, callbacks: Callbacks) {
     leave.abort();
     void run(plan, callbacks);
   });
-  show({ title: reviewTitle(plan), page: reviewPage(plan), bar });
+  const page = reviewPage(plan);
+  const keep = (items: Item[]) => {
+    leave.abort();
+    callbacks.keep(items);
+  };
+  page.prepend(advicePart(plan, callbacks.stay, keep, signal));
+  show({ title: reviewTitle(plan), page, bar });
   scrollTo(0, 0);
   back.focus({ preventScroll: true });
-  announceHeader();
+  announceHeader(...(callbacks.stay > 0 ? [t('advice.kept', plural(callbacks.stay))] : []));
+  // An old list says why it cannot be used any more.
+  page.addEventListener('click', () => callbacks.isOld() && goBack(), { capture: true, signal });
   document.addEventListener('keydown', (event) => event.key === 'Escape' && goBack(), { signal });
   addEventListener('focus', () => callbacks.isOld() && goBack(), { signal });
 }

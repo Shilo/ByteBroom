@@ -68,6 +68,9 @@ export function showItems(items: Item[], nextSimilar: boolean) {
 export const chooseAgain = (next: Ticks) => setTicks(next);
 export const clearTicks = () => setTicks(new Set());
 
+/** Takes them off, and also the copies that cannot go without them. */
+export const leaveOut = (items: Item[]) => setTicks(toggle(items, [], ticks, inside));
+
 export const currentTicks = () => ticks;
 export const packagesOf = (item: Item) => inside.get(item.id) ?? [];
 /** `copies` lost their tick because their packages did. */

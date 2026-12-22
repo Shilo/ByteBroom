@@ -1,5 +1,5 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
-import type { CleanEvent, ScanEvent } from './model';
+import type { Advice, App, CleanEvent, ScanEvent } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
@@ -18,6 +18,20 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
 export async function stopCleaning(): Promise<void> {
   if (sample) return sample.stopCleaning();
   await invoke('stop_cleaning');
+}
+
+/** The AI apps on this PC that can give a second opinion. */
+export async function findAdvisers(): Promise<App[]> {
+  return sample ? sample.findAdvisers() : invoke('find_advisers');
+}
+
+/** `language` is the one to answer in. */
+export async function askAdviser(app: App, ids: number[], language: string): Promise<Advice[]> {
+  return sample ? sample.askAdviser(app, ids) : invoke('ask_adviser', { app, ids, language });
+}
+
+export async function stopAsking(): Promise<void> {
+  if (!sample) await invoke('stop_asking');
 }
 
 export async function openFolder(path: string): Promise<void> {

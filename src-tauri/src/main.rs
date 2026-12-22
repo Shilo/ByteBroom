@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod advisers;
 mod desk;
 mod programs;
 
@@ -8,12 +9,14 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use bytebroom_core::model::{CleanEvent, Event};
+use bytebroom_core::advice::{self, Advice};
+use bytebroom_core::model::{App, CleanEvent, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
 use bytebroom_core::reach::stays_here;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, State, WindowEvent};
+use tauri::{AppHandle, Manager, State, WindowEvent};
 
+use advisers::Advisers;
 use desk::Desk;
 use programs::Programs;
 
@@ -55,6 +58,35 @@ async fn clean(
 #[tauri::command]
 fn stop_cleaning(desk: State<'_, Arc<Desk>>) {
     desk.stop();
+}
+
+/// The AI apps on this PC that can give a second opinion.
+#[tauri::command]
+async fn find_advisers() -> Result<Vec<App>, String> {
+    in_background(|| Ok(advice::installed())).await
+}
+
+/// Asks an AI app which of these items of the last scan may be worth keeping. It changes nothing.
+#[tauri::command]
+async fn ask_adviser(
+    app: App,
+    ids: Vec<u32>,
+    language: String,
+    desk: State<'_, Arc<Desk>>,
+    advisers: State<'_, Arc<Advisers>>,
+    handle: AppHandle,
+) -> Result<Vec<Advice>, String> {
+    let items = desk.items(&ids)?;
+    let advisers = advisers.inner().clone();
+    // ByteBroom's own folder, because nobody puts instructions for an AI there.
+    let folder = handle.path().app_local_data_dir();
+    let folder = folder.map_err(|error| error.to_string())?;
+    in_background(move || advisers.ask(app, &items, &language, &folder)).await
+}
+
+#[tauri::command]
+fn stop_asking(advisers: State<'_, Arc<Advisers>>) {
+    advisers.stop();
 }
 
 /// Looks at the programs that AI apps left running. Takes a second.
@@ -108,6 +140,7 @@ fn main() {
     tauri::Builder::default()
         .manage(desk.clone())
         .manage(Arc::new(Programs::default()))
+        .manage(Arc::new(Advisers::default()))
         .on_window_event(move |_, event| {
             // Never quits in the middle of an item. The cleanup closes the app when it has stopped.
             if let WindowEvent::CloseRequested { api, .. } = event
@@ -120,6 +153,9 @@ fn main() {
             scan,
             clean,
             stop_cleaning,
+            find_advisers,
+            ask_adviser,
+            stop_asking,
             look_at_programs,
             stop_programs,
             open_folder

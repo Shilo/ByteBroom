@@ -273,11 +273,8 @@ fn notices_a_commit_or_lock_that_came_during_the_check() {
     let lab = Lab::new();
     lab.copy("copy");
     let bin = FakeBin::new();
-    let cleaner = Cleaner {
-        git: Git::find(),
-        places: &lab.places(),
-        bin: &bin,
-    };
+    let places = lab.places();
+    let cleaner = Cleaner::new(&places, &bin);
     let place = cleaner.git.open(lab.path("copy")).place().unwrap();
     let commit = cleaner.commit(&place).unwrap();
     // It has to answer while the copy has another name.
@@ -322,6 +319,31 @@ fn packages_that_changed_after_the_scan_stay() {
         assert_eq!(kept(&result), stays(keep), "{name}");
         assert!(lab.path("app/node_modules/x").exists(), "{name}");
     });
+}
+
+#[test]
+fn packages_that_changed_while_others_were_deleted_stay() {
+    let lab = Lab::new();
+    for part in ["a", "b"] {
+        lab.write(&format!("app/{part}/package.json"), "{}");
+        lab.write(&format!("app/{part}/node_modules/x"), "x");
+    }
+    let items = of(&lab.aged(), Kind::Packages);
+    let results = Mutex::new(Vec::new());
+    run_in(
+        items,
+        &lab.places(),
+        &FakeBin::new(),
+        &AtomicBool::new(false),
+        &|event| {
+            if let CleanEvent::Cleaned { result } = event {
+                results.lock().unwrap().push(result.keep);
+                lab.write("app/b/node_modules/new", "x");
+            }
+        },
+    );
+    assert_eq!(*results.lock().unwrap(), [None, Some(Keep::Changed)]);
+    assert!(lab.path("app/b/node_modules/new").exists());
 }
 
 #[test]

@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use crate::ai_apps::{self, Places};
+use crate::git::branches::Branch;
 use crate::git::checkout::Place;
 use crate::git::{Failed, Git};
 use crate::model::{CleanEvent, Cleaned, Item, Keep, Kind};
@@ -34,11 +35,7 @@ pub fn run(items: Vec<Item>, stop: &AtomicBool, report: Report) {
 
 /// Cleans with these AI app folders and this bin.
 pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBool, report: Report) {
-    let cleaner = Cleaner {
-        git: Git::find(),
-        places,
-        bin,
-    };
+    let mut cleaner = Cleaner::new(places, bin);
     for item in in_order(items) {
         if stop.load(Relaxed) {
             break;
@@ -51,17 +48,19 @@ pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBoo
     });
 }
 
-/// Packages first, because they free the most and the copies around them get smaller.
+/// Packages first, because they free the most and the copies around them get smaller. Items of
+/// one project come one after another, so that Git is asked about it only once.
 fn in_order(mut items: Vec<Item>) -> Vec<Item> {
     let mut seen = HashSet::new();
     items.retain(|item| seen.insert(item.id));
-    items.sort_by_key(|item| match item.kind {
+    let kind = |item: &Item| match item.kind {
         Kind::Packages => 0,
         Kind::Temp => 1,
         Kind::Copies => 2,
         Kind::Branches => 3,
         Kind::Chats => 4,
-    });
+    };
+    items.sort_by(|a, b| (kind(a), &a.path).cmp(&(kind(b), &b.path)));
     items
 }
 
@@ -69,6 +68,10 @@ struct Cleaner<'a> {
     git: Git,
     places: &'a Places,
     bin: &'a dyn Bin,
+    /// The checkout of the last packages, judged again when its first ones came up.
+    checkout: Option<(PathBuf, Vec<Item>)>,
+    /// The project of the last branch, with its repository and its finished branches.
+    branches: Option<(PathBuf, PathBuf, Vec<Branch>)>,
 }
 
 #[derive(Default)]
@@ -122,8 +125,18 @@ impl From<NotMoved> for Stays {
 
 type Outcome = Result<Gone, Stays>;
 
-impl Cleaner<'_> {
-    fn clean(&self, item: &Item) -> Cleaned {
+impl<'a> Cleaner<'a> {
+    fn new(places: &'a Places, bin: &'a dyn Bin) -> Cleaner<'a> {
+        Cleaner {
+            git: Git::find(),
+            places,
+            bin,
+            checkout: None,
+            branches: None,
+        }
+    }
+
+    fn clean(&mut self, item: &Item) -> Cleaned {
         let outcome = match (item.keep, item.kind) {
             (Some(keep), _) => Err(keep.into()),
             (None, Kind::Packages) => self.packages(item),
@@ -147,7 +160,7 @@ impl Cleaner<'_> {
 
     /// Deletes in place: Git ignores these only under their own name, and the next scan has to
     /// find the rest if this stops half way.
-    fn packages(&self, item: &Item) -> Outcome {
+    fn packages(&mut self, item: &Item) -> Outcome {
         let folder = Path::new(&item.path);
         // The name is the path below the checkout.
         let depth = item.name.split('/').count();
@@ -157,11 +170,22 @@ impl Cleaner<'_> {
             return Ok(Gone::default());
         }
         check_in_place(folder)?;
-        let now = scan::again(checkout, &self.git, self.places)
-            .into_iter()
-            .find(|now| now.kind == Kind::Packages && now.path == item.path);
-        check_same(item, now.as_ref())?;
+        if self
+            .checkout
+            .as_ref()
+            .is_none_or(|(last, _)| last != checkout)
+        {
+            let items = scan::again(checkout, &self.git, self.places);
+            self.checkout = Some((checkout.to_path_buf(), items));
+        }
+        let mut now = self.checkout.iter().flat_map(|(_, items)| items);
+        check_same(
+            item,
+            now.find(|now| now.kind == Kind::Packages && now.path == item.path),
+        )?;
         check_unused(folder)?;
+        // Deleting the other packages of this checkout can have taken minutes.
+        check_holds(folder, &HashSet::new(), item)?;
         delete_for_good([folder.to_path_buf()])
     }
 
@@ -227,17 +251,27 @@ impl Cleaner<'_> {
         }
     }
 
-    fn branch(&self, item: &Item) -> Outcome {
-        let project = self.git.open(PathBuf::from(&item.path));
-        let shared = project.shared()?;
-        let finished = project.finished_branches(&shared)?;
+    /// Git itself checks each branch once more while it deletes it.
+    fn branch(&mut self, item: &Item) -> Outcome {
+        let folder = Path::new(&item.path);
+        let known = self.branches.take().filter(|(last, ..)| last == folder);
+        let (_, shared, finished) = match known {
+            Some(known) => self.branches.insert(known),
+            None => {
+                let project = self.git.open(folder.to_path_buf());
+                let shared = project.shared()?;
+                let finished = project.finished_branches(&shared)?;
+                self.branches
+                    .insert((folder.to_path_buf(), shared, finished))
+            }
+        };
         let is_same = finished
             .iter()
             .any(|now| now.name == item.name && now.changed == item.last_changed);
         if !is_same {
             return Err(Keep::Changed.into());
         }
-        match self.git.open(shared).delete_branch(&item.name) {
+        match self.git.open(shared.clone()).delete_branch(&item.name) {
             Ok(()) => Ok(Gone::default()),
             Err(Failed) => Err(Keep::Refused.into()),
         }
@@ -335,7 +369,7 @@ fn check_same(item: &Item, now: Option<&Item>) -> Result<(), Stays> {
     }
 }
 
-/// Measures once more after the folder was set aside, when nobody can write to it any more.
+/// Measures once more, right before a folder goes.
 fn check_holds(folder: &Path, skip: &HashSet<PathBuf>, item: &Item) -> Result<(), Stays> {
     let size = measure(folder, skip);
     let same = size.bytes == item.bytes && size.newest == item.last_changed;

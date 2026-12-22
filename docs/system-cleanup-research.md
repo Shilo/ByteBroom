@@ -86,7 +86,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 | Decision | Now | Why |
 |---|---|---|
 | Stale processes come in release 3, after chats | Brought forward | It can stop work at once: closing 39 leftovers brought memory from 97% to 75% on the worst day (P). Test runs at work took as much |
-| First a read-only test on real workdays | Replaced by the 9-week log and by running the rules on a busy PC without stopping anything | The log has the real bad days. **The final rules have watched only hours, and no real leftover has passed them yet.** Only programs made for the tests have |
+| First a read-only test on real workdays | Replaced by the 9-week log and by running the rules on a busy PC without stopping anything | The log has the real bad days. **The final rules have watched a busy PC for only 10 minutes, and earlier versions of them for some hours. They offered nothing that was in use, but no real leftover has passed them yet.** Only programs made for the tests have, among them real Vite, npm, and Edge started through Git Bash, `cmd`, and PowerShell |
 | "Processes linked to a project or an AI app" | Only two exact kinds | Such a link does not show that something is unneeded |
 | One window and one list | One window, with its own page for programs | See the designs |
 | Never general CPU, GPU, or RAM optimizing | Kept | Nothing we found supports it |

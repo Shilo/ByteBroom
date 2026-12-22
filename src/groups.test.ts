@@ -82,3 +82,9 @@ test('packages are as new as the project they are in', () => {
   expect(filterByAge(items, 30, NOW, new Map())).toEqual([items[1]]);
   expect(filterByAge(items, 0, NOW, new Map())).toEqual(items);
 });
+
+test('a project keeps its place when the search hides the one with the same name', () => {
+  const [a, b] = [item({ projectPath: 'C:\\a' }), item({ projectPath: 'D:\\a' })];
+  expect(groupItems([a], [a, b])[1].projects.map(({ where }) => where)).toEqual(['C:\\a']);
+  expect(groupItems([a], [a, { ...b, kind: 'temp' }])[1].projects[0].where).toBeNull();
+});

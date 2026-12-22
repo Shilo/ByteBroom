@@ -80,16 +80,19 @@ const compareItems = (a: Item, b: Item) =>
 const compareProjects = (a: Project, b: Project) =>
   b.free - a.free || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
 
-function projectsOf(items: Item[]): Project[] {
-  const byKey = groupBy(items, (item) => item.projectPath || item.project);
+const keyOf = (item: Item) => item.projectPath || item.project;
+
+function projectsOf(items: Item[], among: Item[]): Project[] {
+  const byKey = groupBy(items, keyOf);
   const projects = [...byKey].map(([key, own]) => ({
     ...totals(own.sort(compareItems)),
     key,
     name: own[0].project,
     where: null as string | null,
   }));
-  const names = groupBy(projects, (project) => project.name);
-  for (const project of projects) if (names.get(project.name)!.length > 1) project.where = project.key;
+  const keys = new Map<string, Set<string>>();
+  for (const item of among) keys.set(item.project, (keys.get(item.project) ?? new Set()).add(keyOf(item)));
+  for (const project of projects) if (keys.get(project.name)!.size > 1) project.where = project.key;
   return projects.sort(compareProjects);
 }
 
@@ -97,10 +100,12 @@ function projectsOf(items: Item[]): Project[] {
 export const sameNames = (items: Item[]) =>
   new Set([...groupBy(items, (item) => `${item.name}\n${item.copy ?? ''}`).values()].filter((own) => own.length > 1).flat());
 
-export function groupItems(items: Item[]): Group[] {
+/** `among` also has what a search hides: a project keeps its place when only its namesake is hidden. */
+export function groupItems(items: Item[], among = items): Group[] {
   const byKind = groupBy(items, (item) => item.kind);
+  const amongByKind = groupBy(among, (item) => item.kind);
   return KINDS.map((kind) => {
     const own = byKind.get(kind) ?? [];
-    return { ...totals(own), kind, projects: projectsOf(own) };
+    return { ...totals(own), kind, projects: projectsOf(own, amongByKind.get(kind) ?? []) };
   });
 }

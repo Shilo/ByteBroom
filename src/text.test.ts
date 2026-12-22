@@ -106,9 +106,11 @@ test('packages in a copy say which copy', () => {
 });
 
 test('files Git does not have are named, and the rest counted', () => {
-  expect(extrasLine(item({ count: 1, extras: ['.env'] }))).toBe('Git does not have 1 file in here: .env');
+  expect(extrasLine(item({ count: 1, extras: ['.env'] }))).toBe(
+    '1 file here is not in Git: .env. It may be your only copy.',
+  );
   expect(extrasLine(item({ count: 12, extras: ['.env', 'notes.md'] }))).toBe(
-    'Git does not have 12 files in here, for example .env and notes.md',
+    '12 files here are not in Git, for example .env and notes.md. They may be your only copies.',
   );
   expect(extrasLine(item())).toBeNull();
 });

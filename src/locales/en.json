@@ -91,12 +91,12 @@
     "inCopy": "In the copy {copy}",
     "madeBy": "Made by {app}",
     "extras": {
-      "one": "Git does not have {n} file in here: {names}",
-      "other": "Git does not have {n} files in here: {names}"
+      "one": "{n} file here is not in Git: {names}. It may be your only copy.",
+      "other": "{n} files here are not in Git: {names}. They may be your only copies."
     },
     "someExtras": {
-      "one": "Git does not have {n} file in here, for example {names}",
-      "other": "Git does not have {n} files in here, for example {names}"
+      "one": "{n} file here is not in Git, for example {names}. It may be your only copy.",
+      "other": "{n} files here are not in Git, for example {names}. They may be your only copies."
     },
     "captures": "Browser captures",
     "logs": "Logs",

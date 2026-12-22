@@ -11,11 +11,6 @@
 
 **[Download for Windows](https://github.com/Shilo/ByteBroom/releases/latest)** · [What it cleans up](#what-it-cleans-up) · [How it works](#how-it-works) · [Build it yourself](#try-it) · [Safety](#built-to-protect-your-work) · [Brand assets](docs/brand.md)
 
-> [!NOTE]
-> ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches,
-> and stops programs that AI apps left running. Chats are only shown for now.
-> [Download it for Windows 11](https://github.com/Shilo/ByteBroom/releases/latest), or [build it yourself](#try-it).
-
 AI coding tools leave a lot behind. Each session can add a worktree, a branch, a transcript, and caches, often in
 folders you never open. ByteBroom brings those leftovers into one place, so you can see what is using your disk and
 decide what goes.

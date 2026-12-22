@@ -114,6 +114,10 @@ impl Paths {
         Paths(paths)
     }
 
+    pub fn count(&self) -> usize {
+        self.0.len()
+    }
+
     pub fn has(&self, path: &str) -> bool {
         self.0
             .binary_search_by(|known| known.as_str().cmp(path))

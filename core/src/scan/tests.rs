@@ -194,6 +194,31 @@ fn a_clean_copy_can_go_and_lists_what_git_does_not_have() {
 }
 
 #[test]
+fn counts_new_files_apart_and_names_them_first() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/.env", "x");
+    lab.write("copy/scratch/a", "x");
+    assert_eq!(lab.scan_copy().new_files, 0);
+
+    lab.write("copy/src/new.txt", "x");
+    let copy = lab.scan_copy();
+    assert_eq!((copy.new_files, copy.count, copy.keep), (1, 3, None));
+    assert_eq!(copy.extras, ["src/new.txt", ".env", "scratch/"]);
+}
+
+#[test]
+fn gives_every_item_its_own_number() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("app/node_modules/x", "x");
+    lab.write("copy/node_modules/x", "x");
+    let mut ids: Vec<_> = lab.scan().iter().map(|item| item.id).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [0, 1, 2]);
+}
+
+#[test]
 fn keeps_edits_but_still_offers_the_packages() {
     let lab = Lab::new();
     lab.copy("copy");

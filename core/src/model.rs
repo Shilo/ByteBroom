@@ -1,4 +1,4 @@
-//! What a scan reports. The window shows exactly this and decides nothing itself.
+//! What a scan and a cleanup report. The window shows exactly this and decides nothing itself.
 //! `src/model.ts` mirrors these types; change both together.
 
 use serde::Serialize;
@@ -51,11 +51,23 @@ pub enum Keep {
     OnlyInApp,
     /// A check failed.
     Unchecked,
+    /// Found while cleaning: it is not what the scan saw any more.
+    Changed,
+    /// Found while cleaning: a program has a file in it open.
+    InUse,
+    /// Found while cleaning: the Recycle Bin cannot take it without losing something.
+    BinFull,
+    /// Found while cleaning: Git did not agree to remove it.
+    Refused,
+    /// Found while cleaning: something went wrong. Part of it can be gone.
+    Failed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
+    /// Its number in this scan. The window asks to clean numbers, never paths.
+    pub id: u32,
     pub kind: Kind,
     /// The row: a folder, a branch, or a month. A copy has the name of its branch.
     pub name: String,
@@ -71,7 +83,10 @@ pub struct Item {
     pub bytes: u64,
     /// Files Git does not have (copies), conversations (chats), or files (temp).
     pub count: u32,
-    /// The first few files Git does not have, relative to `path`. Names only, never contents.
+    /// Files in a copy that nobody added to Git or told it to ignore. Such a copy can be work that
+    /// was never saved, so a person has to choose it by itself.
+    pub new_files: u32,
+    /// The first few files Git does not have, new ones first, relative to `path`. Names only, never contents.
     pub extras: Vec<String>,
     /// Milliseconds since 1970.
     pub last_changed: Option<u64>,
@@ -102,6 +117,31 @@ pub enum Event {
     Done {
         summary: Summary,
     },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "type"
+)]
+pub enum CleanEvent {
+    /// One item is finished: gone, or kept with the reason.
+    Cleaned { result: Cleaned },
+    /// Free space after the cleanup.
+    Done { drives: Vec<Drive> },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cleaned {
+    pub id: u32,
+    /// Bytes that are free now.
+    pub freed: u64,
+    /// Bytes that are free once the Recycle Bin is emptied.
+    pub binned: u64,
+    /// `None` means it is gone.
+    pub keep: Option<Keep>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

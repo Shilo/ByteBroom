@@ -13,9 +13,15 @@ export type Keep =
   | 'busy'
   | 'unknown'
   | 'onlyInApp'
-  | 'unchecked';
+  | 'unchecked'
+  | 'changed'
+  | 'inUse'
+  | 'binFull'
+  | 'refused'
+  | 'failed';
 
 export interface Item {
+  id: number;
   kind: Kind;
   name: string;
   copy: string | null;
@@ -24,6 +30,7 @@ export interface Item {
   path: string;
   bytes: number;
   count: number;
+  newFiles: number;
   extras: string[];
   lastChanged: number | null;
   app: App | null;
@@ -45,3 +52,12 @@ export type ScanEvent =
   | { type: 'checking'; done: number; total: number }
   | { type: 'items'; items: Item[] }
   | { type: 'done'; summary: Summary };
+
+export interface Cleaned {
+  id: number;
+  freed: number;
+  binned: number;
+  keep: Keep | null;
+}
+
+export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[] };

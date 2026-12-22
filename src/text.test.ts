@@ -9,6 +9,7 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 const item = (more: Partial<Item> = {}): Item => ({
+  id: 0,
   kind: 'copies',
   name: 'fix-search',
   copy: null,
@@ -17,6 +18,7 @@ const item = (more: Partial<Item> = {}): Item => ({
   path: 'C:\\Projects\\tidepool-copy',
   bytes: 2 * GB,
   count: 0,
+  newFiles: 0,
   extras: [],
   lastChanged: null,
   app: null,
@@ -118,7 +120,7 @@ test('files Git does not have are named, and the rest counted', () => {
 test('every reason to keep something has its own sentence', () => {
   const reasons = Object.keys(en.keep).filter((key) => key !== 'onlyInSomeApp') as Keep[];
   const sentences = reasons.map((keep) => reason(item({ keep, app: 't3' })));
-  expect(new Set(sentences).size).toBe(11);
+  expect(new Set(sentences).size).toBe(16);
   expect(reason(item({ keep: 'onlyInApp', app: 't3' }))).toContain('Only T3 Code can');
   expect(reason(item())).toBeNull();
 });

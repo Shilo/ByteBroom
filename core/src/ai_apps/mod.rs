@@ -116,6 +116,7 @@ fn for_each<T: Send>(folders: &[PathBuf], job: impl Fn(&Path) -> T + Sync) -> Ve
 
 fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
     Item {
+        id: 0,
         kind,
         name: name(path),
         copy: None,
@@ -124,6 +125,7 @@ fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
         path: text(path),
         bytes: size.bytes,
         count: size.files,
+        new_files: 0,
         extras: Vec::new(),
         last_changed: size.newest,
         app: Some(app),

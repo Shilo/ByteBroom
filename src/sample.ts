@@ -13,6 +13,7 @@ const KEEPS: Keep[] = [
   'edits', 'hiddenEdits', 'looseCommits', 'linked', 'unfinished', 'innerProject', 'locked', 'busy', 'unknown', 'unchecked',
 ];
 
+let nextId = 0;
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = <T>(from: T[]) => from[Math.floor(random() * from.length)];
@@ -22,6 +23,7 @@ const project = () => PROJECTS[Math.floor(random() ** 2.2 * PROJECTS.length)];
 function item(kind: Kind, name: string, owner: string, bytes: number, more: Partial<Item> = {}): Item {
   const projectPath = `C:\\Projects\\${owner}`;
   return {
+    id: nextId++,
     kind,
     name,
     copy: null,
@@ -30,6 +32,7 @@ function item(kind: Kind, name: string, owner: string, bytes: number, more: Part
     path: `${projectPath}\\${name}`,
     bytes: Math.round(bytes),
     count: 0,
+    newFiles: 0,
     extras: [],
     lastChanged: Date.now() - random() ** 2 * 120 * DAY,
     app: null,

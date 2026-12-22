@@ -1,7 +1,7 @@
 [package]
 name = "bytebroom-core"
 version = "0.0.0"
-description = "Finds what AI-assisted development left on the disk. Reads only."
+description = "Finds what AI-assisted development left on the disk, and removes what a person chose."
 edition = "2024"
 license = "MIT"
 publish = false

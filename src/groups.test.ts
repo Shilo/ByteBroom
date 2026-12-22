@@ -6,6 +6,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_000 * DAY;
 
 const item = (more: Partial<Item>): Item => ({
+  id: 0,
   kind: 'copies',
   name: 'copy',
   copy: null,
@@ -14,6 +15,7 @@ const item = (more: Partial<Item>): Item => ({
   path: 'C:\\Projects\\tidepool\\copy',
   bytes: 10,
   count: 0,
+  newFiles: 0,
   extras: [],
   lastChanged: NOW,
   app: null,

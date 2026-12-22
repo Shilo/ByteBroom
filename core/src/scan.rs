@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::ai_apps::{self, Found, Places};
 use crate::git::Git;
-use crate::model::{Event, Summary};
+use crate::model::{Event, Item, Summary};
 use crate::walk::drives;
 use crate::walk::tree::Tree;
 use judge::Judge;
@@ -51,9 +51,10 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
             .map(|path| path.to_string_lossy().into_owned());
         unreadable.lock().unwrap().extend(names);
     };
+    let ids = AtomicU32::new(0);
     let add = |found: Found| {
         skipped(found.unreadable);
-        report_items(report, found.items);
+        report_items(report, &ids, found.items);
     };
 
     std::thread::scope(|scope| {
@@ -96,7 +97,10 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
     });
 }
 
-fn report_items(report: Report, items: Vec<crate::model::Item>) {
+fn report_items(report: Report, ids: &AtomicU32, mut items: Vec<Item>) {
+    for item in &mut items {
+        item.id = ids.fetch_add(1, Relaxed);
+    }
     if !items.is_empty() {
         report(Event::Items { items });
     }

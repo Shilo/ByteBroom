@@ -220,6 +220,9 @@ impl<'a> Judge<'a> {
             path: text(&folder),
             bytes: size.bytes,
             count,
+            new_files: facts
+                .as_ref()
+                .map_or(0, |facts| facts.state.untracked.count() as u32),
             extras,
             last_changed: size.newest,
             app: ai_apps::maker(self.places, &folder),
@@ -288,8 +291,14 @@ impl<'a> Judge<'a> {
                 if is_folder { &mut folders } else { &mut files }.push(path.clone());
             }
         }
-        // Nothing can make an `.env` again, so it comes first.
-        files.sort_by_key(|path| !path.rsplit('/').next().unwrap_or(path).starts_with(".env"));
+        // New files can be work, and nothing can make an `.env` again, so those come first.
+        files.sort_by_key(|path| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            (
+                !state.untracked.has(&path.to_lowercase()),
+                !name.starts_with(".env"),
+            )
+        });
         files.extend(folders);
         files.truncate(EXTRAS_SHOWN);
         (count, files)
@@ -345,6 +354,7 @@ impl<'a> Judge<'a> {
     fn item(&self, checkout: Id, kind: Kind, name: String) -> Item {
         let project = self.project(checkout);
         Item {
+            id: 0,
             kind,
             name,
             copy: None,
@@ -353,6 +363,7 @@ impl<'a> Judge<'a> {
             path: String::new(),
             bytes: 0,
             count: 0,
+            new_files: 0,
             extras: Vec::new(),
             last_changed: None,
             app: None,

@@ -1,7 +1,10 @@
-//! Finds what AI-assisted development left on the disk. Everything here only reads.
+//! Finds what AI-assisted development left on the disk, and removes what a person chose.
+//! Only `clean` and `recycle` change anything.
 
 pub mod ai_apps;
+pub mod clean;
 pub mod git;
 pub mod model;
+pub mod recycle;
 pub mod scan;
 pub mod walk;

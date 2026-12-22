@@ -107,7 +107,7 @@ export function programs({ leaveList, backToList }: Callbacks) {
     scrollTo(0, 0);
     // Tab goes from here to the first program.
     focusTitle();
-    announceHeader();
+    announce(t('programs.hint'));
     document.addEventListener('keydown', (event) => event.key === 'Escape' && leave(goBack)(), { signal });
 
     const shown = await look();

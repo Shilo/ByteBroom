@@ -1,0 +1,144 @@
+# ByteBroom research spike
+
+December 22, 2026. Research only: no product code was written, and nothing on the test PC was cleaned up.
+
+Two AI models (Claude Opus 5.6 and GPT 6.3 Astra) challenged the idea separately. They read the source of 14 related cleanup tools and of T3 Code, Codex, and OpenCode, and measured one heavy user's Windows 11 PC. "Measured" means on that PC, "tested" means on throwaway folders, and sizes are in GB as Windows shows them.
+
+## Verdict
+
+**Build it, but smaller and simpler than the original idea.**
+
+- The original idea was a cleaner for stale AI chats, worktrees, and branches, with merge detection, backup refs, a deletion mode setting, and an adapter for each app.
+- The better idea is one list that answers two questions: **what can I clean up right now, and what would I lose?**
+- None of the tools reviewed covers T3 Code, Codex, Claude Code, and plain Git repositories on Windows. T3 Code's own worktree cleanup was fully on, and 24.5 GB of its worktrees remained.
+
+## What the evidence changed
+
+| The brief assumed | What we found |
+|---|---|
+| Old chats are the main waste | Packages and build files are: about 42 GB, against about 6 GB of Claude Code and Codex chats older than 30 days. |
+| Age decides what is stale | Space piles up in days. AI folders still held 7.8 GB created on a single day, and about 2 GB per day on average. Age is a filter, never a limit. |
+| Safe removal needs merge, squash, and pull request checks | Not if the branch stays. Then the only current work at risk is what Git does not have. |
+| Removing a worktree breaks its chat | T3 Code recreates a missing worktree from the chat's branch (read in its source). |
+| When unsure, protect it | The strictest rules allowed **0** of 74 worktrees to be removed. The rules below allow 41. |
+| Read each app's database | T3 Code added 193 database migrations in 12 months. The first release reads no app database. |
+| `git worktree remove` is safe without `--force` | Tested: it deleted an ignored `.env` file, a hidden edit, a nested project, and the only link to a commit, all without a warning. |
+| Rust is needed for speed | Listing 1.25 million files took about 1.5 s in Rust and 2.6 to 5 s in Node. Speed is not the reason to choose Rust. |
+
+## The product
+
+One window and one list. No settings page, no dashboard.
+
+```text
+Found 75 GB you can clean up                Show: [everything  v]
+C: has 122 GB free. Nothing is deleted until you confirm.
+
+[ ] Packages and build files                              41.7 GB
+    Your tools download or build these again when needed.
+[ ] Extra project copies                                   5.9 GB
+    Folders AI apps made to work in. Committed work stays.
+[ ] Temporary files                                        8.0 GB
+    Scratch folders, screenshots, and logs left by AI apps.
+[ ] Finished branches                                241 branches
+    Already part of your main branch. Frees almost no space.
+[ ] Chats                                                 19.4 GB
+    You will not be able to reopen these.
+
+                                                      [ Review ]
+```
+
+1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
+2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. "Show" filters by last change: everything (default), more than 7 days ago, or more than 30 days ago.
+3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." Cancel is the default button.
+4. **Done** shows free space before and after, and everything that was kept, with the reason.
+
+Use everyday words. Say "project copy" and explain once that Git calls it a worktree. Never say stale, orphan, prune, or detached.
+
+## Deletion rules
+
+There is no deletion mode setting. The kind of item decides.
+
+| Item | It can be cleaned when | What happens |
+|---|---|---|
+| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it contains no Git project, and no other scanned project links into it | Deleted for good. The Recycle Bin would free no space. |
+| **Project copy** | No uncommitted or hidden edits, no commit that is on no branch, no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Extra files Git does not have, such as `.env`, are listed and moved to the Recycle Bin first. If one cannot be moved, stop, keep the copy, and list what was already moved and where it came from. Then `git worktree remove`, never with `--force`. The branch stays. |
+| **Temporary file** | It is in a known AI app temp folder, and neither is inside nor contains a Git project | Moved to the Recycle Bin |
+| **Finished branch** | All its commits are in the main branch and no project copy uses it | `git branch -d`. If Git refuses, it stays. |
+| **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
+
+For every item, right before deleting:
+
+- Check it again. Skip it if anything changed since the scan, or if a file in it changed in the last few minutes, because an agent may be working there.
+- Never follow links.
+- Rename the folder and, for a project copy, rename it straight back. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
+- If something cannot be checked, keep it and show why.
+
+A copy that has to stay can still have its packages and build files cleaned. That is where most of its size is.
+
+## Scope
+
+| Release | Contents |
+|---|---|
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button. Windows, English. |
+| **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
+| **3, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
+
+Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
+
+**Never:** automatic cleaning, editing app databases, forced removal, squash or pull request detection, backup refs, quarantine folders, treemaps, plugins, accounts, telemetry.
+
+## Technical stack
+
+**Recommendation: Tauri 2, with a small Rust core and a plain TypeScript and HTML interface.** Both models support this.
+
+- **A web page alone cannot do it.** Browsers cannot find app folders by themselves, run Git, or use the Recycle Bin.
+- **Why Tauri:** one codebase for Windows, macOS, and Linux, a small installer, an app you double-click, and `whisper-i18n` works as it is.
+- **Why not the others:** Electron ships a whole browser. Avalonia and Flutter would not reuse the web interface or the translation setup. A Node program with a local web page is the runner-up: quicker to build and nothing to sign, but it needs Node and opens a local server that can delete files.
+- **Dependencies:** `tauri`, `serde`, `trash`, and the Git already installed. No database, Git, or scanning library.
+- **Cost to plan for:** unsigned Windows apps show a warning on first run. Signing costs about $10 a month, and Apple charges $99 a year.
+
+## AI
+
+- **AI never decides what is safe and never deletes.** Fixed rules do that better, faster, and for free.
+- **AI is useful for one question:** "What is this unfinished work, and do I still need it?" Someone who is not a Git expert cannot answer that from a file list.
+- **Simplest version, in release 1:** kept copies get a "Copy question for AI" button. It copies a ready-made, read-only question with the folder path, to paste into any AI app. It copies no file contents and needs no key or sign-in. It works with any AI that can open folders on the PC, such as Claude Code, Codex, or T3 Code.
+- Build answers into ByteBroom only if people use the button.
+
+## Where the reviewers disagreed
+
+| Question | Positions | Decision |
+|---|---|---|
+| Is the plan safe? | GPT rejected the first draft, then approved this version with small changes, which are included. | Deletion rules rewritten and tested on throwaway folders. |
+| Build at all? | One said use the apps' own cleanup first. One said run a 10-person read-only trial first. | Build release 1. The worktree cleanup was already on and left most of the space. |
+| Tick safe items in advance? | Claude: yes. GPT: no. | No. The biggest win is one click anyway. |
+| Can packages and build files be deleted? | GPT: only with proof that each folder can be rebuilt. | Yes, with the checks above. That proof is not practical, and it would leave nothing to clean. None of the 1,772 such folders measured contained a `.git` folder. |
+| Copies with extra files? | GPT: always keep. | Let the user decide after seeing the files, which go to the Recycle Bin. 36 of the 41 removable copies have some. |
+| Deletion engine? | GPT: first a journal and holding folder, later no renaming at all. | Check again, test by renaming, delete. |
+
+## Known risks
+
+- A package edited by hand, or a file saved by hand inside a build folder, would be lost. The review step says so.
+- A program could start using a folder in the moment between the last check and the delete.
+- Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
+- The Recycle Bin has a size limit, and its files still use space until it is emptied. ByteBroom must never fall back to deleting for good.
+- **Test before building:** the Recycle Bin with thousands of files, removing a Codex worktree from outside Codex, and deleting a chat that T3 Code started.
+- Stop or shrink the project if T3 Code and Codex start cleaning build files themselves.
+
+## Owner decisions, December 22, 2026
+
+1. **Scope:** clean normal projects as well as copies made by AI apps. A person approves every cleanup, with no exceptions, not even for caches.
+2. **Stack:** Tauri 2, as recommended.
+3. **Deletion:** the kind of item decides, with no setting, as recommended.
+4. **Screen:** the single list above. Simplicity and ease of use come first.
+
+## Main sources
+
+- T3 Code: [cleanup rules](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/storageCleanup.ts), [worktree recovery](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/workspace/restoreMissingWorktree.ts)
+- Codex: [chat deletion](https://github.com/openai/codex/blob/main/codex-rs/thread-store/src/local/delete_thread.rs), [worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees)
+- Claude Code: [what it stores and for how long](https://code.claude.com/docs/en/claude-directory)
+- Closest tools: [Yardmaster](https://github.com/bartan34/yardmaster), [Sweepy](https://github.com/ankit-aglawe/sweepy), [Who Ate My Disk](https://github.com/HydrogenB/who-ate-my-disk), [CleanerX](https://github.com/BeaCox/CleanerX), [lopper](https://github.com/shinokamix/lopper)
+- Lessons from other cleaners: [npkill followed links and deleted source code](https://github.com/voidcosmos/npkill/issues/81), [users asked Mole for an undo](https://github.com/tw93/Mole/issues/723)
+- User demand: [140 GB of Cursor worktrees](https://forum.cursor.com/t/windows-request-to-disable-automatic-worktree-creation-critical-disk-space-issue/146189), [large T3 Code databases](https://github.com/pingdotgg/t3code/issues/28903)
+- Browser limits: [directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker). Signing: [Azure](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-change-sku), [Apple](https://developer.apple.com/programs/whats-included/)
+
+Limits: one PC, one user. Closed-source apps (Claude Desktop, Codex Desktop, Cursor) were checked through documentation and folder sizes only. Reading a live app database can update small helper files beside it even in read-only mode, which is one more reason release 1 avoids them.

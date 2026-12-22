@@ -18,12 +18,12 @@ const BROWSER: u32 = 200;
 const APP: u32 = 900;
 
 /// A server on port 5173 and a test browser with the control port 9222. Both may be stopped:
-/// their chat ended two hours ago, and the programs that started them are gone.
+/// their chat was used nine hours ago, and the programs that started them are gone.
 struct Case {
     folder: TempDir,
     now: World,
-    before: World,
-    between: Duration,
+    /// An earlier look, and how long ago it was.
+    earlier: Option<(World, Duration)>,
     details: HashMap<u32, Details>,
     open: Vec<Open>,
     unclear: bool,
@@ -34,13 +34,12 @@ impl Case {
         let mut case = Case {
             folder: TempDir::new().unwrap(),
             now: World::default(),
-            before: World::default(),
-            between: Duration::from_secs(1),
+            earlier: None,
             details: HashMap::new(),
             open: Vec::new(),
             unclear: false,
         };
-        case.transcript(CHAT, HOUR * 2);
+        case.transcript(CHAT, HOUR * 9);
         case.start(SERVER, 4, "node.exe", &["node_modules/vite/bin/vite.js"]);
         case.listen(SERVER, 5173);
         let profile = case.folder.path().join("temp/profile");
@@ -76,7 +75,7 @@ impl Case {
         });
         let arguments = std::iter::once(&name).chain(arguments);
         let details = Details {
-            path: name.into(),
+            path: Path::new(r"C:\programs").join(name).join(name),
             arguments: arguments.map(ToString::to_string).collect(),
             folder: self.project(),
             variables: HashMap::from([
@@ -119,12 +118,22 @@ impl Case {
         }
     }
 
-    fn open(&mut self, chat: &str, folder: PathBuf, quiet_for: Duration) {
+    /// Remembers this moment as the earlier look.
+    fn look(&mut self, ago: Duration) {
+        let programs = self.now.programs.clone();
+        let world = World {
+            programs,
+            ..World::default()
+        };
+        self.earlier = Some((world, ago));
+    }
+
+    fn open(&mut self, program: u32, chat: &str, folder: PathBuf, quiet_for: Duration) {
         let since = (SystemTime::now() - quiet_for).duration_since(UNIX_EPOCH);
         self.open.push(Open {
+            program,
             session: chat.into(),
             folder,
-            quiet: true,
             since: since.unwrap().as_millis() as u64,
         });
     }
@@ -137,10 +146,10 @@ impl Case {
         let mut chats = Chats::read(&places.home, &self.now);
         chats.open.clone_from(&self.open);
         chats.unclear = self.unclear;
+        let earlier = self.earlier.as_ref().map(|(world, ago)| (world, *ago));
         families(&super::Case {
-            before: &self.before,
+            earlier: earlier.as_slice(),
             now: &self.now,
-            between: self.between,
             chats: &chats,
             places: &places,
             time: SystemTime::now(),
@@ -205,7 +214,7 @@ fn finds_a_left_server_and_a_left_browser() {
     assert_eq!(server.runs.as_deref(), Some("vite"));
     assert_eq!(server.ports, [5173]);
     assert_eq!(server.app, App::Claude);
-    assert!(!server.last.unwrap().open);
+    assert!(server.used.is_some());
 }
 
 // Both kinds
@@ -304,8 +313,19 @@ fn never_lists_a_browser_that_nobody_could_control_or_that_runs_something_else()
 }
 
 #[test]
+fn a_browser_can_have_helpers_from_its_own_folder() {
+    let case = with(|case| {
+        case.start(BROWSER + 2, BROWSER, "conhost.exe", &[]);
+        case.start(BROWSER + 3, BROWSER, "identity_helper.exe", &[]);
+        let helper = r"C:\programs\msedge.exe\143.0\identity_helper.exe";
+        case.details(BROWSER + 3).path = helper.into();
+    });
+    assert_eq!(case.browser(), Some(MayStop));
+}
+
+#[test]
 fn a_new_browser_stays() {
-    let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(14 * 60)));
+    let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(59 * 60)));
     assert_eq!(case.browser(), Some(Stay(Stays::New)));
 }
 
@@ -313,7 +333,7 @@ fn a_new_browser_stays() {
 fn a_browser_does_not_need_its_chat_to_be_quiet() {
     let case = with(|case| {
         case.transcript(CHAT, Duration::ZERO);
-        case.open(CHAT, case.project(), Duration::ZERO);
+        case.open(8, CHAT, case.project(), Duration::ZERO);
     });
     assert_eq!(case.browser(), Some(MayStop));
     // Other apps do not say which chats are open.
@@ -331,6 +351,7 @@ fn never_lists_a_server_with_anything_else_in_it() {
         ("postgres.exe", &[][..]),
         ("claude.exe", &[]),
         ("git.exe", &[]),
+        // Nobody can see what it does.
         ("bash.exe", &["-c", "x"]),
         ("msedge.exe", &["--headless"]),
         // Without a command, a person types in it.
@@ -341,10 +362,51 @@ fn never_lists_a_server_with_anything_else_in_it() {
     }
     let case = with(|case| {
         case.start(SERVER + 1, SERVER, "cmd.exe", &["/d", "/s", "/c", "vite"]);
-        case.start(SERVER + 2, SERVER + 1, "esbuild.exe", &[]);
-        case.start(SERVER + 3, SERVER, "conhost.exe", &[]);
+        case.start(SERVER + 2, SERVER + 1, "node.exe", &["vite.js"]);
+        case.start(SERVER + 3, SERVER + 2, "esbuild.exe", &[]);
+        case.start(SERVER + 4, SERVER, "conhost.exe", &[]);
     });
     assert_eq!(case.server(), Some(MayStop));
+}
+
+/// `npm run dev &` in Git Bash. Only what is not Git Bash has the marks of the chat.
+#[test]
+fn finds_a_server_below_the_shells_that_wait_for_it() {
+    const TOP: u32 = 80;
+    let shells = |case: &mut Case| {
+        case.start(TOP, 4, "bash.exe", &["-c", "npm run dev &"]);
+        case.start(TOP + 1, TOP, "bash.exe", &["npm", "run", "dev"]);
+        for id in [TOP, TOP + 1] {
+            case.details(id).variables.clear();
+            case.program(id).created = ago(HOUR * 3) + u64::from(id) * 1_000_000;
+        }
+        case.program(SERVER).parent = TOP + 1;
+    };
+    assert_eq!(with(shells).verdict(TOP), Some(MayStop));
+    let case = with(|case| {
+        shells(case);
+        case.start(TOP + 2, TOP, "node.exe", &["deploy.js"]);
+    });
+    assert_eq!(case.verdict(TOP), None);
+    let case = with(|case| {
+        shells(case);
+        case.details(SERVER).variables.clear();
+    });
+    assert_eq!(case.verdict(TOP), None);
+}
+
+#[test]
+fn never_lists_servers_of_two_chats_as_one() {
+    let two = |case: &mut Case| {
+        case.start(SERVER + 1, SERVER, "node.exe", &["api.js"]);
+        case.listen(SERVER + 1, 3000);
+    };
+    assert_eq!(with(two).server(), Some(MayStop));
+    let case = with(|case| {
+        two(case);
+        case.mark(SERVER + 1, CLAUDE_CHAT, OTHER);
+    });
+    assert_eq!(case.server(), None);
 }
 
 #[test]
@@ -353,34 +415,26 @@ fn never_lists_a_script_a_debugger_or_a_shared_helper() {
     assert_eq!(case.server(), None);
     let case = with(|case| case.details(SERVER).arguments.push("--inspect=0".into()));
     assert_eq!(case.server(), None);
-    for name in SHARED {
-        let case = with(|case| case.mark(SERVER, name, "x"));
-        assert_eq!(case.server(), None, "{name}");
-    }
+    let case = with(|case| case.mark(SERVER, PM2, "x"));
+    assert_eq!(case.server(), None);
 }
 
 #[test]
 fn a_server_stays_while_its_chat_is_in_use() {
-    let case = with(|case| case.transcript(CHAT, HOUR / 2));
+    let case = with(|case| case.transcript(CHAT, HOUR * 7));
     assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
-    let case = with(|case| case.open(CHAT, case.project(), HOUR * 7));
+    let case = with(|case| case.open(8, CHAT, case.project(), HOUR * 7));
     assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
-    let case = with(|case| {
-        case.transcript(CHAT, HOUR * 9);
-        case.open(CHAT, case.project(), HOUR * 9);
-    });
+    let case = with(|case| case.open(8, CHAT, case.project(), HOUR * 9));
     assert_eq!(case.server(), Some(MayStop));
 }
 
+/// `/branch` goes on in a chat with a new name, and the old one is never written again.
 #[test]
-fn a_chat_that_may_go_on_counts_as_open() {
-    let case = with(|case| case.mark(SERVER, CLAUDE_JOB, "x"));
-    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
-    let case = with(|case| case.start(8, 0, "claude.exe", &[]));
-    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
-    // The number of the ended Claude belongs to something else now.
-    let case = with(|case| case.start(8, 0, "svchost.exe", &[]));
-    assert_eq!(case.server(), Some(MayStop));
+fn a_server_stays_while_its_claude_code_goes_on_in_another_chat() {
+    let elsewhere = |program| with(|case| case.open(program, OTHER, r"C:\else".into(), HOUR));
+    assert_eq!(elsewhere(8).server(), Some(Stay(Stays::OtherChat)));
+    assert_eq!(elsewhere(12).server(), Some(MayStop));
 }
 
 #[test]
@@ -421,30 +475,28 @@ fn a_left_browser_does_not_keep_the_server_that_it_shows() {
 
 #[test]
 fn a_server_that_does_something_stays() {
-    // One second passes between the two looks, and a core gives 10,000,000 units in that time.
-    for (cpu, written, verdict) in [
-        (500_000, 0, MayStop),
-        (500_100, 0, Stay(Stays::Working)),
-        (0, 4096, MayStop),
-        (0, 4097, Stay(Stays::Working)),
+    let (short, second, hour) = (Duration::from_millis(1), Duration::from_secs(1), HOUR);
+    // A core gives 10,000,000 units each second, and Windows counts in steps of 156,250.
+    for (ago, cpu, written, verdict) in [
+        (second, 500_000, 0, MayStop),
+        (second, 500_100, 0, Stay(Stays::Working)),
+        (second, 0, 4096, MayStop),
+        (second, 0, 4097, Stay(Stays::Working)),
+        (short, 156_250, 0, MayStop),
+        // Storybook writes 46 bytes each second for nobody.
+        (hour, 0, 46 * 3600, MayStop),
+        (hour, 0, 1025 * 3600, Stay(Stays::Working)),
     ] {
         let case = with(|case| {
-            case.before.programs = case.now.programs.clone();
+            case.look(ago);
             case.program(SERVER).cpu = cpu;
             case.program(SERVER).written = written;
         });
-        assert_eq!(case.server(), Some(verdict), "{cpu} {written}");
+        assert_eq!(case.server(), Some(verdict), "{ago:?} {cpu} {written}");
     }
-    // A person can be fast, and Windows counts in steps of a 64th of a second.
-    let case = with(|case| {
-        case.before.programs = case.now.programs.clone();
-        case.program(SERVER).cpu = 156_250;
-        case.between = Duration::from_millis(1);
-    });
-    assert_eq!(case.server(), Some(MayStop));
     // Everything that a new child did, it did just now.
     let case = with(|case| {
-        case.before.programs = case.now.programs.clone();
+        case.look(second);
         case.start(SERVER + 1, SERVER, "node.exe", &[]);
         case.program(SERVER + 1).cpu = 600_000;
     });
@@ -456,7 +508,7 @@ fn a_server_stays_while_another_chat_works_in_its_project() {
     let another = |path: &str, quiet_for| {
         with(|case| {
             case.transcript(OTHER, quiet_for);
-            case.open(OTHER, case.folder.path().join(path), quiet_for);
+            case.open(12, OTHER, case.folder.path().join(path), quiet_for);
         })
         .server()
     };

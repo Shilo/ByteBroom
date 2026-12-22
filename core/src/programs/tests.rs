@@ -13,7 +13,7 @@ use std::{env, fs, thread};
 
 use tempfile::TempDir;
 
-use super::details::{Details, details};
+use super::details::details;
 use super::reach::{OnlyJob, Reach};
 use super::shown::Stays;
 use super::stop::{Held, NotHeld};
@@ -160,7 +160,8 @@ impl Left {
             let server = until(|| parent.family().get(1).cloned());
             let world = || World::now().unwrap();
             until(|| world().ports(server.id).first().copied());
-            read(&server);
+            // One that has just started cannot always be read.
+            until(|| details(&server, &[]));
             parent.say("leave");
             parent.child.wait().unwrap();
             until(|| world().parent_of(&server).is_none().then_some(()));
@@ -168,8 +169,8 @@ impl Left {
         };
         let hour = Duration::from_secs(60 * 60);
         Left {
-            old: leave(hour * 2),
-            new: leave(hour / 2),
+            old: leave(hour * 9),
+            new: leave(hour),
             places,
             stage,
         }
@@ -231,13 +232,8 @@ fn runs(program: &Running) -> bool {
     find(program.id).is_some_and(|now| now.is(program))
 }
 
-/// Waits, because a program that has just started cannot always be read.
-fn read(program: &Running) -> (Running, Details) {
-    (program.clone(), until(|| details(program, &[])))
-}
-
-fn refusal(members: &[(Running, Details)], reach: &Reach) -> Option<NotHeld> {
-    Held::open(members, reach).err()
+fn refusal(members: &[&Running], reach: &Reach) -> Option<NotHeld> {
+    Held::open(members.iter().copied(), reach).err()
 }
 
 #[test]
@@ -317,13 +313,13 @@ fn ends_a_whole_family_with_the_parents_first() {
     let family = top.family();
     assert_eq!(family.len(), 3);
 
-    let members: Vec<_> = family.iter().rev().map(read).collect();
-    let held = Held::open(&members, &stage.reach).unwrap();
+    let held = Held::open(family.iter().rev(), &stage.reach).unwrap();
     let order: Vec<_> = held.0.iter().map(|(program, _)| program.clone()).collect();
     assert_eq!(order, family);
     assert!(family.iter().all(runs));
 
-    assert_eq!(held.end(), Vec::<&Running>::new());
+    held.end();
+    assert_eq!(held.left(), Vec::<&Running>::new());
     // They are still held here, and yet no look finds them any more.
     until(|| (!family.iter().any(runs)).then_some(()));
     assert_eq!(top.child.wait().unwrap().code(), Some(1));
@@ -333,18 +329,10 @@ fn ends_a_whole_family_with_the_parents_first() {
 fn refuses_what_is_not_the_program_that_was_seen() {
     let stage = Stage::new();
     let program = stage.start();
-    let seen = || read(&program.running);
-    assert_eq!(refusal(&[seen()], &stage.reach), None);
-
-    let mut other = seen();
-    other.0.created -= 1;
-    assert_eq!(refusal(&[other], &stage.reach), Some(NotHeld::Changed));
-    let mut other = seen();
-    other.1.arguments.push("more".into());
-    assert_eq!(refusal(&[other], &stage.reach), Some(NotHeld::Changed));
-    let mut other = seen();
-    other.1.path.set_extension("com");
-    assert_eq!(refusal(&[other], &stage.reach), Some(NotHeld::Changed));
+    assert_eq!(refusal(&[&program.running], &stage.reach), None);
+    let mut other = program.running.clone();
+    other.created -= 1;
+    assert_eq!(refusal(&[&other], &stage.reach), Some(NotHeld::Changed));
     assert!(runs(&program.running));
 }
 
@@ -352,16 +340,17 @@ fn refuses_what_is_not_the_program_that_was_seen() {
 fn refuses_a_program_that_has_ended() {
     let stage = Stage::new();
     let mut program = stage.start();
-    let members = [read(&program.running)];
     program.say("leave");
     // `Child` still holds it, so Windows still opens it.
     program.child.wait().unwrap();
-    assert_eq!(refusal(&members, &stage.reach), Some(NotHeld::Changed));
+    let refused = refusal(&[&program.running], &stage.reach);
+    assert_eq!(refused, Some(NotHeld::Changed));
     assert!(details(&program.running, &[]).is_none());
     let Pretend { child, running } = program;
     drop(child);
     assert!(details(&running, &[]).is_none());
-    assert_eq!(refusal(&members, &stage.reach), Some(NotHeld::Changed));
+    let refused = refusal(&[&running], &stage.reach);
+    assert_eq!(refused, Some(NotHeld::Changed));
 }
 
 #[test]
@@ -428,11 +417,10 @@ fn reaches_only_programs_in_its_own_job() {
     let outside = other.start().running;
     let me = until(|| find(std::process::id()));
     for stranger in [&outside, &me] {
-        let members = [read(stranger)];
-        assert_eq!(refusal(&members, &stage.reach), Some(NotHeld::OutOfReach));
         // One stranger is enough to leave the others alone.
-        let members = [read(&inside), read(stranger)];
-        assert_eq!(refusal(&members, &stage.reach), Some(NotHeld::OutOfReach));
+        for members in [&[stranger][..], &[&inside, stranger]] {
+            assert_eq!(refusal(members, &stage.reach), Some(NotHeld::OutOfReach));
+        }
     }
     assert!(runs(&inside) && runs(&outside));
 }

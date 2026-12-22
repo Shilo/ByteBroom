@@ -12,10 +12,8 @@ use super::world::World;
 use crate::ai_apps::claude;
 use crate::walk;
 
-/// An open chat goes on after a night, so its server gets more time than that of a chat whose
-/// program has ended.
-const OPEN_IS_QUIET: Duration = Duration::from_secs(8 * 60 * 60);
-const ENDED_IS_QUIET: Duration = Duration::from_secs(60 * 60);
+/// People go on with a chat after a night, also if its Claude Code has ended meanwhile.
+const QUIET: Duration = Duration::from_secs(8 * 60 * 60);
 
 pub struct Chats {
     projects: PathBuf,
@@ -26,24 +24,21 @@ pub struct Chats {
 }
 
 /// A chat that a running Claude Code has open.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Open {
+    /// The number of its Claude Code. It stays the same when a person goes on in a new chat.
+    pub program: u32,
     pub session: String,
     /// The folder it works in.
     pub folder: PathBuf,
-    /// A quiet chat waits for a person.
-    pub quiet: bool,
-    /// Milliseconds since 1970.
+    /// When it last began or ended some work, in milliseconds since 1970.
     pub since: u64,
 }
 
-/// What a chat did last.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Last {
-    pub open: bool,
-    /// Milliseconds since 1970.
-    pub used: u64,
-    pub in_use: bool,
+pub fn is_quiet(used: u64, now: SystemTime) -> bool {
+    let used = UNIX_EPOCH + Duration::from_millis(used);
+    // A date in the future says that a clock was wrong, and nothing about the chat.
+    now.duration_since(used).is_ok_and(|time| time >= QUIET)
 }
 
 impl Chats {
@@ -71,7 +66,7 @@ impl Chats {
                 continue;
             };
             let read = fs::read(&path).ok();
-            match read.and_then(|text| open(&serde_json::from_slice(&text).ok()?)) {
+            match read.and_then(|text| open(id, &serde_json::from_slice(&text).ok()?)) {
                 // Another program has the number now.
                 Some((created, _)) if created.abs_diff(owner.created) > 10_000 => {}
                 Some((_, chat)) => chats.open.push(chat),
@@ -81,21 +76,17 @@ impl Chats {
         chats
     }
 
-    /// `None` if the chat wrote nothing that can be found, so nobody can say when it was used.
-    /// `may_go_on` is for a chat that is open for another reason than its own file.
-    pub fn last(&self, session: &str, may_go_on: bool, now: SystemTime) -> Option<Last> {
-        let mut used = self.written(session)?;
-        let mut works = false;
-        let mut open = may_go_on;
-        for chat in self.open.iter().filter(|chat| chat.session == session) {
-            open = true;
-            works |= !chat.quiet;
-            used = used.max(chat.since);
-        }
-        let limit = if open { OPEN_IS_QUIET } else { ENDED_IS_QUIET };
-        let now = u64::try_from(now.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()?;
-        let in_use = works || u128::from(now.saturating_sub(used)) < limit.as_millis();
-        Some(Last { open, used, in_use })
+    /// When the chat was last used, in milliseconds since 1970. `None` if it wrote nothing that can
+    /// be found, so nobody can say.
+    pub fn used(&self, session: &str) -> Option<u64> {
+        let written = self.written(session)?;
+        let open = self.open.iter().filter(|chat| chat.session == session);
+        Some(open.map(|chat| chat.since).fold(written, u64::max))
+    }
+
+    /// An open chat that was used not long ago. A new one has written nothing yet.
+    pub fn is_in_use(&self, chat: &Open, now: SystemTime) -> bool {
+        !is_quiet(self.used(&chat.session).unwrap_or(chat.since), now)
     }
 
     /// When the chat or one of its helpers last wrote something.
@@ -127,12 +118,12 @@ impl Chats {
 }
 
 /// When its Claude Code was started, in the units of `Running::created`, and the chat.
-fn open(file: &Value) -> Option<(u64, Open)> {
+fn open(program: u32, file: &Value) -> Option<(u64, Open)> {
     let created = file["procStart"].as_str()?.parse().ok()?;
     let chat = Open {
+        program,
         session: file["sessionId"].as_str()?.to_owned(),
         folder: file["cwd"].as_str()?.into(),
-        quiet: file["status"].as_str()? == "idle",
         since: file["statusUpdatedAt"].as_u64()?,
     };
     Some((created, chat))
@@ -168,7 +159,7 @@ mod tests {
             set_time(&path, SystemTime::now() - age);
         }
 
-        fn session(&self, id: u32, created: u64, status: &str, age: Duration) {
+        fn session(&self, id: u32, created: u64, age: Duration) {
             let since = (SystemTime::now() - age)
                 .duration_since(UNIX_EPOCH)
                 .unwrap();
@@ -176,7 +167,6 @@ mod tests {
                 "sessionId": CHAT,
                 "procStart": created.to_string(),
                 "cwd": r"C:\app",
-                "status": status,
                 "statusUpdatedAt": since.as_millis() as u64,
             });
             self.write(&format!("sessions/{id}.json"), &text.to_string());
@@ -196,68 +186,58 @@ mod tests {
             Chats::read(self.0.path(), &world)
         }
 
-        /// Whether the chat is open, and whether it is in use.
-        fn last(&self) -> Option<(bool, bool)> {
-            let last = self.chats().last(CHAT, false, SystemTime::now())?;
-            Some((last.open, last.in_use))
+        fn is_quiet(&self) -> Option<bool> {
+            Some(is_quiet(self.chats().used(CHAT)?, SystemTime::now()))
         }
     }
 
     #[test]
-    fn a_chat_that_ended_is_quiet_after_an_hour() {
+    fn a_chat_is_quiet_after_a_night() {
         let home = Home::new();
-        home.transcript(&format!("{CHAT}.jsonl"), HOUR * 2);
-        assert_eq!(home.last(), Some((false, false)));
-        home.transcript(&format!("{CHAT}.jsonl"), HOUR / 2);
-        assert_eq!(home.last(), Some((false, true)));
-    }
-
-    #[test]
-    fn an_open_chat_gets_a_night() {
-        let home = Home::new();
+        home.transcript(&format!("{CHAT}.jsonl"), HOUR * 7);
+        assert_eq!(home.is_quiet(), Some(false));
         home.transcript(&format!("{CHAT}.jsonl"), HOUR * 9);
-        home.session(8, 134_424_170_082_803_790, "idle", HOUR * 9);
-        assert_eq!(home.last(), Some((true, false)));
-        home.session(8, 134_424_170_082_803_790, "idle", HOUR * 7);
-        assert_eq!(home.last(), Some((true, true)));
-        // Anything but "idle" means that it does something or asks something.
-        home.session(8, 134_424_170_082_803_790, "waiting", HOUR * 9);
-        assert_eq!(home.last(), Some((true, true)));
+        assert_eq!(home.is_quiet(), Some(true));
+        home.session(8, 134_424_170_082_803_790, HOUR * 9);
+        assert_eq!(home.is_quiet(), Some(true));
+        home.session(8, 134_424_170_082_803_790, HOUR * 7);
+        assert_eq!(home.is_quiet(), Some(false));
+        assert!(!is_quiet(u64::MAX / 2_000_000, SystemTime::now()));
     }
 
     #[test]
-    fn a_chat_can_be_open_without_its_own_file() {
+    fn a_new_chat_is_in_use_before_it_wrote_anything() {
         let home = Home::new();
-        home.transcript(&format!("{CHAT}.jsonl"), HOUR * 2);
-        let last = home.chats().last(CHAT, true, SystemTime::now()).unwrap();
-        assert!(last.open && last.in_use);
+        home.session(8, 134_424_170_082_803_796, HOUR);
+        let chats = home.chats();
+        assert!(chats.is_in_use(&chats.open[0], SystemTime::now()));
+        assert_eq!(chats.open[0].program, 8);
     }
 
     #[test]
     fn helpers_keep_their_chat_in_use() {
         let home = Home::new();
         home.transcript(&format!("{CHAT}.jsonl"), HOUR * 9);
-        home.transcript(&format!("{CHAT}/subagents/agent-1.jsonl"), HOUR / 2);
-        assert_eq!(home.last(), Some((false, true)));
+        home.transcript(&format!("{CHAT}/subagents/agent-1.jsonl"), HOUR);
+        assert_eq!(home.is_quiet(), Some(false));
     }
 
     #[test]
     fn a_chat_without_a_transcript_is_unknown() {
         let home = Home::new();
-        assert_eq!(home.last(), None);
-        home.session(8, 134_424_170_082_803_796, "idle", HOUR * 9);
-        assert_eq!(home.last(), None);
+        assert_eq!(home.is_quiet(), None);
+        home.session(8, 134_424_170_082_803_796, HOUR * 9);
+        assert_eq!(home.is_quiet(), None);
         home.write("secret.jsonl", "{}");
-        let chats = home.chats();
-        assert_eq!(chats.last(r"..\secret", false, SystemTime::now()), None);
+        assert_eq!(home.chats().used(r"..\secret"), None);
     }
 
     #[test]
     fn ignores_what_ended_programs_left_and_notices_what_it_cannot_read() {
         let home = Home::new();
         // The number belongs to another program now, or to none.
-        home.session(8, 134_424_170_000_000_000, "busy", HOUR);
-        home.session(9, 134_424_170_082_803_796, "busy", HOUR);
+        home.session(8, 134_424_170_000_000_000, HOUR);
+        home.session(9, 134_424_170_082_803_796, HOUR);
         home.write("sessions/9.json", "{");
         home.write("sessions/8.key", "secret");
         let chats = home.chats();

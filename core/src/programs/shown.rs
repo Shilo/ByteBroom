@@ -20,7 +20,7 @@ pub enum What {
 pub enum Stays {
     /// Somebody is connected to it, or was a moment ago, or it is connected to another computer.
     Connected,
-    /// It started a few minutes ago.
+    /// It started not long ago.
     New,
     /// It has a window that a person can see.
     Window,
@@ -62,8 +62,6 @@ pub struct Row {
     pub started: u64,
     /// When its chat last did something, in milliseconds since 1970.
     pub chat_used: Option<u64>,
-    /// Whether the chat still runs in its app.
-    pub chat_open: bool,
     /// `None` means that a person may stop it.
     pub stays: Option<Stays>,
 }

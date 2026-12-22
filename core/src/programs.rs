@@ -49,7 +49,7 @@ pub fn look(places: &Places, only: Option<&Reach>) -> Option<Look> {
     let at = Instant::now();
     sleep(WATCH);
     let world = World::now()?;
-    let mut families = judge(&before, &world, at.elapsed(), places);
+    let mut families = judge(&[(&before, at.elapsed())], &world, places);
     if let Some(reach) = only {
         families.retain(|family| reach.includes(family.top()));
     }
@@ -68,41 +68,36 @@ impl Look {
         }
     }
 
-    /// Stops what may still be stopped of these rows. Everything is checked twice more: before the
-    /// programs are held open, and after they were watched.
+    /// Watches everything once more, and stops what may still be stopped of these rows.
     pub fn stop(&self, ids: &[u32], places: &Places, reach: &Reach) -> Vec<Stopped> {
+        let (before, at) = (World::now(), Instant::now());
+        sleep(LAST_WATCH);
+        let now = before.zip(World::now()).map(|(before, now)| {
+            let earlier = [(&self.world, self.at.elapsed()), (&before, at.elapsed())];
+            judge(&earlier, &now, places)
+        });
         let chosen = self.rows.iter().filter(|(row, _)| ids.contains(&row.id));
-        let first = World::now();
-        let since = self.at.elapsed();
-        let now = first
-            .as_ref()
-            .map(|now| judge(&self.world, now, since, places));
         let held: Vec<(u32, Vec<Result<Ready, Stays>>)> = chosen
             .map(|(row, families)| {
                 let hold = |family: &Family| Ready::hold(family.top(), now.as_deref(), reach);
                 (row.id, families.iter().map(hold).collect())
             })
             .collect();
-
-        let watched = Instant::now();
-        sleep(LAST_WATCH);
-        let last = first.zip(World::now());
-        let now = last.map(|(first, last)| judge(&first, &last, watched.elapsed(), places));
-        let end = |ready: Vec<Result<Ready, Stays>>| {
-            let results = ready.into_iter().map(|ready| ready?.end(now.as_deref()));
-            results.collect::<Vec<_>>()
-        };
+        // Waits for none of them before all are told to end, so the check above is never old.
+        for ready in held.iter().flat_map(|(_, ready)| ready).flatten() {
+            ready.held.end();
+        }
+        let freed = |ready: Result<Ready, Stays>| ready?.freed();
         held.into_iter()
-            .map(|(id, ready)| sum(id, end(ready)))
+            .map(|(id, ready)| sum(id, ready.into_iter().map(freed).collect()))
             .collect()
     }
 }
 
-fn judge(before: &World, now: &World, between: Duration, places: &Places) -> Vec<Family> {
+fn judge(earlier: &[(&World, Duration)], now: &World, places: &Places) -> Vec<Family> {
     families(&Case {
-        before,
+        earlier,
         now,
-        between,
         chats: &Chats::read(&places.home, now),
         places,
         time: SystemTime::now(),
@@ -119,7 +114,7 @@ fn again<'a>(top: &Running, now: Option<&'a [Family]>) -> Result<&'a Family, Sta
     same.stays.map_or(Ok(same), Err)
 }
 
-/// A family that is held open, so that no other program can take the place of one of them.
+/// A family that may be stopped.
 struct Ready {
     members: Vec<Running>,
     held: Held,
@@ -128,32 +123,32 @@ struct Ready {
 impl Ready {
     fn hold(top: &Running, now: Option<&[Family]>, reach: &Reach) -> Result<Ready, Stays> {
         let members = again(top, now)?.members.clone();
-        // That one belongs to Windows and ends by itself.
-        let programs = members.iter().filter(|member| member.name != "conhost.exe");
-        let read = |program: &Running| Some((program.clone(), details(program, &[])?));
-        let programs: Option<Vec<_>> = programs.map(read).collect();
-        let held = Held::open(&programs.ok_or(Stays::Unchecked)?, reach)?;
+        let held = Held::open(members.iter().filter(ends_only_if_told), reach)?;
         Ok(Ready { members, held })
     }
 
-    /// Returns the memory that is free now.
-    fn end(self, now: Option<&[Family]>) -> Result<u64, Stays> {
-        let now = &again(&self.members[0], now)?.members;
-        let known = |member: &Running| self.members.iter().any(|known| known.is(member));
-        if now.len() != self.members.len() || !now.iter().all(known) {
-            return Err(Stays::Changed);
+    /// Waits until all of it is gone, and returns the memory that it held.
+    fn freed(self) -> Result<u64, Stays> {
+        if !self.held.left().is_empty() {
+            return Err(Stays::Refused);
         }
-        let left = self.held.end();
-        let after = World::now().ok_or(Stays::Unchecked)?;
-        // One of them could have started something in the last moment.
-        let is_late = |program: &&Running| program.name != "conhost.exe" && !known(program);
-        let late = |member| after.below(member).iter().any(is_late);
-        if left.is_empty() && !self.members.iter().any(late) {
-            Ok(now.iter().map(|member| member.memory).sum())
-        } else {
-            Err(Stays::Refused)
+        // One of them could have started something in the last moment. Parts of a browser end by
+        // themselves then.
+        for _ in 0..20 {
+            let after = World::now().ok_or(Stays::Unchecked)?;
+            let is_left = |member| after.below(member).iter().any(ends_only_if_told);
+            if !self.members.iter().any(is_left) {
+                return Ok(self.members.iter().map(|member| member.memory).sum());
+            }
+            sleep(Duration::from_millis(100));
         }
+        Err(Stays::Refused)
     }
+}
+
+/// `conhost.exe` belongs to Windows and ends with the program that it serves.
+fn ends_only_if_told(program: &&Running) -> bool {
+    program.name != "conhost.exe"
 }
 
 impl From<NotHeld> for Stays {
@@ -193,7 +188,6 @@ fn rows(families: Vec<Family>, places: &Places) -> Vec<(Row, Vec<Family>)> {
                 same.memory += row.memory;
                 same.started = same.started.min(row.started);
                 same.chat_used = same.chat_used.max(row.chat_used);
-                same.chat_open |= row.chat_open;
                 families.push(family);
             }
             None => {
@@ -224,8 +218,7 @@ fn row(family: &Family, places: &Places) -> Row {
         ports,
         memory: family.members.iter().map(|member| member.memory).sum(),
         started: started(family.top()).unwrap_or_default(),
-        chat_used: family.last.map(|last| last.used),
-        chat_open: family.last.is_some_and(|last| last.open),
+        chat_used: family.used,
         stays: family.stays,
     }
 }

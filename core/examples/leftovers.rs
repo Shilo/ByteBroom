@@ -55,7 +55,7 @@ fn run(folder: &Path) -> Result<()> {
         (
             "serve",
             GONE,
-            HOUR * 3,
+            HOUR * 9,
             "A server of an ended chat, may be stopped",
         ),
         (
@@ -67,11 +67,11 @@ fn run(folder: &Path) -> Result<()> {
         (
             "serve",
             GONE,
-            HOUR / 2,
-            "A server of a chat that ended a moment ago, stays",
+            HOUR,
+            "A server of a chat that ended an hour ago, stays",
         ),
-        ("work", GONE, HOUR * 3, "A busy server, stays"),
-        ("wait", GONE, HOUR * 3, "A script without a port, not shown"),
+        ("work", GONE, HOUR * 9, "A busy server, stays"),
+        ("wait", GONE, HOUR * 9, "A script without a port, not shown"),
     ]
     .into_iter()
     .enumerate()

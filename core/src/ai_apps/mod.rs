@@ -1,7 +1,7 @@
 //! Folders that belong to AI apps: copies they made, temporary files, and chats.
 
 mod chats;
-mod claude;
+pub(crate) mod claude;
 mod copies;
 mod temp;
 
@@ -16,6 +16,7 @@ use crate::model::{App, Item, Keep, Kind};
 use crate::walk::Size;
 
 pub use chats::chats;
+pub(crate) use copies::project_of;
 pub use copies::{forgotten, maker};
 pub use temp::{needs_folder, temp, temp_again};
 
@@ -157,7 +158,7 @@ fn busy_or_unchecked(size: &Size) -> Option<Keep> {
 
 /// The path as a folder walk from the drive root spells it. TEMP is often a short `NAME~1` path,
 /// which would match nothing in `Known`.
-fn real(path: &Path) -> PathBuf {
+pub(crate) fn real(path: &Path) -> PathBuf {
     let Ok(full) = path.canonicalize() else {
         return path.to_path_buf();
     };
@@ -188,7 +189,7 @@ fn below(path: &Path, folder: &Path) -> Option<PathBuf> {
 }
 
 /// True for the folder itself too.
-fn inside(path: &Path, folder: &Path) -> bool {
+pub(crate) fn inside(path: &Path, folder: &Path) -> bool {
     below(path, folder).is_some()
 }
 

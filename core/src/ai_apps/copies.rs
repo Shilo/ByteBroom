@@ -106,7 +106,7 @@ fn forgotten_item(found: &mut Found, app: App, copy: &Path, size: &Size) -> Item
 }
 
 /// The project a working folder belongs to: its heading, and a path that tells it apart.
-pub(super) fn project_of(home: &Path, folder: &Path) -> (String, PathBuf) {
+pub(crate) fn project_of(home: &Path, folder: &Path) -> (String, PathBuf) {
     if let Some(repository) = claude_repository(folder) {
         return project_of(home, &repository);
     }

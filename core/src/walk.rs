@@ -84,7 +84,7 @@ fn read_folder(folder: &Path, size: &mut Size, mut visit: impl FnMut(&DirEntry, 
 }
 
 /// When a file changed or arrived here. Explorer and unzip give a new file the date of its original.
-fn changed(file: &Metadata) -> Option<u64> {
+pub fn changed(file: &Metadata) -> Option<u64> {
     // Not every file system remembers when a file arrived.
     let newest = file.modified().ok().max(file.created().ok())?;
     let age = newest.duration_since(UNIX_EPOCH).ok()?;

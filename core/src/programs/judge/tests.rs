@@ -1,0 +1,521 @@
+//! Invented programs and chats. Each test changes one thing about a program that may be stopped.
+
+use std::collections::HashMap;
+use std::fs;
+
+use tempfile::TempDir;
+
+use super::*;
+use crate::programs::chats::Open;
+use crate::programs::world::Connection;
+use crate::scan::tests::set_time;
+
+const CHAT: &str = "0a1b2c3d-0000-4000-8000-000000000001";
+const OTHER: &str = "0a1b2c3d-0000-4000-8000-000000000002";
+const HOUR: Duration = Duration::from_secs(60 * 60);
+const SERVER: u32 = 100;
+const BROWSER: u32 = 200;
+const APP: u32 = 900;
+
+/// A server on port 5173 and a test browser with the control port 9222. Both may be stopped:
+/// their chat ended two hours ago, and the programs that started them are gone.
+struct Case {
+    folder: TempDir,
+    now: World,
+    before: World,
+    between: Duration,
+    details: HashMap<u32, Details>,
+    open: Vec<Open>,
+    unclear: bool,
+}
+
+impl Case {
+    fn new() -> Case {
+        let mut case = Case {
+            folder: TempDir::new().unwrap(),
+            now: World::default(),
+            before: World::default(),
+            between: Duration::from_secs(1),
+            details: HashMap::new(),
+            open: Vec::new(),
+            unclear: false,
+        };
+        case.transcript(CHAT, HOUR * 2);
+        case.start(SERVER, 4, "node.exe", &["node_modules/vite/bin/vite.js"]);
+        case.listen(SERVER, 5173);
+        let profile = case.folder.path().join("temp/profile");
+        fs::create_dir_all(&profile).unwrap();
+        fs::create_dir_all(case.project()).unwrap();
+        let profile = format!("--user-data-dir={}", profile.display());
+        case.start(BROWSER, 4, "msedge.exe", &["--headless=new", &profile]);
+        case.start(BROWSER + 1, BROWSER, "msedge.exe", &["--type=renderer"]);
+        case.listen(BROWSER, 9222);
+        case
+    }
+
+    fn project(&self) -> PathBuf {
+        self.folder.path().join("code/app")
+    }
+
+    fn transcript(&self, chat: &str, age: Duration) {
+        let folder = self.folder.path().join("home/.claude/projects/C--app");
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join(format!("{chat}.jsonl"));
+        fs::write(&file, "{}").unwrap();
+        set_time(&file, SystemTime::now() - age);
+    }
+
+    /// Started two hours ago by the chat.
+    fn start(&mut self, id: u32, parent: u32, name: &str, arguments: &[&str]) {
+        self.now.programs.push(Running {
+            id,
+            parent,
+            created: ago(HOUR * 2) + u64::from(id),
+            name: name.into(),
+            ..Running::default()
+        });
+        let arguments = std::iter::once(&name).chain(arguments);
+        let details = Details {
+            path: name.into(),
+            arguments: arguments.map(ToString::to_string).collect(),
+            folder: self.project(),
+            variables: HashMap::from([
+                (CLAUDE_PID, "8".to_owned()),
+                (CLAUDE_CHAT, CHAT.to_owned()),
+            ]),
+            elevated: false,
+            same_user: true,
+        };
+        self.details.insert(id, details);
+    }
+
+    fn program(&mut self, id: u32) -> &mut Running {
+        let mut programs = self.now.programs.iter_mut();
+        programs.find(|program| program.id == id).unwrap()
+    }
+
+    fn details(&mut self, id: u32) -> &mut Details {
+        self.details.get_mut(&id).unwrap()
+    }
+
+    fn mark(&mut self, id: u32, name: &'static str, value: &str) {
+        self.details(id).variables.insert(name, value.to_owned());
+    }
+
+    fn listen(&mut self, id: u32, port: u16) {
+        let local = ([127, 0, 0, 1], port).into();
+        let remote = None;
+        self.now.connections.push(Connection { id, local, remote });
+    }
+
+    fn connect(&mut self, client: u32, server: u32, port: u16) {
+        let (here, there) = (
+            ([127, 0, 0, 1], 50_000).into(),
+            ([127, 0, 0, 1], port).into(),
+        );
+        for (id, local, remote) in [(client, here, there), (server, there, here)] {
+            let remote = Some(remote);
+            self.now.connections.push(Connection { id, local, remote });
+        }
+    }
+
+    fn open(&mut self, chat: &str, folder: PathBuf, quiet_for: Duration) {
+        let since = (SystemTime::now() - quiet_for).duration_since(UNIX_EPOCH);
+        self.open.push(Open {
+            session: chat.into(),
+            folder,
+            quiet: true,
+            since: since.unwrap().as_millis() as u64,
+        });
+    }
+
+    fn families(&self) -> Vec<Family> {
+        let places = Places {
+            home: self.folder.path().join("home"),
+            temp: self.folder.path().join("temp"),
+        };
+        let mut chats = Chats::read(&places.home, &self.now);
+        chats.open.clone_from(&self.open);
+        chats.unclear = self.unclear;
+        families(&super::Case {
+            before: &self.before,
+            now: &self.now,
+            between: self.between,
+            chats: &chats,
+            places: &places,
+            time: SystemTime::now(),
+            read: &|program| {
+                let details = self.details.get(&program.id)?;
+                Some(Details {
+                    path: details.path.clone(),
+                    arguments: details.arguments.clone(),
+                    folder: details.folder.clone(),
+                    variables: details.variables.clone(),
+                    ..*details
+                })
+            },
+        })
+    }
+
+    /// `None` if the program is not shown at all.
+    fn verdict(&self, top: u32) -> Option<Verdict> {
+        let families = self.families();
+        let family = families.iter().find(|family| family.top().id == top)?;
+        Some(family.stays.map_or(Verdict::MayStop, Verdict::Stays))
+    }
+
+    fn server(&self) -> Option<Verdict> {
+        self.verdict(SERVER)
+    }
+
+    fn browser(&self) -> Option<Verdict> {
+        self.verdict(BROWSER)
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Verdict {
+    MayStop,
+    Stays(Stays),
+}
+use Verdict::{MayStop, Stays as Stay};
+
+fn ago(time: Duration) -> u64 {
+    let since = (SystemTime::now() - time).duration_since(UNIX_EPOCH);
+    (since.unwrap().as_millis() as u64 + 11_644_473_600_000) * 10_000
+}
+
+/// A case with one change.
+fn with(change: impl FnOnce(&mut Case)) -> Case {
+    let mut case = Case::new();
+    change(&mut case);
+    case
+}
+
+#[test]
+fn finds_a_left_server_and_a_left_browser() {
+    let case = Case::new();
+    let families = case.families();
+    let [browser, server] = &families[..] else {
+        panic!("found {}", families.len())
+    };
+    assert_eq!((browser.what, browser.stays), (What::Browser, None));
+    assert_eq!(browser.members.len(), 2);
+    assert_eq!((server.what, server.stays), (What::Server, None));
+    assert_eq!(server.runs.as_deref(), Some("vite"));
+    assert_eq!(server.ports, [5173]);
+    assert_eq!(server.app, App::Claude);
+    assert!(!server.last.unwrap().open);
+}
+
+// Both kinds
+
+#[test]
+fn never_lists_what_a_running_program_started() {
+    let case = with(|case| {
+        case.start(4, 0, "bash.exe", &["-c", "npm run dev"]);
+        case.program(4).created = ago(HOUR * 3);
+    });
+    assert_eq!((case.server(), case.browser()), (None, None));
+}
+
+#[test]
+fn never_lists_programs_without_the_mark_of_a_chat() {
+    let case = with(|case| {
+        for id in [SERVER, BROWSER] {
+            case.details(id).variables.clear();
+        }
+    });
+    assert_eq!((case.server(), case.browser()), (None, None));
+    // Editors put this one on what a person types.
+    let case = with(|case| _ = case.details(SERVER).variables.remove(CLAUDE_PID));
+    assert_eq!(case.server(), None);
+}
+
+#[test]
+fn never_lists_what_it_cannot_read_or_what_has_more_rights() {
+    let case = with(|case| case.details.clear());
+    assert_eq!((case.server(), case.browser()), (None, None));
+    let case = with(|case| {
+        case.details(SERVER).elevated = true;
+        case.details(BROWSER).same_user = false;
+    });
+    assert_eq!((case.server(), case.browser()), (None, None));
+    let case = with(|case| case.now.session = 1);
+    assert_eq!((case.server(), case.browser()), (None, None));
+}
+
+#[test]
+fn keeps_what_has_a_window() {
+    let case = with(|case| case.now.windows.extend([SERVER, BROWSER + 1]));
+    assert_eq!(case.server(), Some(Stay(Stays::Window)));
+    assert_eq!(case.browser(), Some(Stay(Stays::Window)));
+}
+
+#[test]
+fn keeps_what_somebody_is_connected_to() {
+    let case = with(|case| {
+        case.start(APP, 0, "brave.exe", &[]);
+        case.connect(APP, SERVER, 5173);
+        case.connect(APP, BROWSER, 9222);
+    });
+    assert_eq!(case.server(), Some(Stay(Stays::Connected)));
+    assert_eq!(case.browser(), Some(Stay(Stays::Connected)));
+}
+
+#[test]
+fn keeps_what_somebody_was_connected_to() {
+    let end = |port| {
+        (
+            ([127, 0, 0, 1], 50_000).into(),
+            ([127, 0, 0, 1], port).into(),
+        )
+    };
+    let case = with(|case| case.now.closing.push(end(5173)));
+    assert_eq!(case.server(), Some(Stay(Stays::Connected)));
+    assert_eq!(case.browser(), Some(MayStop));
+    let case = with(|case| case.now.closing.push(end(9222)));
+    assert_eq!(case.browser(), Some(Stay(Stays::Connected)));
+}
+
+// Browsers
+
+#[test]
+fn never_lists_a_browser_of_a_person() {
+    for arguments in [
+        vec!["msedge.exe"],
+        vec!["msedge.exe", "--headless"],
+        vec!["msedge.exe", "--headless", r"--user-data-dir=C:\Users"],
+    ] {
+        let arguments = arguments.into_iter().map(String::from).collect();
+        let case = with(|case| case.details(BROWSER).arguments = arguments);
+        assert_eq!(case.browser(), None);
+    }
+    let case = with(|case| _ = case.details(BROWSER).arguments.remove(1));
+    assert_eq!(case.browser(), None);
+}
+
+#[test]
+fn never_lists_a_browser_that_nobody_could_control_or_that_runs_something_else() {
+    let case = with(|case| case.now.connections.clear());
+    assert_eq!(case.browser(), None);
+    let case = with(|case| case.start(BROWSER + 2, BROWSER, "node.exe", &[]));
+    assert_eq!(case.browser(), None);
+}
+
+#[test]
+fn a_new_browser_stays() {
+    let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(14 * 60)));
+    assert_eq!(case.browser(), Some(Stay(Stays::New)));
+}
+
+#[test]
+fn a_browser_does_not_need_its_chat_to_be_quiet() {
+    let case = with(|case| {
+        case.transcript(CHAT, Duration::ZERO);
+        case.open(CHAT, case.project(), Duration::ZERO);
+    });
+    assert_eq!(case.browser(), Some(MayStop));
+    // Other apps do not say which chats are open.
+    let case = with(|case| {
+        case.details(BROWSER).variables = HashMap::from([(CODEX_CHAT, "x".to_owned())]);
+    });
+    assert_eq!(case.browser(), Some(MayStop));
+}
+
+// Servers
+
+#[test]
+fn never_lists_a_server_with_anything_else_in_it() {
+    for (name, arguments) in [
+        ("postgres.exe", &[][..]),
+        ("claude.exe", &[]),
+        ("git.exe", &[]),
+        ("bash.exe", &["-c", "x"]),
+        ("msedge.exe", &["--headless"]),
+        // Without a command, a person types in it.
+        ("cmd.exe", &[]),
+    ] {
+        let case = with(|case| case.start(SERVER + 1, SERVER, name, arguments));
+        assert_eq!(case.server(), None, "{name}");
+    }
+    let case = with(|case| {
+        case.start(SERVER + 1, SERVER, "cmd.exe", &["/d", "/s", "/c", "vite"]);
+        case.start(SERVER + 2, SERVER + 1, "esbuild.exe", &[]);
+        case.start(SERVER + 3, SERVER, "conhost.exe", &[]);
+    });
+    assert_eq!(case.server(), Some(MayStop));
+}
+
+#[test]
+fn never_lists_a_script_a_debugger_or_a_shared_helper() {
+    let case = with(|case| case.now.connections.clear());
+    assert_eq!(case.server(), None);
+    let case = with(|case| case.details(SERVER).arguments.push("--inspect=0".into()));
+    assert_eq!(case.server(), None);
+    for name in SHARED {
+        let case = with(|case| case.mark(SERVER, name, "x"));
+        assert_eq!(case.server(), None, "{name}");
+    }
+}
+
+#[test]
+fn a_server_stays_while_its_chat_is_in_use() {
+    let case = with(|case| case.transcript(CHAT, HOUR / 2));
+    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
+    let case = with(|case| case.open(CHAT, case.project(), HOUR * 7));
+    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
+    let case = with(|case| {
+        case.transcript(CHAT, HOUR * 9);
+        case.open(CHAT, case.project(), HOUR * 9);
+    });
+    assert_eq!(case.server(), Some(MayStop));
+}
+
+#[test]
+fn a_chat_that_may_go_on_counts_as_open() {
+    let case = with(|case| case.mark(SERVER, CLAUDE_JOB, "x"));
+    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
+    let case = with(|case| case.start(8, 0, "claude.exe", &[]));
+    assert_eq!(case.server(), Some(Stay(Stays::ChatInUse)));
+    // The number of the ended Claude belongs to something else now.
+    let case = with(|case| case.start(8, 0, "svchost.exe", &[]));
+    assert_eq!(case.server(), Some(MayStop));
+}
+
+#[test]
+fn a_server_stays_if_nobody_knows_its_chat() {
+    let case = with(|case| case.mark(SERVER, CLAUDE_CHAT, OTHER));
+    assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
+    let case = with(|case| case.unclear = true);
+    assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
+}
+
+#[test]
+fn a_server_with_a_connection_to_another_computer_stays() {
+    let far = |remote: [u8; 4]| {
+        with(|case| {
+            case.now.connections.push(Connection {
+                id: SERVER,
+                local: ([192, 0, 2, 1], 50_000).into(),
+                remote: Some((remote, 443).into()),
+            });
+        })
+    };
+    assert_eq!(far([192, 0, 2, 7]).server(), Some(Stay(Stays::Connected)));
+    // A database on this PC does not need the server.
+    assert_eq!(far([127, 0, 0, 1]).server(), Some(MayStop));
+}
+
+#[test]
+fn a_left_browser_does_not_keep_the_server_that_it_shows() {
+    let case = with(|case| case.connect(BROWSER + 1, SERVER, 5173));
+    assert_eq!(case.server(), Some(MayStop));
+    let case = with(|case| {
+        case.connect(BROWSER + 1, SERVER, 5173);
+        case.program(BROWSER).created = ago(Duration::ZERO);
+        case.program(BROWSER + 1).created = ago(Duration::ZERO);
+    });
+    assert_eq!(case.server(), Some(Stay(Stays::Connected)));
+}
+
+#[test]
+fn a_server_that_does_something_stays() {
+    // One second passes between the two looks, and a core gives 10,000,000 units in that time.
+    for (cpu, written, verdict) in [
+        (500_000, 0, MayStop),
+        (500_100, 0, Stay(Stays::Working)),
+        (0, 4096, MayStop),
+        (0, 4097, Stay(Stays::Working)),
+    ] {
+        let case = with(|case| {
+            case.before.programs = case.now.programs.clone();
+            case.program(SERVER).cpu = cpu;
+            case.program(SERVER).written = written;
+        });
+        assert_eq!(case.server(), Some(verdict), "{cpu} {written}");
+    }
+    // A person can be fast, and Windows counts in steps of a 64th of a second.
+    let case = with(|case| {
+        case.before.programs = case.now.programs.clone();
+        case.program(SERVER).cpu = 156_250;
+        case.between = Duration::from_millis(1);
+    });
+    assert_eq!(case.server(), Some(MayStop));
+    // Everything that a new child did, it did just now.
+    let case = with(|case| {
+        case.before.programs = case.now.programs.clone();
+        case.start(SERVER + 1, SERVER, "node.exe", &[]);
+        case.program(SERVER + 1).cpu = 600_000;
+    });
+    assert_eq!(case.server(), Some(Stay(Stays::Working)));
+}
+
+#[test]
+fn a_server_stays_while_another_chat_works_in_its_project() {
+    let another = |path: &str, quiet_for| {
+        with(|case| {
+            case.transcript(OTHER, quiet_for);
+            case.open(OTHER, case.folder.path().join(path), quiet_for);
+        })
+        .server()
+    };
+    for path in ["code/app", "code/app/src", "code"] {
+        assert_eq!(another(path, HOUR), Some(Stay(Stays::OtherChat)), "{path}");
+        assert_eq!(another(path, HOUR * 9), Some(MayStop), "{path}");
+    }
+    assert_eq!(another("code/app-two", HOUR), Some(MayStop));
+    // Above the home folder, so it says nothing about this project.
+    assert_eq!(another("", HOUR), Some(MayStop));
+}
+
+#[test]
+fn servers_of_a_chat_stay_together() {
+    let case = with(|case| case.start(300, 4, "python.exe", &["test.py"]));
+    assert_eq!(case.server(), Some(Stay(Stays::Together)));
+    let case = with(|case| {
+        case.start(300, 4, "python.exe", &["test.py"]);
+        case.mark(300, CLAUDE_CHAT, OTHER);
+    });
+    assert_eq!(case.server(), Some(MayStop));
+
+    let second = |case: &mut Case| {
+        case.start(300, 4, "node.exe", &["server.js"]);
+        case.listen(300, 3000);
+    };
+    let case = with(second);
+    assert_eq!(case.verdict(300), Some(MayStop));
+    assert_eq!(case.server(), Some(MayStop));
+    let case = with(|case| {
+        second(case);
+        case.now.windows.insert(300);
+    });
+    assert_eq!(case.verdict(300), Some(Stay(Stays::Window)));
+    assert_eq!(case.server(), Some(Stay(Stays::Together)));
+}
+
+#[test]
+fn names_the_tool_or_the_file_and_never_another_argument() {
+    let runs = |arguments: &[&str]| {
+        let case = with(|case| {
+            fs::write(case.project().join("server.js"), "").unwrap();
+            let arguments = std::iter::once(&"node").chain(arguments);
+            case.details(SERVER).arguments = arguments.map(ToString::to_string).collect();
+        });
+        let families = case.families();
+        families.last().unwrap().runs.clone()
+    };
+    let vite = r"C:\app\node_modules\.pnpm\vite@8\node_modules\vite\bin\vite.js";
+    assert_eq!(runs(&[vite, "--port", "1"]).as_deref(), Some("vite"));
+    // How the start files of npm write it.
+    let vite = r"C:\app\node_modules\.bin\\..\vite\bin\vite.js";
+    assert_eq!(runs(&[vite]).as_deref(), Some("vite"));
+    let scoped = r"C:\app\node_modules\@remix-run\dev\cli.js";
+    assert_eq!(runs(&[scoped]).as_deref(), Some("@remix-run/dev"));
+    assert_eq!(
+        runs(&["--no-warnings", "server.js"]).as_deref(),
+        Some("server.js")
+    );
+    assert_eq!(runs(&["--token", "secret"]), None);
+    assert_eq!(runs(&["-e", "secret()"]), None);
+}

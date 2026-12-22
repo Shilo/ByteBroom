@@ -58,6 +58,7 @@ export interface Cleaned {
   freed: number;
   binned: number;
   keep: Keep | null;
+  left: string | null;
 }
 
 export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[] };

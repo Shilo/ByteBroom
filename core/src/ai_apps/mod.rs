@@ -33,6 +33,15 @@ pub struct Places {
     pub temp: PathBuf,
 }
 
+impl Places {
+    pub fn of_this_user() -> Places {
+        Places {
+            home: std::env::home_dir().expect("Windows gives every user a folder"),
+            temp: std::env::temp_dir(),
+        }
+    }
+}
+
 /// What the Git scan already knows, so that no byte is counted twice.
 #[derive(Clone, Debug, Default)]
 pub struct Known {

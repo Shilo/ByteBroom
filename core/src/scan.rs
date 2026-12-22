@@ -24,11 +24,7 @@ const JUDGES: usize = 10;
 type Report<'a> = &'a (dyn Fn(Event) + Sync);
 
 pub fn run(report: Report) {
-    let places = Places {
-        home: std::env::home_dir().expect("Windows gives every user a folder"),
-        temp: std::env::temp_dir(),
-    };
-    run_in(&drives::fixed(), &places, report);
+    run_in(&drives::fixed(), &Places::of_this_user(), report);
 }
 
 /// Scans only these folders, plus the AI app folders in `places`.

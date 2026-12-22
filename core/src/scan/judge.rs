@@ -14,7 +14,7 @@ use crate::walk::tree::{Id, Tree};
 
 /// An agent may still be working where a file changed this recently.
 const BUSY: Duration = Duration::from_secs(10 * 60);
-const EXTRAS_SHOWN: usize = 3;
+const EXTRAS_SHOWN: usize = 200;
 
 pub struct Judge<'a> {
     tree: &'a Tree,

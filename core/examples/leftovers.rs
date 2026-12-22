@@ -6,8 +6,10 @@
 //! The pretend programs are copies of this example, and all their chats are invented.
 
 use std::error::Error;
+use std::fs::FileTimes;
 use std::io::{Write, stdin};
 use std::net::TcpListener;
+use std::os::windows::fs::FileTimesExt;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -78,7 +80,9 @@ fn run(folder: &Path) -> Result<()> {
     {
         let chat = format!("00000000-0000-4000-8000-{number:012}");
         let transcript = fs::File::create(chats.join(format!("{chat}.jsonl")))?;
-        transcript.set_modified(SystemTime::now() - quiet_for)?;
+        let used = SystemTime::now() - quiet_for;
+        // A new file counts as used, also with an old date in it.
+        transcript.set_times(FileTimes::new().set_modified(used).set_created(used))?;
         if owner == claude.id() {
             fs::write(&session, open_session(owner, &chat, &project, quiet_for)?)?;
         }

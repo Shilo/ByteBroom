@@ -1,0 +1,35 @@
+type Child = Node | string | null;
+
+/** Creates an element. Children are always text or nodes, never HTML, because names come from the disk. */
+export function el<Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag,
+  attributes: Record<string, string> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[Tag] {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.append(...children.filter((child) => child !== null));
+  return element;
+}
+
+export function button(attributes: Record<string, string>, onClick: () => void, ...children: Child[]) {
+  const element = el('button', { type: 'button', ...attributes }, ...children);
+  element.addEventListener('click', () => {
+    if (element.getAttribute('aria-disabled') !== 'true') onClick();
+  });
+  return element;
+}
+
+/** Leaves the page alone when nothing changed, so a scan does not disturb a text selection or a screen reader. */
+export function setText(element: Element, text: string) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+/** Short facts on one line. Each wraps as a whole. */
+export function setFacts(element: Element, facts: string[]) {
+  if (element.childElementCount === facts.length) {
+    facts.forEach((fact, index) => setText(element.children[index], fact));
+  } else {
+    element.replaceChildren(...facts.map((fact) => el('span', {}, fact)));
+  }
+}

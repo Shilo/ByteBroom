@@ -1,0 +1,522 @@
+/* The top of the window is a broom: green cloth, red thread, straw. It sways while a scan runs. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f7f9f7, #121816);
+  --hover: light-dark(#edf2ee, #1a2320);
+  --line: light-dark(#d9e1dc, #2a3531);
+  --text: light-dark(#16211d, #e8eeea);
+  --quiet: light-dark(#53625b, #a0b1a9);
+  --accent: light-dark(#17604e, #7fd0b6);
+  --problem: light-dark(#a8321c, #ff9d87);
+  --cloth: light-dark(#17594a, #164537);
+  --on-cloth: #f5f8f3;
+  --quiet-on-cloth: #cbe0d7;
+  --thread: #d9573f;
+  --straw: #f2c14e;
+
+  font: 100%/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+  accent-color: var(--accent);
+  scrollbar-color: var(--quiet) transparent;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+}
+
+ul {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  color: #16211d;
+  background: var(--straw);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.inner {
+  max-width: 54rem;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+
+/* Header */
+
+header {
+  overflow: hidden;
+  color: var(--on-cloth);
+}
+
+header .inner {
+  max-width: none;
+  padding-block: 1.75rem 1.5rem;
+  padding-inline: max(2rem, (100% - 50rem) / 2);
+  background: var(--cloth);
+  border-bottom: 4px solid var(--thread);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1.5rem;
+  align-items: end;
+}
+
+h1 {
+  grid-column: 1 / -1;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-size: 2.375rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.only-looks {
+  grid-column: 1 / -1;
+  margin-top: 0.375rem;
+  font-size: 1.0625rem;
+}
+
+header .facts {
+  margin-top: 0.875rem;
+  color: var(--quiet-on-cloth);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan {
+  padding: 0.375rem 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  color: #16211d;
+  background: var(--straw);
+  border-radius: 6px;
+}
+
+.scan:hover {
+  background: #f8d27a;
+}
+
+.scan[aria-disabled='true'] {
+  color: var(--quiet-on-cloth);
+  background: none;
+  padding-inline: 0;
+}
+
+header :focus-visible {
+  outline-color: var(--straw);
+}
+
+.bristles {
+  height: 26px;
+  margin: -2px -24px 0;
+  background: url('./bristles.svg') repeat-x top center;
+  transform-origin: top;
+}
+
+.scanning .bristles {
+  animation: sweep 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes sweep {
+  from {
+    transform: skewX(-24deg);
+  }
+  to {
+    transform: skewX(24deg);
+  }
+}
+
+/* Filter */
+
+main {
+  padding-block: 1.25rem 3rem;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+legend {
+  float: inline-start;
+  padding: 0;
+  margin-inline-end: 0.5rem;
+  color: var(--quiet);
+}
+
+fieldset label {
+  position: relative;
+}
+
+fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+fieldset label span {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+fieldset label:hover span {
+  background: var(--hover);
+}
+
+fieldset input:checked + span {
+  color: var(--accent);
+  border-color: currentColor;
+}
+
+fieldset input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* List */
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.group {
+  border-top: 1px solid var(--line);
+}
+
+.group:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 1.25rem;
+  /* Wider than the text, so the hover color does not touch it. */
+  width: calc(100% + 1rem);
+  margin-inline: -0.5rem;
+  padding-inline: 2.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.toggle::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--quiet);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease-out;
+}
+
+.toggle[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+
+.toggle:hover {
+  background: var(--hover);
+}
+
+.toggle[aria-disabled='true'] {
+  background: none;
+}
+
+.toggle[aria-disabled='true']::before {
+  visibility: hidden;
+}
+
+.toggle > .about,
+.toggle > .facts {
+  grid-column: 1 / -1;
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.size.none,
+.facts,
+.about {
+  color: var(--quiet);
+}
+
+.group > h2 > .toggle {
+  padding-block: 1rem;
+}
+
+.group > h2 > .toggle::before {
+  top: 1.5rem;
+}
+
+.group > h2 .name,
+.group > h2 .size {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.group > h2 .size.none {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.group > h2 .about {
+  color: var(--text);
+}
+
+.group > .body {
+  padding: 0 0 1.25rem 1.75rem;
+}
+
+.notice > * {
+  margin-bottom: 0.75rem;
+  color: var(--quiet);
+}
+
+.project {
+  border-top: 1px solid var(--line);
+}
+
+.project .toggle {
+  padding-block: 0.625rem;
+}
+
+.project .toggle::before {
+  top: 1rem;
+}
+
+.project .toggle .name,
+.project .toggle .size:not(.none) {
+  font-weight: 600;
+}
+
+.project > .body {
+  padding: 0 0 1rem 1.75rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1.25rem;
+  padding-block: 0.5rem;
+  /* Skips the layout of rows that are off screen: one project can have hundreds. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4rem;
+}
+
+.item > p,
+.item > .name:only-child {
+  grid-column: 1 / -1;
+}
+
+.item > .facts {
+  grid-column: 1;
+}
+
+.item p {
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.kept > .name,
+.kept > .size,
+.kept > p {
+  color: var(--quiet);
+}
+
+h4 {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  column-gap: 1.25rem;
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.item > .problem {
+  color: var(--problem);
+}
+
+.problem:empty {
+  display: none;
+}
+
+/* Messages */
+
+.message {
+  padding-block: 1rem 1.5rem;
+  max-width: 65ch;
+}
+
+.message .link {
+  margin-top: 0.5rem;
+}
+
+.unreadable {
+  margin-top: 1.25rem;
+  color: var(--quiet);
+}
+
+.unreadable li {
+  padding: 0.25rem 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40em) {
+  .inner,
+  header .inner {
+    padding-inline: 1.25rem;
+  }
+
+  h1 {
+    font-size: 1.875rem;
+  }
+
+  /* Room for a second drive, so the list stays put when the scan ends. */
+  header .facts {
+    min-height: 2lh;
+    align-content: end;
+  }
+
+  .group > .body {
+    padding-inline-start: 0.75rem;
+  }
+
+  legend {
+    float: none;
+    margin-bottom: 0.25rem;
+  }
+
+  fieldset {
+    gap: 0;
+  }
+
+  fieldset label span {
+    padding-inline: 0.625rem;
+  }
+
+  .item > .facts,
+  .item > .actions {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
+}
+
+/* Large text in a narrow window: sizes go under the names. */
+@media (max-width: 18em) {
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  header .inner,
+  .toggle,
+  .item {
+    grid-template-columns: 1fr;
+  }
+
+  .size {
+    text-align: start;
+  }
+
+  .scan {
+    justify-self: start;
+    margin-top: 0.75rem;
+  }
+
+  .project > .body {
+    padding-inline-start: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanning .bristles {
+    animation: none;
+  }
+
+  .toggle::before {
+    transition: none;
+  }
+}

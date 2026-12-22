@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { packagesInside, planOf } from './choose';
 import type { Item } from './model';
-import { chooseAgain, currentTicks, leaveOut, limitTicks } from './ticks';
+import { chooseAgain, currentTicks, leaveOut, leftOut, limitTicks, showItems } from './ticks';
 
 const item = (id: number, more: Partial<Item> = {}): Item => ({
   id,
@@ -39,4 +39,23 @@ test('a copy that a person keeps also keeps its packages', () => {
   chooseAgain(new Set([1, 2, 3]));
   leaveOut([packages]);
   expect(left()).toEqual([3]);
+});
+
+test('a ticked group says what it did not include', () => {
+  const plain = item(1);
+  const look = item(2, { newFiles: 3 });
+  const stays = item(3, { keep: 'busy' });
+  const all = [plain, look, stays];
+  limitTicks(all, new Map(), true);
+  showItems(all, false);
+  chooseAgain(new Set());
+  expect(leftOut(all)).toBeNull();
+  chooseAgain(new Set([1]));
+  expect(leftOut(all)).toEqual([look]);
+  // Ticked by hand, it is not left out any more.
+  chooseAgain(new Set([1, 2]));
+  expect(leftOut(all)).toEqual([]);
+  // Nothing in it goes without a look, so there is no tick to explain.
+  chooseAgain(new Set());
+  expect(leftOut([look, stays])).toBeNull();
 });

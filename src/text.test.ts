@@ -5,9 +5,9 @@ import en from './locales/en.json';
 import type { Item, Keep } from './model';
 import { planOf, type Outcome } from './choose';
 import {
-  amount, chatsLine, chosenLine, doneHint, doneTitle, droppedLine, emptyLine, extrasLine, freeSpaceChange, groupLine,
-  happensLine, headline, itemLine, itemName, lookLine, lookNames, newerLine, notInGitLine, packagesLine, projectLine, question,
-  reason, reviewTitle, type View,
+  allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, droppedLine, emptyLine, extrasLine, freeSpaceChange,
+  headline, itemLine, itemName, lookLine, lookNames, notInGitLine, packagesLine, projectLine, question, reason, reviewTitle,
+  type View,
 } from './text';
 
 const MB = 1024 ** 2;
@@ -36,13 +36,13 @@ const view = (items: Item[], more: Partial<View> = {}): View => ({
   phase: 'done',
   days: 0,
   found: new Set(items.map(({ kind }) => kind)),
-  newer: { bytes: 0, count: 0 },
+  newer: 0,
   groups: groupItems(items),
   search: null,
   ...more,
 });
-/** Only the headline of a list that hides 20 GB because of its age. */
-const HIDES = { days: 30, newer: { bytes: 20 * GB, count: 4 } } as const;
+/** A list that hides something because of its age. */
+const HIDES = { days: 30, newer: 4 } as const;
 
 test('sizes are 1024-based and pick a readable unit', () => {
   expect([0, 1, MB, 999 * 1024, 999 * 1024 + 1, 999.4 * MB, 999.5 * MB, 41.7 * GB, 122.4 * GB, 999.4 * GB, 1862 * GB].map(size)).toEqual([
@@ -67,8 +67,8 @@ test('dates are relative and count calendar days', () => {
 
 test('the headline fits every state', () => {
   expect(headline(view([], { phase: 'scanning' }))).toBe('Looking for space');
-  expect(headline(view([item()], { phase: 'scanning' }))).toBe('You could free up 2.0\u00a0GB');
-  expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You could free up 2.0\u00a0GB');
+  expect(headline(view([item()], { phase: 'scanning' }))).toBe('You can free up 2.0\u00a0GB');
+  expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You can free up 2.0\u00a0GB');
   expect(headline(view([item({ keep: 'edits' })]))).toBe('Nothing to free up right now');
   expect(headline(view([item({ newFiles: 1 })]))).toBe('Some things need a look first');
   expect(headline(view([item({ kind: 'branches', bytes: 0 })]))).toBe('Almost no space to free up');
@@ -80,39 +80,25 @@ test('the headline fits every state', () => {
 test('never says that there is nothing while the age filter hides something', () => {
   // One old chat or one copy that has to stay changes nothing about that.
   for (const items of [[], [item({ kind: 'chats' })], [item({ keep: 'edits' })]]) {
-    const own = view(items, { ...HIDES, found: new Set(['copies']) });
-    expect(headline(own)).toBe('Nothing older than 30 days');
-    expect(newerLine(own)).toBe('20\u00a0GB is newer.');
+    expect(headline(view(items, { ...HIDES, found: new Set(['copies']) }))).toBe('Nothing older than 30 days');
   }
-  const branches = view([item({ kind: 'branches', bytes: 0 })], HIDES);
-  expect([headline(branches), newerLine(branches)]).toEqual(['Almost no space to free up', '20\u00a0GB is newer.']);
-  expect(newerLine(view([], { ...HIDES, newer: { bytes: 0, count: 3 } }))).toBe('3 items are newer.');
-  expect(newerLine(view([item()], HIDES))).toBeNull();
-  // The list is not complete then, and has to be scanned again first.
-  expect(newerLine(view([], { ...HIDES, phase: 'failed' }))).toBeNull();
+  expect(headline(view([item({ kind: 'branches', bytes: 0 })], HIDES))).toBe('Almost no space to free up');
 });
 
-test('chats are never part of the headline, but the header counts all of them', () => {
+test('chats are never part of the headline', () => {
   const chats = [item({ kind: 'chats', bytes: 18 * GB }), item({ kind: 'chats', bytes: 2 * GB, keep: 'onlyInApp' })];
-  expect(headline(view([item(), ...chats]))).toBe('You could free up 2.0\u00a0GB');
-  expect(chatsLine([item(), ...chats])).toEqual(['Chats take up another 20\u00a0GB']);
+  expect(headline(view([item(), ...chats]))).toBe('You can free up 2.0\u00a0GB');
   expect(headline(view(chats, { phase: 'scanning' }))).toBe('Looking for space');
-  expect(chatsLine([item()])).toEqual([]);
 });
 
-test('a group says what it is and what needs attention', () => {
-  const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
-  const about = 'Second copies of your projects (worktrees), mostly made by AI apps.';
-  expect(line(item())).toEqual([about]);
-  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([about, '1 to look at first: 2.0\u00a0GB']);
-  expect(line(item({ keep: 'busy' }))).toEqual([about, 'Everything here has to stay']);
-});
-
-test('an open group says what a delete does, unless nothing in it can go', () => {
-  const line = (...items: Item[]) => happensLine(groupItems(items)[2]);
-  const temp = item({ kind: 'temp' });
-  expect(line(temp)).toEqual(['If you delete these, they go to the Recycle Bin.']);
-  expect(line({ ...temp, keep: 'busy' })).toEqual([]);
+test('a group says that everything has to stay only when that is so', () => {
+  const kept = (kind: Item['kind'], ...items: Item[]) => allKept(kind, groupItems(items).find((group) => group.kind === kind)!);
+  expect(kept('copies', item({ keep: 'busy' }))).toBe(true);
+  expect(kept('copies', item({ keep: 'busy' }), item({ id: 1 }))).toBe(false);
+  expect(kept('copies', item({ keep: 'busy' }), item({ id: 1, newFiles: 1 }))).toBe(false);
+  expect(kept('copies')).toBe(false);
+  // Chats are only shown, so none of them "has to stay".
+  expect(kept('chats', item({ kind: 'chats', keep: 'onlyInApp' }))).toBe(false);
 });
 
 test('an empty group says whether the age filter emptied it', () => {
@@ -125,11 +111,8 @@ test('an empty group says whether the age filter emptied it', () => {
 test('branches show their size and their number', () => {
   const branch = (more: Partial<Item> = {}) => item({ kind: 'branches', bytes: 400, ...more });
   const branches = groupItems([branch(), branch({ id: 1 }), branch({ id: 2, bytes: 2000 }), branch({ id: 3, keep: 'busy' })])[3];
-  const about = 'Old lines of work that are already in the main branch.';
   expect(amount('branches', branches)).toBe('3\u00a0kB');
-  expect(groupLine(branches)).toEqual([about, '3 branches']);
   expect(projectLine('branches', branches.projects[0])).toEqual(['3 branches']);
-  expect(groupLine(groupItems([branch({ keep: 'busy' })])[3])).toEqual([about, 'Everything here has to stay']);
 });
 
 test('chats show their full size', () => {
@@ -198,14 +181,19 @@ test('the question about new files asks what they are and whether to keep them',
   expect(text).not.toContain('{');
 });
 
-test('the bar and the review say how much, or how many when it is almost nothing', () => {
+test('the buttons and the review say how much, or how many when it is almost nothing', () => {
   const plan = (items: Item[]) => planOf(items, items, new Set(items.map(({ id }) => id)), new Map());
   expect(chosenLine(plan([item()]))).toBe('2.0\u00a0GB chosen');
+  expect(chosenAmount(plan([item()]))).toBe('2.0\u00a0GB');
   expect(reviewTitle(plan([item()]))).toBe('Move 2.0\u00a0GB to the Recycle Bin?');
+  expect(confirmText(plan([item()]))).toBe('Move to the Recycle Bin');
   const branch = item({ kind: 'branches', bytes: 0 });
   expect(chosenLine(plan([branch]))).toBe('1 item chosen');
+  expect(chosenAmount(plan([branch]))).toBe('1 item chosen');
   expect(reviewTitle(plan([branch]))).toBe('Delete 1 item?');
-  expect(reviewTitle(plan([item({ kind: 'packages' }), item({ id: 1 })]))).toBe('Delete 4.0\u00a0GB?');
+  expect(confirmText(plan([branch]))).toBe('Delete 1 item');
+  const both = plan([item({ kind: 'packages' }), item({ id: 1 })]);
+  expect([reviewTitle(both), confirmText(both)]).toEqual(['Delete 4.0\u00a0GB?', 'Delete 4.0\u00a0GB']);
 });
 
 test('the review says once that copies hold files Git does not have', () => {

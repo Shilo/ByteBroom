@@ -1,9 +1,13 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { Adviser, CleanEvent, Review, ScanEvent } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
 const sample = import.meta.env.DEV && !isTauri() ? { ...(await import('./sample')), ...(await import('./programs-sample')) } : null;
+
+/** `null` in a normal browser. Closing it this way still waits for a cleanup to end. */
+export const ownWindow = isTauri() ? getCurrentWindow() : null;
 
 export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
   if (sample) return sample.scan(onEvent);

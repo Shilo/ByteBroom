@@ -1,10 +1,5 @@
 {
-  "language": "语言",
-  "terms": "条款与隐私",
-  "update": {
-    "available": "新版本 {version} 已发布",
-    "open": "打开下载页面"
-  },
+  "back": "返回",
   "header": {
     "looking": "正在查找可释放的空间",
     "total": "可释放 {size} 空间",
@@ -24,22 +19,23 @@
     "scanning": "正在扫描",
     "scanAgain": "重新扫描",
     "tryAgain": "重试",
-    "onlyLook": "有些内容需要您先看一下",
-    "chats": "对话另外占用 {size}"
+    "onlyLook": "有些内容需要您先看一下"
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "向下还原",
+    "close": "关闭"
   },
   "filter": {
     "label": "上次更改",
     "any": "所有时间",
     "days": "{days} 天以前",
-    "showAll": "显示所有时间",
-    "newer": "还有 {size} 较新的内容。",
-    "newerCount": {
-      "other": "还有 {n} 项较新的内容。"
-    },
-    "show": "显示"
+    "showAll": "显示所有时间"
   },
   "search": {
     "label": "查找项目、副本或分支",
+    "short": "搜索",
     "clear": "清除搜索",
     "count": {
       "other": "{n} 个匹配项"
@@ -58,54 +54,69 @@
   },
   "empty": "ByteBroom 在这台电脑上没有找到 AI 应用的残留内容、依赖包或构建产物。",
   "failed": {
-    "partial": "下面的列表只包含扫描停止前找到的内容。请先重新扫描，再删除任何内容。",
+    "partial": "列表只包含扫描停止前找到的内容。请先重新扫描，再删除任何内容。",
     "details": "错误：{error}"
   },
   "unreadable": {
-    "other": "有 {n} 个文件夹无法读取，因此这里没有计入它们的大小"
+    "count": {
+      "other": "有 {n} 个文件夹无法读取"
+    },
+    "hint": {
+      "other": "这里没有计入以下文件夹的大小："
+    }
   },
   "groups": {
     "packages": {
       "name": "依赖包和构建产物",
-      "about": "开发工具可以重新下载或重新构建的文件。",
-      "happens": "如果删除这些内容，它们会被永久删除，无法还原。重新安装或构建需要时间，通常还需要联网。"
+      "about": "开发工具可以重新下载或重新构建的文件。"
     },
     "copies": {
       "name": "额外的项目副本",
-      "about": "项目的另一份副本（worktrees），大多由 AI 应用创建。",
-      "happens": "如果删除这些副本，它们会移到回收站。只有其中的依赖包会被永久删除，这些依赖包也列在上面的分组中。"
+      "about": "项目的另一份副本（worktrees），大多由 AI 应用创建。"
     },
     "temp": {
       "name": "临时文件",
-      "about": "AI 应用留下的截图、日志和临时文件夹。",
-      "happens": "如果删除这些内容，它们会移到回收站。"
+      "about": "AI 应用留下的截图、日志和临时文件夹。"
     },
     "branches": {
       "name": "已完成的分支",
-      "about": "工作成果已在主分支中的旧分支。",
-      "happens": "如果删除这些分支，它们会被永久删除，无法还原，但其中的工作成果仍保留在主分支中。"
+      "about": "工作成果已在主分支中的旧分支。"
     },
     "chats": {
       "name": "对话",
-      "about": "您以前与 AI 应用的对话。目前只显示，不能删除。",
-      "happens": "ByteBroom 目前还不能删除对话，只显示它们占用了多少空间。"
+      "about": "您以前与 AI 应用的对话。"
     }
+  },
+  "fate": {
+    "good": "永久删除",
+    "bin": "回收站",
+    "copies": "回收站，依赖包永久删除",
+    "branches": "永久删除，工作成果保留在主分支",
+    "chats": "仅显示",
+    "goodLong": "删除后无法还原",
+    "binLong": "会移到回收站",
+    "packagesLong": "其中的依赖包会被永久删除",
+    "mainLong": "工作成果仍保留在主分支中",
+    "chatsLong": "仅显示。ByteBroom 不能删除对话。"
   },
   "list": {
     "nothingYet": "暂未找到",
     "nothingFound": "未找到内容",
     "nothingThatOld": "没有这么早的内容",
-    "onlyProject": "全部属于“{project}”。",
     "keptAll": "这里的内容都必须保留",
     "showMore": "显示全部 {n} 项",
-    "lookHeading": "请先查看",
-    "look": {
-      "other": "{n} 项需要先查看：{size}"
+    "look": "请先查看",
+    "lookCount": {
+      "other": "{n} 项需要先查看"
     },
-    "kept": {
-      "other": "{n} 项必须保留"
+    "lookSize": {
+      "other": "{n} 项需要先查看，{size}"
     },
-    "lookHint": "请逐个勾选。其中可能有别处都没有的内容。",
+    "leftOut": {
+      "other": "{n} 项未包括，请先查看"
+    },
+    "oneByOne": "请逐项勾选其中的内容",
+    "stay": "必须保留",
     "nothingThatOldYet": "暂未找到这么早的内容"
   },
   "counts": {
@@ -117,6 +128,9 @@
     },
     "files": {
       "other": "{n} 个文件"
+    },
+    "folders": {
+      "other": "{n} 个文件夹"
     }
   },
   "item": {
@@ -172,12 +186,13 @@
     "count": {
       "other": "已选 {n} 项"
     },
-    "along": "包括这些副本中的依赖包",
     "hidden": {
       "other": "已选内容中有 {n} 项因搜索而隐藏"
     },
     "review": "核对",
-    "none": "请勾选可以删除的内容。在您确认之前，不会删除任何内容。",
+    "tick": "请勾选可以删除的内容",
+    "none": "未选择任何内容",
+    "until": "在您确认之前，不会删除任何内容。",
     "showHidden": "显示",
     "droppedCopies": {
       "other": "{n} 个副本已取消选择，因为其中的依赖包要保留。"
@@ -204,31 +219,30 @@
     },
     "toBin": "将移到回收站",
     "restore": "在清空回收站之前，您可以还原它们。清空之后，空间才会释放。",
-    "look": {
-      "1": "这个副本中有从未保存到 Git 的新文件：",
-      "other": "这 {n} 个副本中有从未保存到 Git 的新文件："
-    },
-    "newFiles": {
-      "other": "{n} 个新文件：{names}"
-    },
     "copies": {
       "other": "{n} 个项目副本"
     },
     "temp": {
       "other": "{n} 项临时内容"
     },
-    "branches": "这些分支将被永久删除。其中的工作成果仍保留在这台电脑上或线上的主分支中。",
-    "goBack": "返回",
-    "confirm": "删除所选内容",
-    "finished": "这些文件夹包含成品文件，重新构建无法得到完全相同的文件：",
+    "branches": "其中的工作成果仍保留在这台电脑上或线上的主分支中。",
+    "confirm": "删除 {size}",
+    "confirmCount": {
+      "other": "删除 {n} 项"
+    },
+    "notYet": "目前还没有删除任何内容。",
     "titleBin": "要将 {size} 的内容移到回收站吗？",
     "titleBinCount": {
       "other": "要将 {n} 项移到回收站吗？"
     },
     "confirmBin": "移到回收站",
+    "look": {
+      "other": "您选择的内容中有 {n} 项需要先查看。"
+    },
     "notInGit": {
       "other": "其中 {n} 个副本含有不在 Git 中的文件，例如“{name}”。这些文件也会移到回收站。"
-    }
+    },
+    "notInGitMark": "有文件不在 Git 中"
   },
   "advice": {
     "title": "想再听听别的意见吗？",
@@ -271,15 +285,6 @@
     "failedHint": "请打开 {app}，检查是否已登录；也可以跳过这一步继续。",
     "keyFailedHint": "请检查网络连接、您的 {app} 密钥是否有效，以及账户中是否有余额。也可以跳过这一步继续。",
     "keys": "使用 API 密钥",
-    "keysAbout": "适用于您没有安装其应用的 AI。每次检查的费用由您向其提供商支付。密钥由 Windows 保存，ByteBroom 只会把它发送给该 AI。",
-    "saveKey": "保存",
-    "saveKeyOf": "保存 {app} 的密钥",
-    "keySaved": "{app} 的密钥已保存",
-    "removeKey": "移除",
-    "removeKeyOf": "移除 {app} 的密钥",
-    "keyRemoved": "{app} 的密钥已移除",
-    "keyNotSaved": "无法保存此密钥。请检查是否已完整复制。",
-    "keyNotRemoved": "无法移除密钥。请重试。",
     "kept": {
       "other": "已从此列表中移除 {n} 项"
     },
@@ -324,20 +329,20 @@
   "programs": {
     "title": "仍在运行的程序",
     "looking": "正在查看程序",
-    "none": "仍在运行的程序：没有可停止的",
     "failed": "无法检查程序",
-    "failedHint": "请返回，然后重新打开此页面。",
-    "found": {
-      "other": "可以停止 {n} 个程序"
+    "failedHint": "请重新打开此页面再试一次。",
+    "count": {
+      "other": "{n} 个程序"
     },
-    "notDisk": "这不是磁盘空间",
     "memory": "{size} 内存",
+    "total": {
+      "other": "{n} 个程序，{size} 内存"
+    },
     "hint": "AI 应用启动了这些程序，但没有停止它们。停止它们会释放内存（RAM），不会释放磁盘空间。",
-    "mayStop": "可以停止的程序",
-    "nothing": "目前没有可以停止的程序。",
-    "explained": "服务器用于在这台电脑的浏览器中显示项目。测试浏览器是智能体用来检查自己工作的隐藏浏览器。",
-    "lost": "它们会立即停止，尚未保存到文件的内容都会丢失。如果以后又需要某个程序，让 AI 应用启动它即可。",
-    "haveToStay": "暂时必须保留的程序",
+    "none": "没有可停止的程序",
+    "explained": "服务器用于在这台电脑的浏览器中显示项目。测试浏览器是智能体用来检查自己工作的隐藏浏览器。如果以后又需要某个程序，让 AI 应用启动它即可。",
+    "lost": "程序会立即停止，尚未保存的内容会丢失。",
+    "stay": "暂时必须保留",
     "apps": "已打开的 AI 应用",
     "appsHint": "这里显示每个应用及其启动的所有程序占用的内存。ByteBroom 无法判断您的对话还需要什么，因此不会停止这里的任何程序。要释放这些内存，请等到所有对话都不在工作时，退出该应用，然后重新打开。只关闭窗口可能不够。",
     "server": "服务器",
@@ -350,7 +355,6 @@
       "1": "“{project}”的测试浏览器",
       "other": "“{project}”的 {n} 个测试浏览器"
     },
-    "hidden": "隐藏运行，不是您平时用的浏览器",
     "startedBy": "由 {app} 启动",
     "running": {
       "1": "已运行：{time}",
@@ -373,27 +377,39 @@
       "changed": "它在您查看之后自行结束或发生了变化，因此 ByteBroom 没有对它进行操作。",
       "refused": "Windows 不允许 ByteBroom 将它完全停止。其中一部分可能已经停止。"
     },
-    "noneChosen": "请勾选可以停止的程序。点击按钮后会立即停止。",
-    "chosen": {
-      "other": "已选 {n} 个程序，{size} 内存"
-    },
-    "stop": "停止程序",
-    "stopCount": {
-      "other": "停止 {n} 个程序"
-    },
-    "stopping": "正在重新检查并停止",
+    "stop": "停止",
+    "stopNamed": "停止：{name}",
+    "stopAll": "全部停止",
+    "stopping": "正在停止",
+    "ended": "已停止",
     "stopped": {
       "other": "已停止 {n} 个程序"
     },
-    "noneStopped": "没有停止任何程序",
-    "stopFailed": "停止时出现问题",
-    "stopFailedHint": "其中一些程序可能已经停止。请返回查看哪些仍在运行。",
+    "stopFailed": "停止时出现问题。请重新打开此页面，查看哪些程序仍在运行。",
     "held": {
       "other": "原先占用的 {size} 内存现已释放。"
-    },
-    "notStopped": {
-      "other": "{n} 个程序没有停止"
     }
+  },
+  "settings": {
+    "title": "设置",
+    "language": "语言",
+    "keys": "API 密钥",
+    "keysAbout": "适用于您没有安装其应用的 AI。每次检查的费用由您向其提供商支付。密钥由 Windows 保存，ByteBroom 只会把它发送给该 AI。",
+    "addKey": "添加密钥",
+    "addKeyFor": "添加 {app} 的密钥",
+    "saveKey": "保存",
+    "saveKeyOf": "保存 {app} 的密钥",
+    "keySaved": "{app} 的密钥已保存",
+    "removeKey": "移除",
+    "removeKeyOf": "移除 {app} 的密钥",
+    "keyRemoved": "{app} 的密钥已移除",
+    "keyNotSaved": "无法保存此密钥。请检查是否已完整复制。",
+    "keyNotRemoved": "无法移除密钥。请重试。",
+    "version": "版本 {version}",
+    "newer": "新版本 {version} 已发布",
+    "download": "打开下载页面",
+    "terms": "条款与隐私",
+    "read": "查看"
   },
   "question": {
     "keep": "请查看我电脑上的一个项目文件夹，告诉我是否还需要它。只能读取，不要更改任何内容。\n\n文件夹：\"{path}\"\n项目：\"{project}\"\n我为什么问：一个清理工具想保留这个文件夹。它说：\"{reason}\"\n\n请用通俗易懂的话回答。我可能不太了解 Git。\n1. 这个文件夹里有哪些未完成或未保存的工作？\n2. 同样的工作是否已经保存在其他地方，例如主分支中？\n3. 我还需要这个文件夹吗？没有它，我会失去什么？",

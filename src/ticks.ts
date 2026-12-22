@@ -1,5 +1,6 @@
 import { covered, droppedCopies, keepAllowed, offered, tickState, toggle, type Inside, type Ticks } from './choose';
 import { el } from './dom';
+import { looksFirst, type Listed } from './groups';
 import type { Item } from './model';
 
 let ticks: Ticks = new Set();
@@ -18,6 +19,19 @@ function setTicks(next: Ticks) {
 }
 
 const syncs = new WeakMap<Element, () => void>();
+
+/** Keeps an element true to what is ticked. */
+export function onSync<T extends Element>(element: T, sync: () => void): T {
+  element.setAttribute('data-sync', '');
+  syncs.set(element, sync);
+  sync();
+  return element;
+}
+
+/** Draws again what depends on the ticks. Works only on elements that are in the window. */
+export function syncTicks() {
+  for (const element of document.querySelectorAll('[data-sync]')) syncs.get(element)?.();
+}
 
 /**
  * `itemsOf` is asked again each time, because a group grows during a scan. A box covers only what is shown, so a row
@@ -42,14 +56,14 @@ export function tickBox(attributes: Record<string, string>, itemsOf: () => Item[
     syncTicks();
     changed(droppedCopies(before, ticks, items, inside));
   });
-  syncs.set(input, sync);
-  sync();
+  onSync(input, sync);
   return { label, input };
 }
 
-/** Draws every box again. Works only on boxes that are in the window. */
-export function syncTicks() {
-  for (const input of document.querySelectorAll('.tick > input')) syncs.get(input)?.();
+/** What a tick on these items left out, because it needs a look first. `null` as long as they are not ticked. */
+export function leftOut(items: Listed[]): Listed[] | null {
+  if (tickState(items, offered(items, false, similar), all) !== 'all') return null;
+  return items.filter((item) => looksFirst(item) && !all.has(item.id));
 }
 
 /** Drops the ticks of what the age filter hides. What a search hides keeps them, so never pass its rows here. */

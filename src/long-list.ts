@@ -21,7 +21,7 @@ export function longList<T>(values: T[], row: (value: T) => HTMLElement, key?: s
     const rest = values.slice(FIRST).map(row);
     list.append(...rest);
     more.remove();
-    // A row in the review holds no control, and the focus must not fall to nothing.
+    // Some rows hold no control, and the focus must not fall to nothing.
     const next = rest[0].querySelector<HTMLElement>(`[${MAIN}]`) ?? rest[0];
     if (next === rest[0]) next.tabIndex = -1;
     next.focus();

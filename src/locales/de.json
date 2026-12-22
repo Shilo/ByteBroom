@@ -1,13 +1,8 @@
 {
-  "language": "Sprache",
-  "terms": "Nutzungsbedingungen & Datenschutz",
-  "update": {
-    "available": "Version {version} ist verfügbar",
-    "open": "Download-Seite öffnen"
-  },
+  "back": "Zurück",
   "header": {
     "looking": "Suche nach Speicherplatz",
-    "total": "Du könntest {size} freigeben",
+    "total": "Du kannst {size} freigeben",
     "almostNone": "Es lässt sich kaum Platz freigeben",
     "onlyKept": "Im Moment lässt sich nichts freigeben",
     "noneThatOld": "Nichts ist älter als {days} Tage",
@@ -26,23 +21,23 @@
     "scanning": "Scan läuft",
     "scanAgain": "Neu scannen",
     "tryAgain": "Erneut versuchen",
-    "onlyLook": "Einiges musst du dir erst ansehen",
-    "chats": "Chats belegen weitere {size}"
+    "onlyLook": "Einiges musst du dir erst ansehen"
+  },
+  "window": {
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Verkleinern",
+    "close": "Schließen"
   },
   "filter": {
     "label": "Zuletzt geändert",
-    "any": "Egal wann",
-    "days": "Vor über {days} Tagen",
-    "showAll": "Auch neuere anzeigen",
-    "newer": "{size} sind neuer.",
-    "newerCount": {
-      "one": "{n} Element ist neuer.",
-      "other": "{n} Elemente sind neuer."
-    },
-    "show": "Anzeigen"
+    "any": "Jedes Alter",
+    "days": "Älter als {days} Tage",
+    "showAll": "Jedes Alter anzeigen"
   },
   "search": {
     "label": "Projekt, Kopie oder Branch suchen",
+    "short": "Suchen",
     "clear": "Suche leeren",
     "count": {
       "one": "{n} Treffer",
@@ -65,57 +60,74 @@
   },
   "empty": "ByteBroom hat auf diesem PC keine Reste von KI-Apps, keine Pakete und keine Build-Dateien gefunden.",
   "failed": {
-    "partial": "Die Liste unten zeigt nur, was vor dem Abbruch gefunden wurde. Scanne neu, bevor du etwas löschst.",
+    "partial": "Die Liste zeigt nur, was vor dem Abbruch gefunden wurde. Scanne neu, bevor du etwas löschst.",
     "details": "Fehler: {error}"
   },
   "unreadable": {
-    "one": "{n} Ordner konnte nicht gelesen werden, seine Größe fehlt hier",
-    "other": "{n} Ordner konnten nicht gelesen werden, ihre Größe fehlt hier"
+    "count": {
+      "one": "{n} Ordner konnte nicht gelesen werden",
+      "other": "{n} Ordner konnten nicht gelesen werden"
+    },
+    "hint": {
+      "one": "Seine Größe fehlt hier:",
+      "other": "Ihre Größe fehlt hier:"
+    }
   },
   "groups": {
     "packages": {
       "name": "Pakete und Build-Dateien",
-      "about": "Dateien, die deine Tools wieder herunterladen oder neu bauen können.",
-      "happens": "Wenn du diese Dateien löschst, sind sie endgültig weg. Neu installieren oder bauen kostet Zeit und braucht oft Internet."
+      "about": "Dateien, die deine Tools wieder herunterladen oder neu bauen können."
     },
     "copies": {
       "name": "Zusätzliche Projektkopien",
-      "about": "Weitere Kopien deiner Projekte (Worktrees), meist von KI-Apps angelegt.",
-      "happens": "Wenn du diese Kopien löschst, kommen sie in den Papierkorb. Nur ihre Pakete werden endgültig gelöscht. Diese stehen auch in der Gruppe darüber."
+      "about": "Weitere Kopien deiner Projekte (Worktrees), meist von KI-Apps angelegt."
     },
     "temp": {
       "name": "Temporäre Dateien",
-      "about": "Screenshots, Logs und temporäre Ordner, die KI-Apps zurückgelassen haben.",
-      "happens": "Wenn du diese Dateien löschst, kommen sie in den Papierkorb."
+      "about": "Screenshots, Logs und temporäre Ordner, die KI-Apps zurückgelassen haben."
     },
     "branches": {
       "name": "Fertige Branches",
-      "about": "Alte Arbeitsstände, die schon im Haupt-Branch sind.",
-      "happens": "Wenn du diese Branches löschst, sind sie endgültig weg, aber die Arbeit darin bleibt im Haupt-Branch."
+      "about": "Alte Arbeitsstände, die schon im Haupt-Branch sind."
     },
     "chats": {
       "name": "Chats",
-      "about": "Deine bisherigen Unterhaltungen mit KI-Apps. Werden vorerst nur angezeigt.",
-      "happens": "ByteBroom kann Chats noch nicht löschen. Es zeigt nur, wie viel Platz sie belegen."
+      "about": "Deine bisherigen Unterhaltungen mit KI-Apps."
     }
+  },
+  "fate": {
+    "good": "Endgültig weg",
+    "bin": "Papierkorb",
+    "copies": "Papierkorb, Pakete endgültig weg",
+    "branches": "Endgültig weg, Arbeit bleibt im Haupt-Branch",
+    "chats": "Nur angezeigt",
+    "goodLong": "Nach dem Löschen endgültig weg",
+    "binLong": "Sie kommen in den Papierkorb",
+    "packagesLong": "Ihre Pakete werden endgültig gelöscht",
+    "mainLong": "Die Arbeit bleibt im Haupt-Branch",
+    "chatsLong": "Nur angezeigt. ByteBroom kann sie nicht löschen."
   },
   "list": {
     "nothingYet": "Noch nichts",
     "nothingFound": "Nichts gefunden",
     "nothingThatOld": "Nichts so Altes",
-    "onlyProject": "Alles in „{project}“.",
     "keptAll": "Alles hier muss bleiben",
     "showMore": "Alle {n} anzeigen",
-    "lookHeading": "Erst ansehen",
-    "look": {
-      "one": "Erst ansehen: {n} ({size})",
-      "other": "Erst ansehen: {n} ({size})"
+    "look": "Erst ansehen",
+    "lookCount": {
+      "one": "{n} erst ansehen",
+      "other": "{n} erst ansehen"
     },
-    "kept": {
-      "one": "{n} muss bleiben",
-      "other": "{n} müssen bleiben"
+    "lookSize": {
+      "one": "{n} erst ansehen, {size}",
+      "other": "{n} erst ansehen, {size}"
     },
-    "lookHint": "Wähle sie einzeln aus. Sie enthalten vielleicht deine einzige Kopie von etwas.",
+    "leftOut": {
+      "one": "{n} nicht dabei, erst ansehen",
+      "other": "{n} nicht dabei, erst ansehen"
+    },
+    "oneByOne": "Elemente einzeln auswählen",
+    "stay": "Muss bleiben",
     "nothingThatOldYet": "Noch nichts so Altes"
   },
   "counts": {
@@ -130,6 +142,10 @@
     "files": {
       "one": "{n} Datei",
       "other": "{n} Dateien"
+    },
+    "folders": {
+      "one": "{n} Ordner",
+      "other": "{n} Ordner"
     }
   },
   "item": {
@@ -188,13 +204,14 @@
       "one": "{n} Element ausgewählt",
       "other": "{n} Elemente ausgewählt"
     },
-    "along": "Einschließlich der Pakete in diesen Kopien",
     "hidden": {
       "one": "{n} Element durch die Suche ausgeblendet",
       "other": "{n} Elemente durch die Suche ausgeblendet"
     },
     "review": "Auswahl prüfen",
-    "none": "Wähle aus, was weg kann. Gelöscht wird erst, wenn du es bestätigst.",
+    "tick": "Wähle aus, was weg kann",
+    "none": "Nichts ausgewählt",
+    "until": "Gelöscht wird erst, wenn du es bestätigst.",
     "showHidden": "Anzeigen",
     "droppedCopies": {
       "one": "{n} Kopie ist nicht mehr ausgewählt, weil ihre Pakete bleiben.",
@@ -226,14 +243,6 @@
     },
     "toBin": "Kommt in den Papierkorb",
     "restore": "Du kannst diese Elemente wiederherstellen, bis du den Papierkorb leerst. Erst dann wird der Platz frei.",
-    "look": {
-      "one": "Diese Kopie enthält neue Dateien, die nie in Git gespeichert wurden:",
-      "other": "Diese {n} Kopien enthalten neue Dateien, die nie in Git gespeichert wurden:"
-    },
-    "newFiles": {
-      "one": "{n} neue Datei: {names}",
-      "other": "{n} neue Dateien: {names}"
-    },
     "copies": {
       "one": "{n} Projektkopie",
       "other": "{n} Projektkopien"
@@ -242,20 +251,28 @@
       "one": "{n} temporäres Element",
       "other": "{n} temporäre Elemente"
     },
-    "branches": "Diese Branches werden endgültig gelöscht. Die Arbeit darin bleibt im Haupt-Branch, auf diesem PC oder online.",
-    "goBack": "Zurück",
-    "confirm": "Ausgewählte Elemente löschen",
-    "finished": "Diese Ordner enthalten fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:",
+    "branches": "Die Arbeit darin bleibt im Haupt-Branch, auf diesem PC oder online.",
+    "confirm": "{size} löschen",
+    "confirmCount": {
+      "one": "{n} Element löschen",
+      "other": "{n} Elemente löschen"
+    },
+    "notYet": "Noch ist nichts gelöscht.",
     "titleBin": "{size} in den Papierkorb verschieben?",
     "titleBinCount": {
       "one": "{n} Element in den Papierkorb verschieben?",
       "other": "{n} Elemente in den Papierkorb verschieben?"
     },
     "confirmBin": "In den Papierkorb verschieben",
+    "look": {
+      "one": "{n} ausgewähltes Element solltest du erst ansehen.",
+      "other": "{n} ausgewählte Elemente solltest du erst ansehen."
+    },
     "notInGit": {
       "one": "{n} dieser Kopien enthält Dateien, die nicht in Git sind, zum Beispiel „{name}“. Auch sie kommen in den Papierkorb.",
       "other": "{n} dieser Kopien enthalten Dateien, die nicht in Git sind, zum Beispiel „{name}“. Auch sie kommen in den Papierkorb."
-    }
+    },
+    "notInGitMark": "Dateien nicht in Git"
   },
   "advice": {
     "title": "Möchtest du eine zweite Meinung?",
@@ -303,15 +320,6 @@
     "failedHint": "Öffne {app} und prüfe, ob du angemeldet bist, oder mach ohne die App weiter.",
     "keyFailedHint": "Prüfe, ob du online bist, dein Schlüssel für {app} funktioniert und dein Konto Guthaben hat. Oder mach ohne diese KI weiter.",
     "keys": "Einen API-Schlüssel verwenden",
-    "keysAbout": "Für eine KI, die du nicht als App hast. Du bezahlst jede Prüfung beim Anbieter. Windows speichert den Schlüssel, und ByteBroom schickt ihn nur an diese KI.",
-    "saveKey": "Speichern",
-    "saveKeyOf": "Den Schlüssel für {app} speichern",
-    "keySaved": "Der Schlüssel für {app} ist gespeichert",
-    "removeKey": "Entfernen",
-    "removeKeyOf": "Den Schlüssel für {app} entfernen",
-    "keyRemoved": "Der Schlüssel für {app} ist entfernt",
-    "keyNotSaved": "Dieser Schlüssel konnte nicht gespeichert werden. Prüfe, ob du ihn vollständig kopiert hast.",
-    "keyNotRemoved": "Der Schlüssel konnte nicht entfernt werden. Versuche es noch einmal.",
     "kept": {
       "one": "{n} Element ist nicht mehr auf dieser Liste",
       "other": "{n} Elemente sind nicht mehr auf dieser Liste"
@@ -361,21 +369,22 @@
   "programs": {
     "title": "Noch laufende Programme",
     "looking": "Programme werden geprüft",
-    "none": "Noch laufende Programme: nichts zu beenden",
     "failed": "Programme konnten nicht geprüft werden",
-    "failedHint": "Geh zurück und öffne diese Seite noch einmal.",
-    "found": {
-      "one": "Du kannst {n} Programm beenden",
-      "other": "Du kannst {n} Programme beenden"
+    "failedHint": "Öffne diese Seite noch einmal, um es erneut zu versuchen.",
+    "count": {
+      "one": "{n} Programm",
+      "other": "{n} Programme"
     },
-    "notDisk": "Das ist kein Festplattenspeicher",
     "memory": "{size} Arbeitsspeicher",
+    "total": {
+      "one": "{n} Programm, {size} Arbeitsspeicher",
+      "other": "{n} Programme, {size} Arbeitsspeicher"
+    },
     "hint": "KI-Apps haben diese Programme gestartet und nicht beendet. Sie zu beenden gibt Arbeitsspeicher (RAM) frei, keinen Festplattenspeicher.",
-    "mayStop": "Diese kannst du beenden",
-    "nothing": "Im Moment gibt es nichts zu beenden.",
-    "explained": "Ein Server zeigt ein Projekt in einem Browser auf diesem PC. Ein Test-Browser ist ein unsichtbarer Browser, mit dem ein Agent seine Arbeit geprüft hat.",
-    "lost": "Sie werden sofort beendet, und alles, was sie nicht in einer Datei gespeichert haben, geht verloren. Du brauchst eines wieder? Bitte deine KI-App, es zu starten.",
-    "haveToStay": "Diese müssen vorerst bleiben",
+    "none": "Nichts zu beenden",
+    "explained": "Ein Server zeigt ein Projekt in einem Browser auf diesem PC. Ein Test-Browser ist ein unsichtbarer Browser, mit dem ein Agent seine Arbeit geprüft hat. Du brauchst eines davon wieder? Bitte deine KI-App, es zu starten.",
+    "lost": "Sie werden sofort beendet. Was sie nicht gespeichert haben, geht verloren.",
+    "stay": "Muss vorerst bleiben",
     "apps": "Geöffnete KI-Apps",
     "appsHint": "So viel belegt jede App mit allem, was sie gestartet hat. ByteBroom kann nicht erkennen, was deine Chats noch brauchen, deshalb beendet es hier nichts. Um diesen Arbeitsspeicher freizugeben, warte, bis kein Chat mehr arbeitet. Beende dann die App und öffne sie wieder. Nur ihr Fenster zu schließen, reicht vielleicht nicht.",
     "server": "Server",
@@ -388,7 +397,6 @@
       "one": "Test-Browser für „{project}“",
       "other": "{n} Test-Browser für „{project}“"
     },
-    "hidden": "Unsichtbar, nicht der Browser, den du benutzt",
     "startedBy": "Gestartet von {app}",
     "running": {
       "one": "Läuft schon {time}",
@@ -412,32 +420,41 @@
       "changed": "Hat sich inzwischen selbst beendet oder geändert, deshalb hat ByteBroom es in Ruhe gelassen.",
       "refused": "Windows hat ByteBroom nicht alles davon beenden lassen. Ein Teil davon ist vielleicht schon beendet."
     },
-    "noneChosen": "Wähle aus, was beendet werden kann. Der Button beendet es sofort.",
-    "chosen": {
-      "one": "{n} Programm ausgewählt, {size} Arbeitsspeicher",
-      "other": "{n} Programme ausgewählt, {size} Arbeitsspeicher"
-    },
-    "stop": "Programme beenden",
-    "stopCount": {
-      "one": "{n} Programm beenden",
-      "other": "{n} Programme beenden"
-    },
-    "stopping": "Wird noch einmal geprüft und beendet",
+    "stop": "Beenden",
+    "stopNamed": "Beenden: {name}",
+    "stopAll": "Alle beenden",
+    "stopping": "Wird beendet",
+    "ended": "Beendet",
     "stopped": {
       "one": "{n} Programm beendet",
       "other": "{n} Programme beendet"
     },
-    "noneStopped": "Es wurde kein Programm beendet",
-    "stopFailed": "Beim Beenden ist etwas schiefgegangen",
-    "stopFailedHint": "Einige davon sind vielleicht schon beendet. Geh zurück, um zu sehen, was noch läuft.",
+    "stopFailed": "Beim Beenden ist etwas schiefgegangen. Öffne diese Seite noch einmal, um zu sehen, was noch läuft.",
     "held": {
       "one": "Es hat {size} Arbeitsspeicher belegt. Der ist jetzt frei.",
       "other": "Sie haben {size} Arbeitsspeicher belegt. Der ist jetzt frei."
-    },
-    "notStopped": {
-      "one": "{n} Programm wurde nicht beendet",
-      "other": "{n} Programme wurden nicht beendet"
     }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "keys": "API-Schlüssel",
+    "keysAbout": "Für eine KI, die du nicht als App hast. Du bezahlst jede Prüfung beim Anbieter. Windows speichert den Schlüssel, und ByteBroom schickt ihn nur an diese KI.",
+    "addKey": "Schlüssel hinzufügen",
+    "addKeyFor": "Einen Schlüssel für {app} hinzufügen",
+    "saveKey": "Speichern",
+    "saveKeyOf": "Den Schlüssel für {app} speichern",
+    "keySaved": "Der Schlüssel für {app} ist gespeichert",
+    "removeKey": "Entfernen",
+    "removeKeyOf": "Den Schlüssel für {app} entfernen",
+    "keyRemoved": "Der Schlüssel für {app} ist entfernt",
+    "keyNotSaved": "Dieser Schlüssel konnte nicht gespeichert werden. Prüfe, ob du ihn vollständig kopiert hast.",
+    "keyNotRemoved": "Der Schlüssel konnte nicht entfernt werden. Versuche es noch einmal.",
+    "version": "Version {version}",
+    "newer": "Version {version} ist verfügbar",
+    "download": "Download-Seite öffnen",
+    "terms": "Nutzungsbedingungen & Datenschutz",
+    "read": "Lesen"
   },
   "question": {
     "keep": "Bitte sieh dir einen Projektordner auf meinem PC an und sag mir, ob ich ihn noch brauche. Nur lesen. Ändere nichts.\n\nOrdner: \"{path}\"\nProjekt: \"{project}\"\nWarum ich frage: Ein Aufräum-Tool will diesen Ordner behalten. Es sagt: \"{reason}\"\n\nBitte antworte in einfachen Worten. Ich kenne mich mit Git vielleicht nicht gut aus.\n1. Welche unfertige oder nicht gespeicherte Arbeit ist in diesem Ordner?\n2. Ist dieselbe Arbeit schon woanders gespeichert, zum Beispiel im Haupt-Branch?\n3. Brauche ich diesen Ordner noch, und was würde ich ohne ihn verlieren?",

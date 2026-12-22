@@ -14,3 +14,9 @@ test('a search opens everything, and afterwards the list is as it was', () => {
   expect(isOpen('copies')).toBe(true);
   setSearching(false);
 });
+
+test('what is open by itself stays closed after a person closed it', () => {
+  expect(isOpen('one project', true)).toBe(true);
+  setOpen('one project', false);
+  expect(isOpen('one project', true)).toBe(false);
+});

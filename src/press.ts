@@ -32,7 +32,7 @@ export function arrowKeys(list: HTMLElement) {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     // A long list of file names scrolls with the same keys.
     if (!(event.target instanceof Element) || !event.target.matches('button, input')) return;
-    const main = event.target.closest('.row')?.querySelector<HTMLElement>(`[${MAIN}]`);
+    const main = event.target.closest('.row, .entry')?.querySelector<HTMLElement>(`[${MAIN}]`);
     if (!main) return;
     const open = main.getAttribute('aria-expanded');
     let next: HTMLElement | null | undefined;

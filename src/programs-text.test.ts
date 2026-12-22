@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { duration } from './format';
 import type { Row } from './programs-model';
-import { appLine, mayStop, memoryOf, openAppName, rowLine, rowName } from './programs-text';
+import { appLine, mayStop, memoryOf, openAppName, rowLine, rowName, rowPlace } from './programs-text';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -39,15 +39,13 @@ test('names say what it is and which project it is for', () => {
 });
 
 test('facts tell programs apart', () => {
-  expect(rowLine(row({ ports: [3000, 3001] }), NOW)).toEqual([
-    'vite', 'localhost:3000 and localhost:3001', 'Started by Claude Code', 'Running for 19 hours', 'Its chat was last used 10 hours ago',
-  ]);
-  expect(rowLine(row({ what: 'browser', app: 't3', runs: null, ports: [], chatUsed: null }), NOW)).toEqual([
-    'Hidden, not the browser you use', 'Started by T3 Code', 'Running for 19 hours',
-  ]);
-  expect(rowLine(row({ what: 'browser', count: 6, runs: null, ports: [] }), NOW).slice(2)).toEqual([
-    'Running for up to 19 hours', 'Their chat was last used 10 hours ago',
-  ]);
+  expect(rowPlace(row({ ports: [3000, 3001] }))).toBe('localhost:3000 and localhost:3001');
+  expect(rowPlace(row({ ports: [] }))).toBe('');
+  expect(rowLine(row(), NOW)).toEqual(['vite', 'Started by Claude Code', 'Its chat was last used 10 hours ago']);
+  const browser = row({ what: 'browser', app: 't3', runs: null, ports: [] });
+  expect(rowLine({ ...browser, chatUsed: null }, NOW)).toEqual(['Started by T3 Code', 'Running for 19 hours']);
+  expect(rowLine({ ...browser, count: 6, chatUsed: null }, NOW)).toEqual(['Started by T3 Code', 'Running for up to 19 hours']);
+  expect(rowLine({ ...browser, count: 6 }, NOW)).toEqual(['Started by T3 Code', 'Their chat was last used 10 hours ago']);
 });
 
 test('only what may stop counts', () => {

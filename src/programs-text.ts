@@ -18,16 +18,18 @@ export function rowName({ what, count, project }: Row): string {
   return project === null ? t('programs.server') : t('programs.serverFor', { project });
 }
 
+/** Where a server can be seen. */
+export const rowPlace = ({ ports }: Row) => (ports.length > 0 ? list(ports.map((port) => `localhost:${port}`)) : '');
+
 /** What tells one apart from another. Never a command line, because that can hold a password. */
-export function rowLine({ what, count, runs, ports, app, started, chatUsed }: Row, now: number): string[] {
+export function rowLine({ count, runs, app, started, chatUsed }: Row, now: number): string[] {
   return [
-    ...(what === 'browser' ? [t('programs.hidden')] : []),
     ...(runs ? [runs] : []),
-    ...(ports.length > 0 ? [list(ports.map((port) => `localhost:${port}`))] : []),
     t('programs.startedBy', { app: appName(app) }),
-    // The oldest of them, and the chat that was used last.
-    t('programs.running', { ...plural(count), time: duration(now - started) }),
-    ...(chatUsed === null ? [] : [t('programs.chatUsed', { ...plural(count), time: duration(now - chatUsed) })]),
+    // The chat that was used last says more, but not every program has one. Of several, the oldest counts.
+    chatUsed === null
+      ? t('programs.running', { ...plural(count), time: duration(now - started) })
+      : t('programs.chatUsed', { ...plural(count), time: duration(now - chatUsed) }),
   ];
 }
 

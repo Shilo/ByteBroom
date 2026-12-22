@@ -1,10 +1,5 @@
 {
-  "language": "Bahasa",
-  "terms": "Ketentuan & privasi",
-  "update": {
-    "available": "Versi {version} sudah tersedia",
-    "open": "Buka halaman unduhan"
-  },
+  "back": "Kembali",
   "header": {
     "looking": "Mencari ruang yang bisa dikosongkan",
     "total": "Anda bisa mengosongkan {size}",
@@ -24,22 +19,23 @@
     "scanning": "Memindai",
     "scanAgain": "Pindai lagi",
     "tryAgain": "Coba lagi",
-    "onlyLook": "Beberapa item perlu dilihat dulu",
-    "chats": "Chat memakai {size} lagi"
+    "onlyLook": "Beberapa item perlu dilihat dulu"
+  },
+  "window": {
+    "minimize": "Minimalkan",
+    "maximize": "Maksimalkan",
+    "restore": "Pulihkan",
+    "close": "Tutup"
   },
   "filter": {
     "label": "Terakhir diubah",
     "any": "Kapan saja",
     "days": "Lebih dari {days} hari lalu",
-    "showAll": "Tampilkan juga yang lebih baru",
-    "newer": "Yang lebih baru: {size}.",
-    "newerCount": {
-      "other": "{n} item lebih baru."
-    },
-    "show": "Tampilkan"
+    "showAll": "Tampilkan juga yang lebih baru"
   },
   "search": {
     "label": "Cari proyek, salinan, atau branch",
+    "short": "Cari",
     "clear": "Kosongkan pencarian",
     "count": {
       "other": "{n} hasil"
@@ -58,54 +54,69 @@
   },
   "empty": "ByteBroom tidak menemukan sisa dari aplikasi AI, paket, atau file build di PC ini.",
   "failed": {
-    "partial": "Daftar di bawah hanya menampilkan yang ditemukan sebelum pemindaian berhenti. Pindai lagi sebelum Anda menghapus apa pun.",
+    "partial": "Daftar hanya menampilkan yang ditemukan sebelum pemindaian berhenti. Pindai lagi sebelum Anda menghapus apa pun.",
     "details": "Kesalahan: {error}"
   },
   "unreadable": {
-    "other": "{n} folder tidak bisa dibaca, jadi ukurannya tidak ada di sini"
+    "count": {
+      "other": "{n} folder tidak bisa dibaca"
+    },
+    "hint": {
+      "other": "Ukurannya tidak ada di sini:"
+    }
   },
   "groups": {
     "packages": {
       "name": "Paket dan file build",
-      "about": "File yang bisa diunduh atau di-build lagi oleh tool Anda.",
-      "happens": "Jika dihapus, file ini hilang permanen. Menginstal atau mem-build lagi butuh waktu dan sering kali internet."
+      "about": "File yang bisa diunduh atau di-build lagi oleh tool Anda."
     },
     "copies": {
       "name": "Salinan proyek tambahan",
-      "about": "Salinan kedua dari proyek Anda (worktrees), kebanyakan dibuat oleh aplikasi AI.",
-      "happens": "Jika dihapus, salinan ini masuk ke Keranjang Sampah. Hanya paketnya yang dihapus permanen. Paket itu juga tercantum di grup di atas."
+      "about": "Salinan kedua dari proyek Anda (worktrees), kebanyakan dibuat oleh aplikasi AI."
     },
     "temp": {
       "name": "File sementara",
-      "about": "Tangkapan layar, log, dan folder sementara yang ditinggalkan aplikasi AI.",
-      "happens": "Jika dihapus, file ini masuk ke Keranjang Sampah."
+      "about": "Tangkapan layar, log, dan folder sementara yang ditinggalkan aplikasi AI."
     },
     "branches": {
       "name": "Branch yang sudah selesai",
-      "about": "Pekerjaan lama yang sudah ada di branch utama.",
-      "happens": "Jika dihapus, branch ini hilang permanen, tetapi pekerjaan di dalamnya tetap ada di branch utama."
+      "about": "Pekerjaan lama yang sudah ada di branch utama."
     },
     "chats": {
       "name": "Chat",
-      "about": "Percakapan lama Anda dengan aplikasi AI. Untuk saat ini hanya ditampilkan.",
-      "happens": "ByteBroom belum bisa menghapus chat. ByteBroom hanya menampilkan berapa banyak ruang yang dipakainya."
+      "about": "Percakapan lama Anda dengan aplikasi AI."
     }
+  },
+  "fate": {
+    "good": "Hilang permanen",
+    "bin": "Keranjang Sampah",
+    "copies": "Keranjang Sampah, paket hilang permanen",
+    "branches": "Hilang permanen, pekerjaan tetap ada di branch utama",
+    "chats": "Hanya ditampilkan",
+    "goodLong": "Hilang permanen jika dihapus",
+    "binLong": "Masuk ke Keranjang Sampah",
+    "packagesLong": "Paketnya dihapus permanen",
+    "mainLong": "Pekerjaannya tetap ada di branch utama",
+    "chatsLong": "Hanya ditampilkan. ByteBroom tidak bisa menghapusnya."
   },
   "list": {
     "nothingYet": "Belum ada",
     "nothingFound": "Tidak ditemukan",
     "nothingThatOld": "Tidak ada yang setua itu",
-    "onlyProject": "Semuanya di “{project}”.",
     "keptAll": "Semua di sini harus tetap ada",
     "showMore": "Tampilkan semua ({n})",
-    "lookHeading": "Lihat dulu",
-    "look": {
-      "other": "{n} perlu dilihat dulu: {size}"
+    "look": "Lihat dulu",
+    "lookCount": {
+      "other": "{n} perlu dilihat dulu"
     },
-    "kept": {
-      "other": "{n} harus tetap ada"
+    "lookSize": {
+      "other": "{n} perlu dilihat dulu, {size}"
     },
-    "lookHint": "Centang satu per satu. Di dalamnya mungkin ada satu-satunya salinan yang Anda punya.",
+    "leftOut": {
+      "other": "{n} tidak termasuk, lihat dulu"
+    },
+    "oneByOne": "Centang itemnya satu per satu",
+    "stay": "Harus tetap ada",
     "nothingThatOldYet": "Belum ada yang setua itu"
   },
   "counts": {
@@ -117,6 +128,9 @@
     },
     "files": {
       "other": "{n} file"
+    },
+    "folders": {
+      "other": "{n} folder"
     }
   },
   "item": {
@@ -172,12 +186,13 @@
     "count": {
       "other": "{n} item dipilih"
     },
-    "along": "Termasuk paket di dalam salinan ini",
     "hidden": {
       "other": "{n} item tersembunyi karena pencarian"
     },
     "review": "Tinjau",
-    "none": "Centang yang boleh dihapus. Tidak ada yang dihapus sebelum Anda mengonfirmasi.",
+    "tick": "Centang yang boleh dihapus",
+    "none": "Belum ada yang dipilih",
+    "until": "Tidak ada yang dihapus sebelum Anda mengonfirmasi.",
     "showHidden": "Tampilkan",
     "droppedCopies": {
       "other": "{n} salinan tidak lagi dipilih karena paketnya tetap ada."
@@ -204,31 +219,30 @@
     },
     "toBin": "Akan masuk ke Keranjang Sampah",
     "restore": "Anda bisa memulihkannya sampai Keranjang Sampah dikosongkan. Ruangnya baru tersedia setelah itu.",
-    "look": {
-      "1": "Salinan ini punya file baru yang belum pernah disimpan di Git:",
-      "other": "{n} salinan ini punya file baru yang belum pernah disimpan di Git:"
-    },
-    "newFiles": {
-      "other": "{n} file baru: {names}"
-    },
     "copies": {
       "other": "{n} salinan proyek"
     },
     "temp": {
       "other": "{n} item sementara"
     },
-    "branches": "Semua branch ini akan dihapus permanen. Pekerjaan di dalamnya tetap ada di branch utama, di PC ini atau online.",
-    "goBack": "Kembali",
-    "confirm": "Hapus item yang dipilih",
-    "finished": "Folder ini berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:",
+    "branches": "Pekerjaan di dalamnya tetap ada di branch utama, di PC ini atau online.",
+    "confirm": "Hapus {size}",
+    "confirmCount": {
+      "other": "Hapus {n} item"
+    },
+    "notYet": "Belum ada yang dihapus.",
     "titleBin": "Pindahkan {size} ke Keranjang Sampah?",
     "titleBinCount": {
       "other": "Pindahkan {n} item ke Keranjang Sampah?"
     },
     "confirmBin": "Pindahkan ke Keranjang Sampah",
+    "look": {
+      "other": "{n} item yang Anda pilih perlu dilihat dulu."
+    },
     "notInGit": {
       "other": "{n} dari salinan ini berisi file yang tidak ada di Git, misalnya “{name}”. File itu juga masuk ke Keranjang Sampah."
-    }
+    },
+    "notInGitMark": "File tidak ada di Git"
   },
   "advice": {
     "title": "Ingin pendapat kedua?",
@@ -271,15 +285,6 @@
     "failedHint": "Buka {app} dan pastikan Anda sudah masuk, atau lanjutkan tanpa aplikasi itu.",
     "keyFailedHint": "Pastikan Anda online, kunci Anda untuk {app} berfungsi, dan akun Anda memiliki saldo. Atau lanjutkan tanpa AI itu.",
     "keys": "Gunakan kunci API",
-    "keysAbout": "Untuk AI yang tidak Anda miliki sebagai aplikasi. Anda membayar setiap pemeriksaan kepada penyedianya. Windows menyimpan kunci itu, dan ByteBroom hanya mengirimnya ke AI tersebut.",
-    "saveKey": "Simpan",
-    "saveKeyOf": "Simpan kunci untuk {app}",
-    "keySaved": "Kunci untuk {app} tersimpan",
-    "removeKey": "Hapus",
-    "removeKeyOf": "Hapus kunci untuk {app}",
-    "keyRemoved": "Kunci untuk {app} sudah dihapus",
-    "keyNotSaved": "Kunci ini tidak bisa disimpan. Pastikan Anda menyalinnya secara lengkap.",
-    "keyNotRemoved": "Kunci tidak bisa dihapus. Coba lagi.",
     "kept": {
       "other": "{n} item tidak ada lagi di daftar ini"
     },
@@ -324,20 +329,20 @@
   "programs": {
     "title": "Program yang masih berjalan",
     "looking": "Memeriksa program",
-    "none": "Program yang masih berjalan: tidak ada yang bisa dihentikan",
     "failed": "Program tidak bisa diperiksa",
-    "failedHint": "Kembali, lalu buka halaman ini lagi.",
-    "found": {
-      "other": "Anda bisa menghentikan {n} program"
+    "failedHint": "Buka halaman ini lagi untuk mencoba sekali lagi.",
+    "count": {
+      "other": "{n} program"
     },
-    "notDisk": "Ini bukan ruang disk",
     "memory": "{size} memori",
+    "total": {
+      "other": "{n} program, {size} memori"
+    },
     "hint": "Aplikasi AI menjalankan program ini dan tidak menghentikannya. Menghentikannya mengosongkan memori (RAM), bukan ruang disk.",
-    "mayStop": "Ini bisa Anda hentikan",
-    "nothing": "Saat ini tidak ada yang bisa dihentikan.",
-    "explained": "Server menampilkan proyek di browser pada PC ini. Browser uji adalah browser tersembunyi yang dipakai agen AI untuk memeriksa hasil kerjanya.",
-    "lost": "Program langsung berhenti, dan apa pun yang belum disimpannya ke file akan hilang. Perlu lagi? Minta aplikasi AI Anda menjalankannya.",
-    "haveToStay": "Ini harus tetap berjalan untuk saat ini",
+    "none": "Tidak ada yang bisa dihentikan",
+    "explained": "Server menampilkan proyek di browser pada PC ini. Browser uji adalah browser tersembunyi yang dipakai agen AI untuk memeriksa hasil kerjanya. Perlu lagi? Minta aplikasi AI Anda menjalankannya.",
+    "lost": "Program langsung berhenti. Apa pun yang belum disimpannya akan hilang.",
+    "stay": "Harus tetap berjalan untuk saat ini",
     "apps": "Aplikasi AI yang terbuka",
     "appsHint": "Ini memori yang dipakai setiap aplikasi, termasuk semua yang dijalankannya. ByteBroom tidak bisa tahu apa yang masih dibutuhkan chat Anda, jadi tidak ada yang dihentikan di sini. Untuk mengosongkan memori ini, tunggu sampai tidak ada chat yang bekerja. Lalu keluar dari aplikasi itu dan buka lagi. Menutup jendelanya saja mungkin tidak cukup.",
     "server": "Server",
@@ -350,7 +355,6 @@
       "1": "Browser uji untuk “{project}”",
       "other": "{n} browser uji untuk “{project}”"
     },
-    "hidden": "Tersembunyi, bukan browser yang Anda pakai",
     "startedBy": "Dijalankan oleh {app}",
     "running": {
       "1": "Sudah berjalan {time}",
@@ -373,27 +377,39 @@
       "changed": "Program ini berhenti sendiri atau berubah sejak Anda melihatnya, jadi ByteBroom membiarkannya.",
       "refused": "Windows tidak mengizinkan ByteBroom menghentikan semuanya. Sebagian mungkin sudah berhenti."
     },
-    "noneChosen": "Centang yang boleh dihentikan. Tombolnya langsung menghentikannya.",
-    "chosen": {
-      "other": "{n} program dipilih, {size} memori"
-    },
-    "stop": "Hentikan program",
-    "stopCount": {
-      "other": "Hentikan {n} program"
-    },
-    "stopping": "Memeriksa lagi dan menghentikan",
+    "stop": "Hentikan",
+    "stopNamed": "Hentikan: {name}",
+    "stopAll": "Hentikan semua",
+    "stopping": "Menghentikan",
+    "ended": "Dihentikan",
     "stopped": {
       "other": "{n} program dihentikan"
     },
-    "noneStopped": "Tidak ada program yang dihentikan",
-    "stopFailed": "Terjadi masalah saat menghentikan",
-    "stopFailedHint": "Beberapa di antaranya mungkin sudah berhenti. Kembali untuk melihat apa yang masih berjalan.",
+    "stopFailed": "Terjadi masalah saat menghentikan. Buka halaman ini lagi untuk melihat apa yang masih berjalan.",
     "held": {
       "other": "Tadinya memakai {size} memori. Sekarang memori itu kosong."
-    },
-    "notStopped": {
-      "other": "{n} program tidak dihentikan"
     }
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "language": "Bahasa",
+    "keys": "Kunci API",
+    "keysAbout": "Untuk AI yang tidak Anda miliki sebagai aplikasi. Anda membayar setiap pemeriksaan kepada penyedianya. Windows menyimpan kunci itu, dan ByteBroom hanya mengirimnya ke AI tersebut.",
+    "addKey": "Tambahkan kunci",
+    "addKeyFor": "Tambahkan kunci untuk {app}",
+    "saveKey": "Simpan",
+    "saveKeyOf": "Simpan kunci untuk {app}",
+    "keySaved": "Kunci untuk {app} tersimpan",
+    "removeKey": "Hapus",
+    "removeKeyOf": "Hapus kunci untuk {app}",
+    "keyRemoved": "Kunci untuk {app} sudah dihapus",
+    "keyNotSaved": "Kunci ini tidak bisa disimpan. Pastikan Anda menyalinnya secara lengkap.",
+    "keyNotRemoved": "Kunci tidak bisa dihapus. Coba lagi.",
+    "version": "Versi {version}",
+    "newer": "Versi {version} sudah tersedia",
+    "download": "Buka halaman unduhan",
+    "terms": "Ketentuan & privasi",
+    "read": "Baca"
   },
   "question": {
     "keep": "Tolong lihat sebuah folder proyek di PC saya dan beri tahu apakah saya masih membutuhkannya. Hanya baca. Jangan mengubah apa pun.\n\nFolder: \"{path}\"\nProyek: \"{project}\"\nAlasan saya bertanya: sebuah alat pembersih ingin mempertahankan folder ini. Katanya: \"{reason}\"\n\nTolong jawab dengan bahasa sederhana. Saya mungkin kurang paham Git.\n1. Apa pekerjaan yang belum selesai atau belum tersimpan di folder ini?\n2. Apakah pekerjaan yang sama sudah tersimpan di tempat lain, misalnya di branch utama?\n3. Apakah saya masih membutuhkan folder ini, dan apa yang akan hilang tanpa folder ini?",

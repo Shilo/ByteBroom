@@ -1,4 +1,4 @@
-/** What a person opened or closed in the list. Everything else is closed. */
+/** What a person opened or closed in the list. */
 const usual = new Map<string, boolean>();
 /** The same during a search, which opens everything that it finds. Forgotten with the search. */
 const inSearch = new Map<string, boolean>();
@@ -9,6 +9,7 @@ export function setSearching(on: boolean) {
   searching = on;
 }
 
-export const isOpen = (key: string) => (searching ? (inSearch.get(key) ?? true) : (usual.get(key) ?? false));
+/** `open` is what it is as long as nobody touched it. */
+export const isOpen = (key: string, open = false) => (searching ? (inSearch.get(key) ?? true) : (usual.get(key) ?? open));
 
 export const setOpen = (key: string, open: boolean) => (searching ? inSearch : usual).set(key, open);

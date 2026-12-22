@@ -1,10 +1,5 @@
 {
-  "language": "Dil",
-  "terms": "Koşullar ve gizlilik",
-  "update": {
-    "available": "{version} sürümü kullanıma sunuldu",
-    "open": "İndirme sayfasını aç"
-  },
+  "back": "Geri dön",
   "header": {
     "looking": "Boşaltılabilecek yer aranıyor",
     "total": "{size} yer açabilirsiniz",
@@ -26,23 +21,23 @@
     "scanning": "Taranıyor",
     "scanAgain": "Yeniden tara",
     "tryAgain": "Yeniden dene",
-    "onlyLook": "Bazı öğelere önce bakmanız gerekiyor",
-    "chats": "Sohbetler {size} daha yer kaplıyor"
+    "onlyLook": "Bazı öğelere önce bakmanız gerekiyor"
+  },
+  "window": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Kapat"
   },
   "filter": {
     "label": "Son değişiklik",
     "any": "Tüm zamanlar",
     "days": "{days} günden eski",
-    "showAll": "Yenileri de göster",
-    "newer": "Daha yeni öğeler: {size}.",
-    "newerCount": {
-      "one": "Daha yeni {n} öğe var.",
-      "other": "Daha yeni {n} öğe var."
-    },
-    "show": "Göster"
+    "showAll": "Yenileri de göster"
   },
   "search": {
     "label": "Proje, kopya veya branch ara",
+    "short": "Ara",
     "clear": "Aramayı temizle",
     "count": {
       "one": "{n} sonuç",
@@ -65,57 +60,74 @@
   },
   "empty": "ByteBroom bu bilgisayarda yapay zeka uygulamalarından kalan bir şey, paket veya derleme dosyası bulamadı.",
   "failed": {
-    "partial": "Aşağıdaki liste yalnızca tarama yarıda kalmadan önce bulunanları gösterir. Bir şey silmeden önce yeniden tarayın.",
+    "partial": "Liste yalnızca tarama yarıda kalmadan önce bulunanları gösterir. Bir şey silmeden önce yeniden tarayın.",
     "details": "Hata: {error}"
   },
   "unreadable": {
-    "one": "{n} klasör okunamadı, bu yüzden boyutu burada yok",
-    "other": "{n} klasör okunamadı, bu yüzden boyutları burada yok"
+    "count": {
+      "one": "{n} klasör okunamadı",
+      "other": "{n} klasör okunamadı"
+    },
+    "hint": {
+      "one": "Boyutu burada yok:",
+      "other": "Boyutları burada yok:"
+    }
   },
   "groups": {
     "packages": {
       "name": "Paketler ve derleme dosyaları",
-      "about": "Araçlarınızın yeniden indirebileceği veya derleyebileceği dosyalar.",
-      "happens": "Bunları silerseniz kalıcı olarak yok olurlar. Yeniden kurmak veya derlemek zaman alır ve çoğu zaman internet gerektirir."
+      "about": "Araçlarınızın yeniden indirebileceği veya derleyebileceği dosyalar."
     },
     "copies": {
       "name": "Fazladan proje kopyaları",
-      "about": "Projelerinizin ikinci kopyaları (worktrees). Çoğunu yapay zeka uygulamaları oluşturur.",
-      "happens": "Bunları silerseniz Geri Dönüşüm Kutusu'na giderler. Yalnızca içlerindeki paketler kalıcı olarak silinir. Bu paketler üstteki grupta da listelenir."
+      "about": "Projelerinizin ikinci kopyaları (worktrees). Çoğunu yapay zeka uygulamaları oluşturur."
     },
     "temp": {
       "name": "Geçici dosyalar",
-      "about": "Yapay zeka uygulamalarından kalan ekran görüntüleri, log kayıtları ve geçici klasörler.",
-      "happens": "Bunları silerseniz Geri Dönüşüm Kutusu'na giderler."
+      "about": "Yapay zeka uygulamalarından kalan ekran görüntüleri, log kayıtları ve geçici klasörler."
     },
     "branches": {
       "name": "Biten branch'ler",
-      "about": "Ana branch'te zaten bulunan eski çalışmalar.",
-      "happens": "Bunları silerseniz kalıcı olarak yok olurlar, ama içlerindeki çalışma ana branch'te kalır."
+      "about": "Ana branch'te zaten bulunan eski çalışmalar."
     },
     "chats": {
       "name": "Sohbetler",
-      "about": "Yapay zeka uygulamalarıyla geçmiş konuşmalarınız. Şimdilik yalnızca gösteriliyor.",
-      "happens": "ByteBroom henüz sohbetleri silemiyor. Yalnızca ne kadar yer kapladıklarını gösterir."
+      "about": "Yapay zeka uygulamalarıyla geçmiş konuşmalarınız."
     }
+  },
+  "fate": {
+    "good": "Kalıcı olarak silinir",
+    "bin": "Geri Dönüşüm Kutusu",
+    "copies": "Geri Dönüşüm Kutusu, paketler kalıcı olarak silinir",
+    "branches": "Kalıcı olarak silinir, çalışma ana branch'te kalır",
+    "chats": "Yalnızca gösterilir",
+    "goodLong": "Silinirse kalıcı olarak yok olur",
+    "binLong": "Geri Dönüşüm Kutusu'na giderler",
+    "packagesLong": "İçlerindeki paketler kalıcı olarak silinir",
+    "mainLong": "İçlerindeki çalışma ana branch'te kalır",
+    "chatsLong": "Yalnızca gösterilir. ByteBroom bunları silemez."
   },
   "list": {
     "nothingYet": "Henüz bir şey yok",
     "nothingFound": "Bir şey bulunamadı",
     "nothingThatOld": "O kadar eski bir şey yok",
-    "onlyProject": "Tümü “{project}” içinde.",
     "keptAll": "Buradaki her şey kalmalı",
     "showMore": "Tümünü göster ({n})",
-    "lookHeading": "Önce bakın",
-    "look": {
-      "one": "Önce bakılacak {n} öğe: {size}",
-      "other": "Önce bakılacak {n} öğe: {size}"
+    "look": "Önce bakın",
+    "lookCount": {
+      "one": "Önce bakılacak {n} öğe",
+      "other": "Önce bakılacak {n} öğe"
     },
-    "kept": {
-      "one": "{n} öğe kalmalı",
-      "other": "{n} öğe kalmalı"
+    "lookSize": {
+      "one": "Önce bakılacak {n} öğe, {size}",
+      "other": "Önce bakılacak {n} öğe, {size}"
     },
-    "lookHint": "Bunları tek tek işaretleyin. Bir şeyin tek kopyası bunların içinde olabilir.",
+    "leftOut": {
+      "one": "{n} öğe dahil değil, önce bakın",
+      "other": "{n} öğe dahil değil, önce bakın"
+    },
+    "oneByOne": "Öğelerini tek tek işaretleyin",
+    "stay": "Kalmalı",
     "nothingThatOldYet": "Henüz o kadar eski bir şey yok"
   },
   "counts": {
@@ -130,6 +142,10 @@
     "files": {
       "one": "{n} dosya",
       "other": "{n} dosya"
+    },
+    "folders": {
+      "one": "{n} klasör",
+      "other": "{n} klasör"
     }
   },
   "item": {
@@ -188,13 +204,14 @@
       "one": "{n} öğe seçildi",
       "other": "{n} öğe seçildi"
     },
-    "along": "Bu kopyalardaki paketlerle birlikte",
     "hidden": {
       "one": "{n} öğe arama nedeniyle gizli",
       "other": "{n} öğe arama nedeniyle gizli"
     },
     "review": "Gözden geçir",
-    "none": "Silinebilecekleri işaretleyin. Siz onaylamadan hiçbir şey silinmez.",
+    "tick": "Silinebilecekleri işaretleyin",
+    "none": "Hiçbir şey seçilmedi",
+    "until": "Siz onaylamadan hiçbir şey silinmez.",
     "showHidden": "Göster",
     "droppedCopies": {
       "one": "{n} kopya artık seçili değil, çünkü paketleri kalıyor.",
@@ -226,14 +243,6 @@
     },
     "toBin": "Geri Dönüşüm Kutusu'na gidecek",
     "restore": "Kutuyu boşaltana kadar bunları geri yükleyebilirsiniz. Yer ancak kutu boşaltılınca açılır.",
-    "look": {
-      "one": "Bu kopyada Git'e hiç kaydedilmemiş yeni dosyalar var:",
-      "other": "Bu {n} kopyada Git'e hiç kaydedilmemiş yeni dosyalar var:"
-    },
-    "newFiles": {
-      "one": "{n} yeni dosya: {names}",
-      "other": "{n} yeni dosya: {names}"
-    },
     "copies": {
       "one": "{n} proje kopyası",
       "other": "{n} proje kopyası"
@@ -242,20 +251,28 @@
       "one": "{n} geçici öğe",
       "other": "{n} geçici öğe"
     },
-    "branches": "Bunlar kalıcı olarak silinecek. İçlerindeki çalışma, bu bilgisayardaki veya çevrimiçi ana branch'te kalır.",
-    "goBack": "Geri dön",
-    "confirm": "Seçili öğeleri sil",
-    "finished": "Bu klasörlerde, yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar var:",
+    "branches": "İçlerindeki çalışma, bu bilgisayardaki veya çevrimiçi ana branch'te kalır.",
+    "confirm": "{size} sil",
+    "confirmCount": {
+      "one": "{n} öğeyi sil",
+      "other": "{n} öğeyi sil"
+    },
+    "notYet": "Henüz hiçbir şey silinmedi.",
     "titleBin": "{size} Geri Dönüşüm Kutusu'na taşınsın mı?",
     "titleBinCount": {
       "one": "{n} öğe Geri Dönüşüm Kutusu'na taşınsın mı?",
       "other": "{n} öğe Geri Dönüşüm Kutusu'na taşınsın mı?"
     },
     "confirmBin": "Geri Dönüşüm Kutusu'na taşı",
+    "look": {
+      "one": "Seçtiğiniz {n} öğeye önce bakmanız gerekiyor.",
+      "other": "Seçtiğiniz {n} öğeye önce bakmanız gerekiyor."
+    },
     "notInGit": {
       "one": "Bu kopyalardan {n} tanesinde Git'te olmayan dosyalar var, örneğin “{name}”. Bunlar da Geri Dönüşüm Kutusu'na gidecek.",
       "other": "Bu kopyalardan {n} tanesinde Git'te olmayan dosyalar var, örneğin “{name}”. Bunlar da Geri Dönüşüm Kutusu'na gidecek."
-    }
+    },
+    "notInGitMark": "Git'te olmayan dosyalar"
   },
   "advice": {
     "title": "İkinci bir görüş ister misiniz?",
@@ -303,15 +320,6 @@
     "failedHint": "{app} uygulamasını açıp oturumunuzun açık olduğunu kontrol edin ya da onsuz devam edin.",
     "keyFailedHint": "Çevrimiçi olduğunuzu, {app} anahtarınızın çalıştığını ve hesabınızda bakiye olduğunu kontrol edin. Ya da onsuz devam edin.",
     "keys": "API anahtarı kullan",
-    "keysAbout": "Uygulamasına sahip olmadığınız bir yapay zeka için. Her inceleme için ücreti sağlayıcısına ödersiniz. Anahtarı Windows saklar ve ByteBroom onu yalnızca o yapay zekaya gönderir.",
-    "saveKey": "Kaydet",
-    "saveKeyOf": "{app} anahtarını kaydet",
-    "keySaved": "{app} anahtarı kayıtlı",
-    "removeKey": "Kaldır",
-    "removeKeyOf": "{app} anahtarını kaldır",
-    "keyRemoved": "{app} anahtarı kaldırıldı",
-    "keyNotSaved": "Bu anahtar kaydedilemedi. Tamamını kopyaladığınızı kontrol edin.",
-    "keyNotRemoved": "Anahtar kaldırılamadı. Yeniden deneyin.",
     "kept": {
       "one": "{n} öğe artık bu listede değil",
       "other": "{n} öğe artık bu listede değil"
@@ -361,21 +369,22 @@
   "programs": {
     "title": "Açık kalan programlar",
     "looking": "Programlara bakılıyor",
-    "none": "Açık kalan programlar: durdurulacak bir şey yok",
     "failed": "Programlar kontrol edilemedi",
-    "failedHint": "Geri dönüp bu sayfayı yeniden açın.",
-    "found": {
-      "one": "{n} programı durdurabilirsiniz",
-      "other": "{n} programı durdurabilirsiniz"
+    "failedHint": "Yeniden denemek için bu sayfayı tekrar açın.",
+    "count": {
+      "one": "{n} program",
+      "other": "{n} program"
     },
-    "notDisk": "Bu, disk alanı değildir",
     "memory": "{size} bellek",
+    "total": {
+      "one": "{n} program, {size} bellek",
+      "other": "{n} program, {size} bellek"
+    },
     "hint": "Bu programları yapay zeka uygulamaları başlattı ve durdurmadı. Durdurmak disk alanı değil, bellek (RAM) boşaltır.",
-    "mayStop": "Bunları durdurabilirsiniz",
-    "nothing": "Şu anda durdurulacak bir şey yok.",
-    "explained": "Sunucu, bir projeyi bu bilgisayardaki bir tarayıcıda gösterir. Test tarayıcısı, bir yapay zeka ajanının işini kontrol etmek için kullandığı gizli bir tarayıcıdır.",
-    "lost": "Programlar hemen durur ve dosyaya kaydetmedikleri her şey kaybolur. Birini yeniden kullanmanız gerekirse yapay zeka uygulamanızdan onu başlatmasını isteyin.",
-    "haveToStay": "Bunlar şimdilik kalmalı",
+    "none": "Durdurulacak bir şey yok",
+    "explained": "Sunucu, bir projeyi bu bilgisayardaki bir tarayıcıda gösterir. Test tarayıcısı, bir yapay zeka ajanının işini kontrol etmek için kullandığı gizli bir tarayıcıdır. Birini yeniden kullanmanız gerekirse yapay zeka uygulamanızdan onu başlatmasını isteyin.",
+    "lost": "Programlar hemen durur. Kaydetmedikleri her şey kaybolur.",
+    "stay": "Şimdilik kalmalı",
     "apps": "Açık olan yapay zeka uygulamaları",
     "appsHint": "Burada her uygulamanın, başlattığı her şeyle birlikte ne kadar bellek kullandığı görünür. ByteBroom sohbetlerinizin hâlâ neye ihtiyacı olduğunu bilemez, bu yüzden burada hiçbir şeyi durdurmaz. Bu belleği boşaltmak için çalışan sohbet kalmayana kadar bekleyin. Sonra uygulamadan çıkıp yeniden açın. Yalnızca penceresini kapatmak yetmeyebilir.",
     "server": "Sunucu",
@@ -388,7 +397,6 @@
       "one": "“{project}” için test tarayıcısı",
       "other": "“{project}” için {n} test tarayıcısı"
     },
-    "hidden": "Gizli, sizin kullandığınız tarayıcı değil",
     "startedBy": "Başlatan: {app}",
     "running": {
       "one": "Çalışma süresi: {time}",
@@ -412,32 +420,41 @@
       "changed": "Siz baktıktan sonra kendiliğinden kapandı veya değişti, bu yüzden ByteBroom ona dokunmadı.",
       "refused": "Windows, ByteBroom'un bunun tamamını durdurmasına izin vermedi. Bir kısmı çoktan durmuş olabilir."
     },
-    "noneChosen": "Durdurulabilecekleri işaretleyin. Düğme onları hemen durdurur.",
-    "chosen": {
-      "one": "{n} program seçildi, {size} bellek",
-      "other": "{n} program seçildi, {size} bellek"
-    },
-    "stop": "Programları durdur",
-    "stopCount": {
-      "one": "{n} programı durdur",
-      "other": "{n} programı durdur"
-    },
-    "stopping": "Yeniden kontrol edilip durduruluyor",
+    "stop": "Durdur",
+    "stopNamed": "Durdur: {name}",
+    "stopAll": "Tümünü durdur",
+    "stopping": "Durduruluyor",
+    "ended": "Durduruldu",
     "stopped": {
       "one": "{n} program durduruldu",
       "other": "{n} program durduruldu"
     },
-    "noneStopped": "Hiçbir program durdurulmadı",
-    "stopFailed": "Durdururken bir sorun oluştu",
-    "stopFailedHint": "Bazıları durmuş olabilir. Hâlâ neyin çalıştığını görmek için geri dönün.",
+    "stopFailed": "Durdururken bir sorun oluştu. Hâlâ neyin çalıştığını görmek için bu sayfayı tekrar açın.",
     "held": {
       "one": "{size} bellek kullanıyordu. Bu bellek artık boş.",
       "other": "Toplam {size} bellek kullanıyorlardı. Bu bellek artık boş."
-    },
-    "notStopped": {
-      "one": "{n} program durdurulmadı",
-      "other": "{n} program durdurulmadı"
     }
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "keys": "API anahtarları",
+    "keysAbout": "Uygulamasına sahip olmadığınız bir yapay zeka için. Her inceleme için ücreti sağlayıcısına ödersiniz. Anahtarı Windows saklar ve ByteBroom onu yalnızca o yapay zekaya gönderir.",
+    "addKey": "Anahtar ekle",
+    "addKeyFor": "{app} için anahtar ekle",
+    "saveKey": "Kaydet",
+    "saveKeyOf": "{app} anahtarını kaydet",
+    "keySaved": "{app} anahtarı kayıtlı",
+    "removeKey": "Kaldır",
+    "removeKeyOf": "{app} anahtarını kaldır",
+    "keyRemoved": "{app} anahtarı kaldırıldı",
+    "keyNotSaved": "Bu anahtar kaydedilemedi. Tamamını kopyaladığınızı kontrol edin.",
+    "keyNotRemoved": "Anahtar kaldırılamadı. Yeniden deneyin.",
+    "version": "Sürüm {version}",
+    "newer": "{version} sürümü kullanıma sunuldu",
+    "download": "İndirme sayfasını aç",
+    "terms": "Koşullar ve gizlilik",
+    "read": "Oku"
   },
   "question": {
     "keep": "Lütfen bilgisayarımdaki bir proje klasörüne bak ve ona hâlâ ihtiyacım olup olmadığını söyle. Yalnızca oku. Hiçbir şeyi değiştirme.\n\nKlasör: \"{path}\"\nProje: \"{project}\"\nNeden soruyorum: Bir temizlik aracı bu klasörün kalmasını istiyor. Şöyle diyor: \"{reason}\"\n\nLütfen sade bir dille yanıtla. Git'i iyi bilmiyor olabilirim.\n1. Bu klasördeki yarım kalmış veya kaydedilmemiş çalışma nedir?\n2. Aynı çalışma başka bir yerde, örneğin ana branch'te zaten kayıtlı mı?\n3. Bu klasöre hâlâ ihtiyacım var mı ve o olmazsa ne kaybederim?",

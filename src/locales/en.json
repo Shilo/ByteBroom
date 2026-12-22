@@ -1,13 +1,8 @@
 {
-  "language": "Language",
-  "terms": "Terms & privacy",
-  "update": {
-    "available": "Version {version} is available",
-    "open": "Open download page"
-  },
+  "back": "Go back",
   "header": {
     "looking": "Looking for space",
-    "total": "You could free up {size}",
+    "total": "You can free up {size}",
     "almostNone": "Almost no space to free up",
     "onlyKept": "Nothing to free up right now",
     "noneThatOld": "Nothing older than {days} days",
@@ -20,20 +15,23 @@
     "scanning": "Scanning",
     "scanAgain": "Scan again",
     "tryAgain": "Try again",
-    "onlyLook": "Some things need a look first",
-    "chats": "Chats take up another {size}"
+    "onlyLook": "Some things need a look first"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
   },
   "filter": {
     "label": "Last changed",
-    "any": "Any time",
-    "days": "Over {days} days ago",
-    "showAll": "Show any time",
-    "newer": "{size} is newer.",
-    "newerCount": { "one": "{n} item is newer.", "other": "{n} items are newer." },
-    "show": "Show it"
+    "any": "Any age",
+    "days": "Over {days} days old",
+    "showAll": "Show any age"
   },
   "search": {
     "label": "Find a project, copy, or branch",
+    "short": "Search",
     "clear": "Clear the search",
     "count": { "one": "{n} match", "other": "{n} matches" },
     "countSimilar": { "one": "No exact match, {n} similar name", "other": "No exact match, {n} similar names" },
@@ -50,57 +48,66 @@
   },
   "empty": "ByteBroom found no leftovers from AI apps, no packages, and no build files on this PC.",
   "failed": {
-    "partial": "The list below shows only what it found before it stopped. Scan again before you delete anything.",
+    "partial": "The list shows only what it found before it stopped. Scan again before you delete anything.",
     "details": "Error: {error}"
   },
   "unreadable": {
-    "one": "{n} folder could not be read, so its size is missing here",
-    "other": "{n} folders could not be read, so their size is missing here"
+    "count": { "one": "{n} folder could not be read", "other": "{n} folders could not be read" },
+    "hint": { "one": "Its size is missing here:", "other": "Their size is missing here:" }
   },
   "groups": {
     "packages": {
       "name": "Packages and build files",
-      "about": "Files that your tools can download or build again.",
-      "happens": "If you delete these, they are gone for good. Installing or building them again takes time and often internet."
+      "about": "Files that your tools can download or build again."
     },
     "copies": {
       "name": "Extra project copies",
-      "about": "Second copies of your projects (worktrees), mostly made by AI apps.",
-      "happens": "If you delete these, they go to the Recycle Bin. Only their packages are deleted for good. The group above lists those too."
+      "about": "Second copies of your projects (worktrees), mostly made by AI apps."
     },
     "temp": {
       "name": "Temporary files",
-      "about": "Screenshots, logs, and scratch folders left behind by AI apps.",
-      "happens": "If you delete these, they go to the Recycle Bin."
+      "about": "Screenshots, logs, and scratch folders left behind by AI apps."
     },
     "branches": {
       "name": "Finished branches",
-      "about": "Old lines of work that are already in the main branch.",
-      "happens": "If you delete these, they are gone for good, but their work stays in the main branch."
+      "about": "Old lines of work that are already in the main branch."
     },
     "chats": {
       "name": "Chats",
-      "about": "Your past conversations with AI apps. Only shown for now.",
-      "happens": "ByteBroom cannot delete chats yet. It only shows how much space they use."
+      "about": "Your past conversations with AI apps."
     }
+  },
+  "fate": {
+    "good": "Gone for good",
+    "bin": "Recycle Bin",
+    "copies": "Recycle Bin, packages for good",
+    "branches": "Gone for good, work stays in main",
+    "chats": "Only shown",
+    "goodLong": "Gone for good if deleted",
+    "binLong": "They go to the Recycle Bin",
+    "packagesLong": "Their packages are deleted for good",
+    "mainLong": "The work stays in the main branch",
+    "chatsLong": "Only shown. ByteBroom cannot delete them."
   },
   "list": {
     "nothingYet": "Nothing yet",
     "nothingFound": "Nothing found",
     "nothingThatOld": "Nothing that old",
-    "onlyProject": "All in \"{project}\".",
     "keptAll": "Everything here has to stay",
     "showMore": "Show all {n}",
-    "lookHeading": "Look first",
-    "look": { "one": "{n} to look at first: {size}", "other": "{n} to look at first: {size}" },
-    "kept": { "one": "{n} has to stay", "other": "{n} have to stay" },
-    "lookHint": "Tick these one by one. They may hold your only copy of something.",
+    "look": "Look first",
+    "lookCount": { "one": "{n} to look at first", "other": "{n} to look at first" },
+    "lookSize": { "one": "{n} to look at first, {size}", "other": "{n} to look at first, {size}" },
+    "leftOut": { "one": "{n} not included, look first", "other": "{n} not included, look first" },
+    "oneByOne": "Tick its items one by one",
+    "stay": "Has to stay",
     "nothingThatOldYet": "Nothing that old yet"
   },
   "counts": {
     "branches": { "one": "{n} branch", "other": "{n} branches" },
     "chats": { "one": "{n} chat", "other": "{n} chats" },
-    "files": { "one": "{n} file", "other": "{n} files" }
+    "files": { "one": "{n} file", "other": "{n} files" },
+    "folders": { "one": "{n} folder", "other": "{n} folders" }
   },
   "item": {
     "changed": "Last changed {when}",
@@ -155,10 +162,11 @@
   "choose": {
     "size": "{size} chosen",
     "count": { "one": "{n} item chosen", "other": "{n} items chosen" },
-    "along": "With the packages in these copies",
     "hidden": { "one": "{n} item hidden by the search", "other": "{n} items hidden by the search" },
     "review": "Review",
-    "none": "Tick what can go. Nothing is deleted until you confirm.",
+    "tick": "Tick what can go",
+    "none": "Nothing chosen",
+    "until": "Nothing is deleted until you confirm.",
     "showHidden": "Show",
     "droppedCopies": {
       "one": "{n} copy is no longer chosen, because its packages stay.",
@@ -184,24 +192,24 @@
     },
     "toBin": "Will go to the Recycle Bin",
     "restore": "You can restore them until you empty the bin. Only then is the space free.",
-    "look": {
-      "one": "This copy has new files that were never saved in Git:",
-      "other": "These {n} copies have new files that were never saved in Git:"
-    },
-    "newFiles": { "one": "{n} new file: {names}", "other": "{n} new files: {names}" },
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
-    "branches": "These will be deleted for good. Their work stays in the main branch, on this PC or online.",
-    "goBack": "Go back",
-    "confirm": "Delete selected items",
-    "finished": "These folders hold finished files that a new build does not bring back exactly:",
+    "branches": "Their work stays in the main branch, on this PC or online.",
+    "confirm": "Delete {size}",
+    "confirmCount": { "one": "Delete {n} item", "other": "Delete {n} items" },
+    "notYet": "Nothing has been deleted yet.",
     "titleBin": "Move {size} to the Recycle Bin?",
     "titleBinCount": { "one": "Move {n} item to the Recycle Bin?", "other": "Move {n} items to the Recycle Bin?" },
     "confirmBin": "Move to the Recycle Bin",
+    "look": {
+      "one": "{n} item that you chose needs a look first.",
+      "other": "{n} items that you chose need a look first."
+    },
     "notInGit": {
       "one": "{n} of these copies holds files that are not in Git, such as \"{name}\". They go to the Recycle Bin too.",
       "other": "{n} of these copies hold files that are not in Git, such as \"{name}\". They go to the Recycle Bin too."
-    }
+    },
+    "notInGitMark": "Files not in Git"
   },
   "advice": {
     "title": "Want a second opinion?",
@@ -231,15 +239,6 @@
     "failedHint": "Open {app} and check that you are signed in, or go on without it.",
     "keyFailedHint": "Check that you are online, that your key for {app} works, and that your account has credit. Or go on without it.",
     "keys": "Use an API key",
-    "keysAbout": "For an AI that you do not have as an app. You pay its maker for each review. Windows stores the key, and ByteBroom sends it only to that AI.",
-    "saveKey": "Save",
-    "saveKeyOf": "Save the key for {app}",
-    "keySaved": "The key for {app} is saved",
-    "removeKey": "Remove",
-    "removeKeyOf": "Remove the key for {app}",
-    "keyRemoved": "The key for {app} is removed",
-    "keyNotSaved": "This key could not be saved. Check that you copied all of it.",
-    "keyNotRemoved": "The key could not be removed. Try again.",
     "kept": { "one": "{n} item is no longer on this list", "other": "{n} items are no longer on this list" },
     "keptHint": "What you keep stays on your PC."
   },
@@ -277,25 +276,22 @@
   "programs": {
     "title": "Programs left running",
     "looking": "Looking at programs",
-    "none": "Programs left running: nothing to stop",
     "failed": "Programs could not be checked",
-    "failedHint": "Go back and open this page again.",
-    "found": { "one": "You can stop {n} program", "other": "You can stop {n} programs" },
-    "notDisk": "This is not disk space",
+    "failedHint": "Open this page again to try once more.",
+    "count": { "one": "{n} program", "other": "{n} programs" },
     "memory": "{size} of memory",
+    "total": { "one": "{n} program, {size} of memory", "other": "{n} programs, {size} of memory" },
     "hint": "AI apps started these and did not stop them. Stopping them frees memory (RAM), not disk space.",
-    "mayStop": "You can stop these",
-    "nothing": "There is nothing to stop right now.",
-    "explained": "A server shows a project in a browser on this PC. A test browser is a hidden browser that an agent used to check its work.",
-    "lost": "They stop at once, and anything they had not saved to a file is lost. Need one again? Ask your AI app to start it.",
-    "haveToStay": "These have to stay for now",
+    "none": "Nothing to stop",
+    "explained": "A server shows a project in a browser on this PC. A test browser is a hidden browser that an agent used to check its work. Need one again? Ask your AI app to start it.",
+    "lost": "They stop at once. What they have not saved is lost.",
+    "stay": "Has to stay for now",
     "apps": "AI apps that are open",
     "appsHint": "This is what each app holds, with everything it started. ByteBroom cannot tell what your chats still need, so it stops nothing here. To free this memory, wait until no chat is working. Then quit the app and open it again. Closing its window may not be enough.",
     "server": "Server",
     "serverFor": "Server for \"{project}\"",
     "browser": { "one": "Test browser", "other": "{n} test browsers" },
     "browserFor": { "one": "Test browser for \"{project}\"", "other": "{n} test browsers for \"{project}\"" },
-    "hidden": "Hidden, not the browser you use",
     "startedBy": "Started by {app}",
     "running": { "one": "Running for {time}", "other": "Running for up to {time}" },
     "chatUsed": { "one": "Its chat was last used {time} ago", "other": "Their chat was last used {time} ago" },
@@ -313,20 +309,38 @@
       "changed": "It ended by itself or changed since you looked, so ByteBroom left it alone.",
       "refused": "Windows did not let ByteBroom stop all of it. Part of it may have stopped already."
     },
-    "noneChosen": "Tick what can stop. The button stops it right away.",
-    "chosen": { "one": "{n} program chosen, {size} of memory", "other": "{n} programs chosen, {size} of memory" },
-    "stop": "Stop programs",
-    "stopCount": { "one": "Stop {n} program", "other": "Stop {n} programs" },
-    "stopping": "Checking again and stopping",
+    "stop": "Stop",
+    "stopNamed": "Stop: {name}",
+    "stopAll": "Stop all",
+    "stopping": "Stopping",
+    "ended": "Stopped",
     "stopped": { "one": "{n} program stopped", "other": "{n} programs stopped" },
-    "noneStopped": "No program was stopped",
-    "stopFailed": "Something went wrong while stopping",
-    "stopFailedHint": "Some of them may have stopped. Go back to see what still runs.",
+    "stopFailed": "Something went wrong while stopping. Open this page again to see what still runs.",
     "held": {
       "one": "It held {size} of memory. That is free now.",
       "other": "They held {size} of memory. That is free now."
-    },
-    "notStopped": { "one": "{n} program was not stopped", "other": "{n} programs were not stopped" }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "keys": "API keys",
+    "keysAbout": "For an AI that you do not have as an app. You pay its maker for each review. Windows stores the key, and ByteBroom sends it only to that AI.",
+    "addKey": "Add key",
+    "addKeyFor": "Add a key for {app}",
+    "saveKey": "Save",
+    "saveKeyOf": "Save the key for {app}",
+    "keySaved": "The key for {app} is saved",
+    "removeKey": "Remove",
+    "removeKeyOf": "Remove the key for {app}",
+    "keyRemoved": "The key for {app} is removed",
+    "keyNotSaved": "This key could not be saved. Check that you copied all of it.",
+    "keyNotRemoved": "The key could not be removed. Try again.",
+    "version": "Version {version}",
+    "newer": "Version {version} is available",
+    "download": "Open download page",
+    "terms": "Terms & privacy",
+    "read": "Read"
   },
   "question": {
     "keep": "Please look at a project folder on my PC and tell me if I still need it. Only read. Do not change anything.\n\nFolder: \"{path}\"\nProject: \"{project}\"\nWhy I am asking: a cleanup tool wants to keep this folder. It says: \"{reason}\"\n\nPlease answer in plain words. I may not know Git well.\n1. What is the unfinished or unsaved work in this folder?\n2. Is the same work already saved somewhere else, for example in the main branch?\n3. Do I still need this folder, and what would I lose without it?",

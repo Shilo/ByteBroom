@@ -1,13 +1,8 @@
 {
-  "language": "Langue",
-  "terms": "Conditions et confidentialité",
-  "update": {
-    "available": "La version {version} est disponible",
-    "open": "Ouvrir la page de téléchargement"
-  },
+  "back": "Retour",
   "header": {
     "looking": "Recherche d’espace à libérer",
-    "total": "Vous pourriez libérer {size}",
+    "total": "Vous pouvez libérer {size}",
     "almostNone": "Presque aucun espace à libérer",
     "onlyKept": "Rien à libérer pour le moment",
     "noneThatOld": "Rien ne date de plus de {days} jours",
@@ -26,23 +21,23 @@
     "scanning": "Analyse en cours",
     "scanAgain": "Relancer l’analyse",
     "tryAgain": "Réessayer",
-    "onlyLook": "Certains éléments sont à vérifier d’abord",
-    "chats": "Les discussions occupent aussi {size}"
+    "onlyLook": "Certains éléments sont à vérifier d’abord"
+  },
+  "window": {
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer"
   },
   "filter": {
     "label": "Dernière modif.",
     "any": "Toutes les dates",
     "days": "Plus de {days} jours",
-    "showAll": "Afficher toutes les dates",
-    "newer": "Il y a {size} d’éléments plus récents.",
-    "newerCount": {
-      "one": "Il y a {n} élément plus récent.",
-      "other": "Il y a {n} éléments plus récents."
-    },
-    "show": "Afficher"
+    "showAll": "Afficher toutes les dates"
   },
   "search": {
     "label": "Rechercher un projet, une copie ou une branche",
+    "short": "Rechercher",
     "clear": "Effacer la recherche",
     "count": {
       "one": "{n} résultat",
@@ -65,57 +60,74 @@
   },
   "empty": "ByteBroom n’a trouvé sur ce PC ni restes d’applis d’IA, ni paquets, ni fichiers de build.",
   "failed": {
-    "partial": "La liste ci-dessous montre seulement ce qui a été trouvé avant l’arrêt. Relancez l’analyse avant de supprimer quoi que ce soit.",
+    "partial": "La liste montre seulement ce qui a été trouvé avant l’arrêt. Relancez l’analyse avant de supprimer quoi que ce soit.",
     "details": "Erreur : {error}"
   },
   "unreadable": {
-    "one": "{n} dossier n’a pas pu être lu, sa taille manque donc ici",
-    "other": "{n} dossiers n’ont pas pu être lus, leur taille manque donc ici"
+    "count": {
+      "one": "{n} dossier n’a pas pu être lu",
+      "other": "{n} dossiers n’ont pas pu être lus"
+    },
+    "hint": {
+      "one": "Sa taille manque ici :",
+      "other": "Leur taille manque ici :"
+    }
   },
   "groups": {
     "packages": {
       "name": "Paquets et builds",
-      "about": "Fichiers que vos outils peuvent télécharger ou générer à nouveau.",
-      "happens": "Si vous les supprimez, ils disparaîtront définitivement. Les réinstaller ou les générer à nouveau prend du temps et demande souvent Internet."
+      "about": "Fichiers que vos outils peuvent télécharger ou générer à nouveau."
     },
     "copies": {
       "name": "Autres copies de projets",
-      "about": "Copies supplémentaires de vos projets (worktrees), créées pour la plupart par des applis d’IA.",
-      "happens": "Si vous les supprimez, elles iront dans la Corbeille. Seuls leurs paquets, qui figurent aussi dans le groupe ci-dessus, seront supprimés définitivement."
+      "about": "Copies supplémentaires de vos projets (worktrees), créées pour la plupart par des applis d’IA."
     },
     "temp": {
       "name": "Fichiers temporaires",
-      "about": "Captures d’écran, logs et dossiers provisoires laissés par des applis d’IA.",
-      "happens": "Si vous les supprimez, ils iront dans la Corbeille."
+      "about": "Captures d’écran, logs et dossiers provisoires laissés par des applis d’IA."
     },
     "branches": {
       "name": "Branches terminées",
-      "about": "Anciens travaux déjà présents dans la branche principale.",
-      "happens": "Si vous les supprimez, elles disparaîtront définitivement, mais leur travail restera dans la branche principale."
+      "about": "Anciens travaux déjà présents dans la branche principale."
     },
     "chats": {
       "name": "Discussions",
-      "about": "Vos conversations passées avec des applis d’IA. Seulement affichées pour l’instant.",
-      "happens": "ByteBroom ne peut pas encore supprimer les discussions. Il montre seulement l’espace qu’elles occupent."
+      "about": "Vos conversations passées avec des applis d’IA."
     }
+  },
+  "fate": {
+    "good": "Suppression définitive",
+    "bin": "Corbeille",
+    "copies": "Corbeille, paquets supprimés définitivement",
+    "branches": "Suppression définitive, leur travail reste dans la branche principale",
+    "chats": "Seulement affichées",
+    "goodLong": "Suppression définitive, sans Corbeille",
+    "binLong": "Elles vont dans la Corbeille",
+    "packagesLong": "Leurs paquets sont supprimés définitivement",
+    "mainLong": "Leur travail reste dans la branche principale",
+    "chatsLong": "Seulement affichées. ByteBroom ne peut pas les supprimer."
   },
   "list": {
     "nothingYet": "Rien pour l’instant",
     "nothingFound": "Rien trouvé",
     "nothingThatOld": "Rien d’aussi ancien",
-    "onlyProject": "Tout est dans « {project} ».",
     "keptAll": "Tout ici doit rester",
     "showMore": "Tout afficher ({n})",
-    "lookHeading": "À vérifier d’abord",
-    "look": {
-      "one": "{n} à vérifier d’abord : {size}",
-      "other": "{n} à vérifier d’abord : {size}"
+    "look": "À vérifier d’abord",
+    "lookCount": {
+      "one": "{n} à vérifier d’abord",
+      "other": "{n} à vérifier d’abord"
     },
-    "kept": {
-      "one": "{n} doit rester",
-      "other": "{n} doivent rester"
+    "lookSize": {
+      "one": "{n} à vérifier d’abord, {size}",
+      "other": "{n} à vérifier d’abord, {size}"
     },
-    "lookHint": "Cochez ces éléments un par un. Ils contiennent peut-être votre seul exemplaire de quelque chose.",
+    "leftOut": {
+      "one": "{n} non inclus, à vérifier d’abord",
+      "other": "{n} non inclus, à vérifier d’abord"
+    },
+    "oneByOne": "Cochez ses éléments un par un",
+    "stay": "Doit rester",
     "nothingThatOldYet": "Encore rien d’aussi ancien"
   },
   "counts": {
@@ -130,6 +142,10 @@
     "files": {
       "one": "{n} fichier",
       "other": "{n} fichiers"
+    },
+    "folders": {
+      "one": "{n} dossier",
+      "other": "{n} dossiers"
     }
   },
   "item": {
@@ -188,13 +204,14 @@
       "one": "{n} élément sélectionné",
       "other": "{n} éléments sélectionnés"
     },
-    "along": "Avec les paquets de ces copies",
     "hidden": {
       "one": "{n} élément masqué par la recherche",
       "other": "{n} éléments masqués par la recherche"
     },
     "review": "Examiner",
-    "none": "Cochez ce qui peut être supprimé. Rien n’est supprimé avant votre confirmation.",
+    "tick": "Cochez ce qui peut être supprimé",
+    "none": "Aucune sélection",
+    "until": "Rien n’est supprimé avant votre confirmation.",
     "showHidden": "Afficher",
     "droppedCopies": {
       "one": "{n} copie n’est plus sélectionnée, car ses paquets restent.",
@@ -226,14 +243,6 @@
     },
     "toBin": "Iront dans la Corbeille",
     "restore": "Vous pouvez les restaurer tant que vous ne videz pas la Corbeille. L’espace ne sera libre qu’une fois la Corbeille vidée.",
-    "look": {
-      "one": "Cette copie contient de nouveaux fichiers jamais enregistrés dans Git :",
-      "other": "Ces {n} copies contiennent de nouveaux fichiers jamais enregistrés dans Git :"
-    },
-    "newFiles": {
-      "one": "{n} nouveau fichier : {names}",
-      "other": "{n} nouveaux fichiers : {names}"
-    },
     "copies": {
       "one": "{n} copie de projet",
       "other": "{n} copies de projets"
@@ -242,20 +251,28 @@
       "one": "{n} élément temporaire",
       "other": "{n} éléments temporaires"
     },
-    "branches": "Elles seront supprimées définitivement. Leur travail restera dans la branche principale, sur ce PC ou en ligne.",
-    "goBack": "Retour",
-    "confirm": "Supprimer la sélection",
-    "finished": "Ces dossiers contiennent des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :",
+    "branches": "Leur travail restera dans la branche principale, sur ce PC ou en ligne.",
+    "confirm": "Supprimer {size}",
+    "confirmCount": {
+      "one": "Supprimer {n} élément",
+      "other": "Supprimer {n} éléments"
+    },
+    "notYet": "Rien n’a encore été supprimé.",
     "titleBin": "Déplacer {size} vers la Corbeille ?",
     "titleBinCount": {
       "one": "Déplacer {n} élément vers la Corbeille ?",
       "other": "Déplacer {n} éléments vers la Corbeille ?"
     },
     "confirmBin": "Déplacer vers la Corbeille",
+    "look": {
+      "one": "{n} élément sélectionné est à vérifier d’abord.",
+      "other": "{n} éléments sélectionnés sont à vérifier d’abord."
+    },
     "notInGit": {
       "one": "{n} de ces copies contient des fichiers absents de Git, comme « {name} ». Ils iront aussi dans la Corbeille.",
       "other": "{n} de ces copies contiennent des fichiers absents de Git, comme « {name} ». Ils iront aussi dans la Corbeille."
-    }
+    },
+    "notInGitMark": "Fichiers absents de Git"
   },
   "advice": {
     "title": "Envie d’un deuxième avis ?",
@@ -303,15 +320,6 @@
     "failedHint": "Ouvrez {app} et vérifiez que votre session est ouverte, ou continuez sans son avis.",
     "keyFailedHint": "Vérifiez que vous êtes en ligne, que votre clé pour {app} fonctionne et que votre compte a du crédit. Ou continuez sans son avis.",
     "keys": "Utiliser une clé API",
-    "keysAbout": "Pour une IA que vous n’avez pas comme appli. Vous payez chaque vérification à son fournisseur. Windows conserve la clé, et ByteBroom ne l’envoie qu’à cette IA.",
-    "saveKey": "Enregistrer",
-    "saveKeyOf": "Enregistrer la clé pour {app}",
-    "keySaved": "La clé pour {app} est enregistrée",
-    "removeKey": "Retirer",
-    "removeKeyOf": "Retirer la clé pour {app}",
-    "keyRemoved": "La clé pour {app} est retirée",
-    "keyNotSaved": "Cette clé n’a pas pu être enregistrée. Vérifiez que vous l’avez copiée en entier.",
-    "keyNotRemoved": "La clé n’a pas pu être retirée. Réessayez.",
     "kept": {
       "one": "{n} élément n’est plus dans cette liste",
       "other": "{n} éléments ne sont plus dans cette liste"
@@ -361,21 +369,22 @@
   "programs": {
     "title": "Programmes restés actifs",
     "looking": "Vérification des programmes",
-    "none": "Programmes restés actifs : rien à arrêter",
     "failed": "Impossible de vérifier les programmes",
-    "failedHint": "Revenez en arrière et ouvrez à nouveau cette page.",
-    "found": {
-      "one": "Vous pouvez arrêter {n} programme",
-      "other": "Vous pouvez arrêter {n} programmes"
+    "failedHint": "Ouvrez à nouveau cette page pour réessayer.",
+    "count": {
+      "one": "{n} programme",
+      "other": "{n} programmes"
     },
-    "notDisk": "Ce n’est pas de l’espace disque",
     "memory": "{size} de mémoire",
+    "total": {
+      "one": "{n} programme, {size} de mémoire",
+      "other": "{n} programmes, {size} de mémoire"
+    },
     "hint": "Des applis d’IA les ont lancés sans les arrêter. Les arrêter libère de la mémoire (RAM), pas de l’espace disque.",
-    "mayStop": "Vous pouvez arrêter ceux-ci",
-    "nothing": "Il n’y a rien à arrêter pour le moment.",
-    "explained": "Un serveur affiche un projet dans un navigateur sur ce PC. Un navigateur de test est un navigateur caché dont un agent s’est servi pour vérifier son travail.",
-    "lost": "Ils s’arrêteront immédiatement, et tout ce qu’ils n’ont pas enregistré dans un fichier sera perdu. Besoin d’en relancer un ? Demandez-le à votre appli d’IA.",
-    "haveToStay": "Ceux-ci doivent rester pour l’instant",
+    "none": "Rien à arrêter",
+    "explained": "Un serveur affiche un projet dans un navigateur sur ce PC. Un navigateur de test est un navigateur caché dont un agent s’est servi pour vérifier son travail. Besoin d’en relancer un ? Demandez-le à votre appli d’IA.",
+    "lost": "Ils s’arrêtent immédiatement. Ce qu’ils n’ont pas enregistré est perdu.",
+    "stay": "Doit rester pour l’instant",
     "apps": "Applis d’IA ouvertes",
     "appsHint": "Voici ce que chaque appli occupe, avec tout ce qu’elle a lancé. ByteBroom ne peut pas savoir ce dont vos discussions ont encore besoin et n’arrête donc rien ici. Pour libérer cette mémoire, attendez qu’aucune discussion ne travaille. Quittez ensuite l’appli et ouvrez-la à nouveau. Fermer sa fenêtre ne suffit pas toujours.",
     "server": "Serveur",
@@ -388,7 +397,6 @@
       "one": "Navigateur de test de « {project} »",
       "other": "{n} navigateurs de test de « {project} »"
     },
-    "hidden": "En arrière-plan, pas votre navigateur habituel",
     "startedBy": "Origine : {app}",
     "running": {
       "one": "Actif depuis {time}",
@@ -412,32 +420,41 @@
       "changed": "Il s’est arrêté tout seul ou a changé depuis votre dernier coup d’œil, ByteBroom n’y a donc pas touché.",
       "refused": "Windows n’a pas laissé ByteBroom l’arrêter entièrement. Une partie s’est peut-être déjà arrêtée."
     },
-    "noneChosen": "Cochez ce qui peut être arrêté. Le bouton l’arrête immédiatement.",
-    "chosen": {
-      "one": "{n} programme sélectionné, {size} de mémoire",
-      "other": "{n} programmes sélectionnés, {size} de mémoire"
-    },
-    "stop": "Arrêter les programmes",
-    "stopCount": {
-      "one": "Arrêter {n} programme",
-      "other": "Arrêter {n} programmes"
-    },
-    "stopping": "Nouvelle vérification et arrêt en cours",
+    "stop": "Arrêter",
+    "stopNamed": "Arrêter : {name}",
+    "stopAll": "Tout arrêter",
+    "stopping": "Arrêt en cours",
+    "ended": "Arrêté",
     "stopped": {
       "one": "{n} programme arrêté",
       "other": "{n} programmes arrêtés"
     },
-    "noneStopped": "Aucun programme n’a été arrêté",
-    "stopFailed": "Un problème est survenu pendant l’arrêt",
-    "stopFailedHint": "Certains se sont peut-être arrêtés. Revenez en arrière pour voir ce qui est encore actif.",
+    "stopFailed": "Un problème est survenu pendant l’arrêt. Ouvrez à nouveau cette page pour voir ce qui est encore actif.",
     "held": {
       "one": "Il occupait {size} de mémoire. Elle est maintenant libre.",
       "other": "Ils occupaient {size} de mémoire. Elle est maintenant libre."
-    },
-    "notStopped": {
-      "one": "{n} programme n’a pas été arrêté",
-      "other": "{n} programmes n’ont pas été arrêtés"
     }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "keys": "Clés API",
+    "keysAbout": "Pour une IA que vous n’avez pas comme appli. Vous payez chaque vérification à son fournisseur. Windows conserve la clé, et ByteBroom ne l’envoie qu’à cette IA.",
+    "addKey": "Ajouter une clé",
+    "addKeyFor": "Ajouter une clé pour {app}",
+    "saveKey": "Enregistrer",
+    "saveKeyOf": "Enregistrer la clé pour {app}",
+    "keySaved": "La clé pour {app} est enregistrée",
+    "removeKey": "Retirer",
+    "removeKeyOf": "Retirer la clé pour {app}",
+    "keyRemoved": "La clé pour {app} est retirée",
+    "keyNotSaved": "Cette clé n’a pas pu être enregistrée. Vérifiez que vous l’avez copiée en entier.",
+    "keyNotRemoved": "La clé n’a pas pu être retirée. Réessayez.",
+    "version": "Version {version}",
+    "newer": "La version {version} est disponible",
+    "download": "Ouvrir la page de téléchargement",
+    "terms": "Conditions et confidentialité",
+    "read": "Lire"
   },
   "question": {
     "keep": "Veuillez regarder un dossier de projet sur mon PC et me dire si j’en ai encore besoin. Lisez seulement. Ne modifiez rien.\n\nDossier : \"{path}\"\nProjet : \"{project}\"\nPourquoi je demande : un outil de nettoyage veut garder ce dossier. Il dit : \"{reason}\"\n\nVeuillez répondre avec des mots simples. Je ne connais peut-être pas bien Git.\n1. Quel est le travail inachevé ou non enregistré dans ce dossier ?\n2. Ce même travail est-il déjà enregistré ailleurs, par exemple dans la branche principale ?\n3. Ai-je encore besoin de ce dossier, et que perdrais-je sans lui ?",

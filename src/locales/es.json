@@ -1,13 +1,8 @@
 {
-  "language": "Idioma",
-  "terms": "Términos y privacidad",
-  "update": {
-    "available": "La versión {version} está disponible",
-    "open": "Abrir la página de descarga"
-  },
+  "back": "Volver",
   "header": {
     "looking": "Buscando espacio para liberar",
-    "total": "Podrías liberar {size}",
+    "total": "Puedes liberar {size}",
     "almostNone": "Casi no hay espacio que liberar",
     "onlyKept": "No hay nada que liberar por ahora",
     "noneThatOld": "Nada de hace más de {days} días",
@@ -26,23 +21,23 @@
     "scanning": "Analizando",
     "scanAgain": "Analizar de nuevo",
     "tryAgain": "Reintentar",
-    "onlyLook": "Hay cosas que debes comprobar antes",
-    "chats": "Además, los chats ocupan {size}"
+    "onlyLook": "Hay cosas que debes comprobar antes"
+  },
+  "window": {
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar"
   },
   "filter": {
     "label": "Último cambio",
     "any": "Cualquier fecha",
     "days": "Más de {days} días",
-    "showAll": "Mostrar cualquier fecha",
-    "newer": "Hay {size} de elementos más recientes.",
-    "newerCount": {
-      "one": "Hay {n} elemento más reciente.",
-      "other": "Hay {n} elementos más recientes."
-    },
-    "show": "Mostrar"
+    "showAll": "Mostrar cualquier fecha"
   },
   "search": {
     "label": "Buscar un proyecto, una copia o una rama",
+    "short": "Buscar",
     "clear": "Borrar la búsqueda",
     "count": {
       "one": "{n} resultado",
@@ -65,57 +60,74 @@
   },
   "empty": "ByteBroom no encontró restos de apps de IA, ni paquetes, ni archivos de build en tu PC.",
   "failed": {
-    "partial": "La lista de abajo solo muestra lo que se encontró antes de que el análisis se detuviera. Analiza de nuevo antes de eliminar nada.",
+    "partial": "La lista solo muestra lo que se encontró antes de que el análisis se detuviera. Analiza de nuevo antes de eliminar nada.",
     "details": "Error: {error}"
   },
   "unreadable": {
-    "one": "No se pudo leer {n} carpeta, así que aquí falta su tamaño",
-    "other": "No se pudieron leer {n} carpetas, así que aquí falta su tamaño"
+    "count": {
+      "one": "No se pudo leer {n} carpeta",
+      "other": "No se pudieron leer {n} carpetas"
+    },
+    "hint": {
+      "one": "Aquí falta su tamaño:",
+      "other": "Aquí falta su tamaño:"
+    }
   },
   "groups": {
     "packages": {
       "name": "Paquetes y builds",
-      "about": "Archivos que tus herramientas pueden volver a descargar o generar.",
-      "happens": "Si los eliminas, desaparecerán para siempre. Volver a instalarlos o generarlos lleva tiempo y a menudo requiere internet."
+      "about": "Archivos que tus herramientas pueden volver a descargar o generar."
     },
     "copies": {
       "name": "Copias extra de proyecto",
-      "about": "Copias adicionales de tus proyectos (worktrees), la mayoría creadas por apps de IA.",
-      "happens": "Si las eliminas, irán a la Papelera de reciclaje. Solo sus paquetes, que también aparecen en el grupo de arriba, se eliminarán para siempre."
+      "about": "Copias adicionales de tus proyectos (worktrees), la mayoría creadas por apps de IA."
     },
     "temp": {
       "name": "Archivos temporales",
-      "about": "Capturas de pantalla, logs y carpetas provisionales que dejaron las apps de IA.",
-      "happens": "Si los eliminas, irán a la Papelera de reciclaje."
+      "about": "Capturas de pantalla, logs y carpetas provisionales que dejaron las apps de IA."
     },
     "branches": {
       "name": "Ramas terminadas",
-      "about": "Líneas de trabajo antiguas que ya están en la rama principal.",
-      "happens": "Si las eliminas, desaparecerán para siempre, pero su trabajo seguirá en la rama principal."
+      "about": "Líneas de trabajo antiguas que ya están en la rama principal."
     },
     "chats": {
       "name": "Chats",
-      "about": "Tus conversaciones anteriores con apps de IA. Por ahora solo se muestran.",
-      "happens": "ByteBroom aún no puede eliminar chats. Solo muestra cuánto espacio ocupan."
+      "about": "Tus conversaciones anteriores con apps de IA."
     }
+  },
+  "fate": {
+    "good": "Eliminación definitiva",
+    "bin": "Papelera de reciclaje",
+    "copies": "Papelera, paquetes eliminados para siempre",
+    "branches": "Eliminación definitiva, su trabajo sigue en la rama principal",
+    "chats": "Solo se muestran",
+    "goodLong": "Si se eliminan, es para siempre",
+    "binLong": "Van a la Papelera de reciclaje",
+    "packagesLong": "Sus paquetes se eliminan para siempre",
+    "mainLong": "Su trabajo sigue en la rama principal",
+    "chatsLong": "Solo se muestran. ByteBroom no puede eliminarlos."
   },
   "list": {
     "nothingYet": "Nada todavía",
     "nothingFound": "Nada encontrado",
     "nothingThatOld": "Nada tan antiguo",
-    "onlyProject": "Todo está en \"{project}\".",
     "keptAll": "Todo lo de aquí debe quedarse",
     "showMore": "Mostrar todo ({n})",
-    "lookHeading": "Comprueba esto antes",
-    "look": {
-      "one": "{n} por comprobar antes: {size}",
-      "other": "{n} por comprobar antes: {size}"
+    "look": "Compruébalo antes",
+    "lookCount": {
+      "one": "{n} por comprobar antes",
+      "other": "{n} por comprobar antes"
     },
-    "kept": {
-      "one": "{n} debe quedarse",
-      "other": "{n} deben quedarse"
+    "lookSize": {
+      "one": "{n} por comprobar antes, {size}",
+      "other": "{n} por comprobar antes, {size}"
     },
-    "lookHint": "Marca estos elementos uno por uno. Pueden contener la única copia que tienes de algo.",
+    "leftOut": {
+      "one": "{n} sin incluir, compruébalo antes",
+      "other": "{n} sin incluir, compruébalos antes"
+    },
+    "oneByOne": "Marca sus elementos uno por uno",
+    "stay": "Debe quedarse",
     "nothingThatOldYet": "Nada tan antiguo aún"
   },
   "counts": {
@@ -130,6 +142,10 @@
     "files": {
       "one": "{n} archivo",
       "other": "{n} archivos"
+    },
+    "folders": {
+      "one": "{n} carpeta",
+      "other": "{n} carpetas"
     }
   },
   "item": {
@@ -188,13 +204,14 @@
       "one": "{n} elemento seleccionado",
       "other": "{n} elementos seleccionados"
     },
-    "along": "Con los paquetes de estas copias",
     "hidden": {
       "one": "{n} elemento oculto por la búsqueda",
       "other": "{n} elementos ocultos por la búsqueda"
     },
     "review": "Revisar",
-    "none": "Marca lo que se puede eliminar. No se elimina nada hasta que confirmes.",
+    "tick": "Marca lo que se puede eliminar",
+    "none": "Nada seleccionado",
+    "until": "No se elimina nada hasta que confirmes.",
     "showHidden": "Mostrar",
     "droppedCopies": {
       "one": "{n} copia ya no está seleccionada, porque sus paquetes se quedan.",
@@ -226,14 +243,6 @@
     },
     "toBin": "Irán a la Papelera de reciclaje",
     "restore": "Puedes restaurarlos hasta que vacíes la papelera. Solo entonces quedará libre el espacio.",
-    "look": {
-      "one": "Esta copia tiene archivos nuevos que nunca se guardaron en Git:",
-      "other": "Estas {n} copias tienen archivos nuevos que nunca se guardaron en Git:"
-    },
-    "newFiles": {
-      "one": "{n} archivo nuevo: {names}",
-      "other": "{n} archivos nuevos: {names}"
-    },
     "copies": {
       "one": "{n} copia de proyecto",
       "other": "{n} copias de proyecto"
@@ -242,20 +251,28 @@
       "one": "{n} elemento temporal",
       "other": "{n} elementos temporales"
     },
-    "branches": "Se eliminarán para siempre. Su trabajo seguirá en la rama principal, en tu PC o en línea.",
-    "goBack": "Volver",
-    "confirm": "Eliminar lo seleccionado",
-    "finished": "Estas carpetas contienen archivos finales que un nuevo build no recrea de forma idéntica:",
+    "branches": "Su trabajo seguirá en la rama principal, en tu PC o en línea.",
+    "confirm": "Eliminar {size}",
+    "confirmCount": {
+      "one": "Eliminar {n} elemento",
+      "other": "Eliminar {n} elementos"
+    },
+    "notYet": "Aún no se ha eliminado nada.",
     "titleBin": "¿Mover {size} a la Papelera de reciclaje?",
     "titleBinCount": {
       "one": "¿Mover {n} elemento a la Papelera de reciclaje?",
       "other": "¿Mover {n} elementos a la Papelera de reciclaje?"
     },
     "confirmBin": "Mover a la Papelera de reciclaje",
+    "look": {
+      "one": "{n} elemento seleccionado debe comprobarse antes.",
+      "other": "{n} elementos seleccionados deben comprobarse antes."
+    },
     "notInGit": {
       "one": "{n} de estas copias contiene archivos que no están en Git, como \"{name}\". También irán a la Papelera de reciclaje.",
       "other": "{n} de estas copias contienen archivos que no están en Git, como \"{name}\". También irán a la Papelera de reciclaje."
-    }
+    },
+    "notInGitMark": "Archivos que no están en Git"
   },
   "advice": {
     "title": "¿Quieres una segunda opinión?",
@@ -303,15 +320,6 @@
     "failedHint": "Abre {app} y comprueba que has iniciado sesión, o continúa sin su opinión.",
     "keyFailedHint": "Comprueba que tienes conexión, que tu clave de {app} funciona y que tu cuenta tiene saldo. O continúa sin su opinión.",
     "keys": "Usar una clave de API",
-    "keysAbout": "Para una IA que no tienes como app. Pagas cada revisión a su proveedor. Windows guarda la clave, y ByteBroom la envía solo a esa IA.",
-    "saveKey": "Guardar",
-    "saveKeyOf": "Guardar la clave de {app}",
-    "keySaved": "La clave de {app} está guardada",
-    "removeKey": "Quitar",
-    "removeKeyOf": "Quitar la clave de {app}",
-    "keyRemoved": "Se quitó la clave de {app}",
-    "keyNotSaved": "No se pudo guardar esta clave. Comprueba que la has copiado completa.",
-    "keyNotRemoved": "No se pudo quitar la clave. Inténtalo de nuevo.",
     "kept": {
       "one": "{n} elemento ya no está en esta lista",
       "other": "{n} elementos ya no están en esta lista"
@@ -361,21 +369,22 @@
   "programs": {
     "title": "Programas aún activos",
     "looking": "Comprobando los programas",
-    "none": "Programas aún activos: nada que detener",
     "failed": "No se pudieron comprobar los programas",
-    "failedHint": "Vuelve atrás y abre esta página de nuevo.",
-    "found": {
-      "one": "Puedes detener {n} programa",
-      "other": "Puedes detener {n} programas"
+    "failedHint": "Abre esta página de nuevo para volver a intentarlo.",
+    "count": {
+      "one": "{n} programa",
+      "other": "{n} programas"
     },
-    "notDisk": "No es espacio en disco",
     "memory": "{size} de memoria",
+    "total": {
+      "one": "{n} programa, {size} de memoria",
+      "other": "{n} programas, {size} de memoria"
+    },
     "hint": "Las apps de IA los iniciaron y no los detuvieron. Detenerlos libera memoria (RAM), no espacio en disco.",
-    "mayStop": "Puedes detener estos",
-    "nothing": "No hay nada que detener por ahora.",
-    "explained": "Un servidor muestra un proyecto en un navegador de tu PC. Un navegador de pruebas es un navegador oculto que un agente usó para comprobar su trabajo.",
-    "lost": "Se detendrán al momento, y se perderá todo lo que no hayan guardado en un archivo. ¿Vuelves a necesitar alguno? Pide a tu app de IA que lo inicie.",
-    "haveToStay": "Estos deben quedarse por ahora",
+    "none": "Nada que detener",
+    "explained": "Un servidor muestra un proyecto en un navegador de tu PC. Un navegador de pruebas es un navegador oculto que un agente usó para comprobar su trabajo. ¿Vuelves a necesitar alguno? Pide a tu app de IA que lo inicie.",
+    "lost": "Se detienen al momento. Lo que no hayan guardado se pierde.",
+    "stay": "Debe quedarse por ahora",
     "apps": "Apps de IA abiertas",
     "appsHint": "Esto es lo que ocupa cada app, con todo lo que inició. ByteBroom no puede saber qué necesitan aún tus chats, así que aquí no detiene nada. Para liberar esta memoria, espera a que ningún chat esté trabajando. Luego sal de la app por completo y vuelve a abrirla. Puede que no baste con cerrar su ventana.",
     "server": "Servidor",
@@ -388,7 +397,6 @@
       "one": "Navegador de pruebas de \"{project}\"",
       "other": "{n} navegadores de pruebas de \"{project}\""
     },
-    "hidden": "En segundo plano, no es el navegador que usas",
     "startedBy": "Origen: {app}",
     "running": {
       "one": "Lleva {time} activo",
@@ -412,32 +420,41 @@
       "changed": "Terminó por sí solo o cambió desde que miraste, así que ByteBroom no lo tocó.",
       "refused": "Windows no dejó que ByteBroom lo detuviera por completo. Puede que una parte ya se haya detenido."
     },
-    "noneChosen": "Marca lo que se puede detener. El botón lo detiene al momento.",
-    "chosen": {
-      "one": "{n} programa seleccionado, {size} de memoria",
-      "other": "{n} programas seleccionados, {size} de memoria"
-    },
-    "stop": "Detener programas",
-    "stopCount": {
-      "one": "Detener {n} programa",
-      "other": "Detener {n} programas"
-    },
-    "stopping": "Comprobando de nuevo y deteniendo",
+    "stop": "Detener",
+    "stopNamed": "Detener: {name}",
+    "stopAll": "Detener todo",
+    "stopping": "Deteniendo",
+    "ended": "Detenido",
     "stopped": {
       "one": "{n} programa detenido",
       "other": "{n} programas detenidos"
     },
-    "noneStopped": "No se detuvo ningún programa",
-    "stopFailed": "Algo salió mal al detener los programas",
-    "stopFailedHint": "Puede que algunos se hayan detenido. Vuelve atrás para ver cuáles siguen activos.",
+    "stopFailed": "Algo salió mal al detener los programas. Abre esta página de nuevo para ver cuáles siguen activos.",
     "held": {
       "one": "Ocupaba {size} de memoria. Ahora esa memoria está libre.",
       "other": "Ocupaban {size} de memoria. Ahora esa memoria está libre."
-    },
-    "notStopped": {
-      "one": "{n} programa no se detuvo",
-      "other": "{n} programas no se detuvieron"
     }
+  },
+  "settings": {
+    "title": "Configuración",
+    "language": "Idioma",
+    "keys": "Claves de API",
+    "keysAbout": "Para una IA que no tienes como app. Pagas cada revisión a su proveedor. Windows guarda la clave, y ByteBroom la envía solo a esa IA.",
+    "addKey": "Añadir clave",
+    "addKeyFor": "Añadir una clave de {app}",
+    "saveKey": "Guardar",
+    "saveKeyOf": "Guardar la clave de {app}",
+    "keySaved": "La clave de {app} está guardada",
+    "removeKey": "Quitar",
+    "removeKeyOf": "Quitar la clave de {app}",
+    "keyRemoved": "Se quitó la clave de {app}",
+    "keyNotSaved": "No se pudo guardar esta clave. Comprueba que la has copiado completa.",
+    "keyNotRemoved": "No se pudo quitar la clave. Inténtalo de nuevo.",
+    "version": "Versión {version}",
+    "newer": "La versión {version} está disponible",
+    "download": "Abrir la página de descarga",
+    "terms": "Términos y privacidad",
+    "read": "Leer"
   },
   "question": {
     "keep": "Por favor, mira una carpeta de proyecto en mi PC y dime si todavía la necesito. Solo lee. No cambies nada.\n\nCarpeta: \"{path}\"\nProyecto: \"{project}\"\nPor qué pregunto: una herramienta de limpieza quiere conservar esta carpeta. Dice: \"{reason}\"\n\nPor favor, responde con palabras sencillas. Puede que yo no conozca bien Git.\n1. ¿Qué trabajo sin terminar o sin guardar hay en esta carpeta?\n2. ¿Ese mismo trabajo ya está guardado en otro lugar, por ejemplo en la rama principal?\n3. ¿Todavía necesito esta carpeta, y qué perdería sin ella?",

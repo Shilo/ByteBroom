@@ -1,25 +1,25 @@
 import { AGES, ageFilter } from './ages';
-import { openTerms, scan } from './backend';
+import { scan } from './backend';
 import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type Inside } from './choose';
 import { forgetAnswer } from './advice';
 import { startCleanup } from './cleanup';
-import { action, button, el, setText } from './dom';
+import { action, button, el, setText, type Child } from './dom';
 import { findBox } from './find';
 import { number, plural } from './format';
-import { announce, announceHeader, focusTitle, sentences, show } from './frame';
-import { groupRow } from './group-row';
-import { filterByAge, freeBytes, groupItems, KINDS, looksFirst, type Listed, type MinDays } from './groups';
+import { announce, announceSoon, announceTitle, focusTitle, foot, isNarrow, isPaged, page, sentences, show, showPage, side, tools } from './frame';
+import { groupEntry } from './group-entry';
+import { groupPage, searchPage } from './group-page';
+import { filterByAge, freeBytes, groupItems, KINDS, looksFirst, type Group, type Listed, type MinDays } from './groups';
 import { t } from './i18n';
-import { icon } from './icons';
-import { languageBox } from './language';
-import type { Item, ScanEvent, Summary } from './model';
+import { icon, sign } from './icons';
+import type { Item, Kind, ScanEvent, Summary } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
 import { programs } from './programs';
 import { search } from './search';
-import { chatsLine, chosenLine, driveLines, droppedLine, headline, hiddenLine, newerLine, type Phase, type View } from './text';
+import { settings } from './settings';
+import { chosenAmount, chosenLine, driveLines, droppedLine, headline, hiddenLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
-import { updateLine } from './update';
 
 /** The core cleans nothing 30 minutes after a scan. One minute less, so that a slow review does not end in that. */
 const FRESH = 29 * 60 * 1000;
@@ -31,34 +31,33 @@ let items: Item[] = [];
 let allowed: Listed[] = [];
 /** What the search leaves of `allowed`. Only this can be ticked. */
 let shown: Listed[] = [];
+/** `shown` in its groups. */
+let groups: Group[] = [];
 let inside: Inside = new Map();
 let view: View;
+/** The group that was open last. Every other page leads back to it. */
+let last: Kind = 'packages';
 let folders = 0;
 /** Set once Git has started to check the projects. */
 let checking: { done: number; total: number } | null = null;
 let summary: Summary | null = null;
 let scanEnded = 0;
 let failure = '';
+/** A cleanup failed, so nobody knows what is left. */
+let isUnsure = false;
 /** Why something is not ticked any more. Said until the next tick. */
 let dropped = '';
-/** What the scan did when the page of the programs was opened. It goes on, and its result waits. */
-let away: Phase | null = null;
+/** The state of the scan that the open page shows. */
+let drawn: Phase | null = null;
 let redraw: ReturnType<typeof setTimeout> | undefined;
-let quiet: ReturnType<typeof setTimeout> | undefined;
 
 const isOld = () => phase === 'done' && Date.now() - scanEnded > FRESH;
+const isKind = (name: string): name is Kind => KINDS.includes(name as Kind);
 
-const scanButton = action({ class: 'button' }, start);
-const reviewButton = action({ class: 'button main' }, () => review(), t('choose.review'));
-const againButton = action({ class: 'button main' }, scanAgain, t('header.scanAgain'));
-const chosen = el('p', { class: 'chosen' });
-const note = el('p', { class: 'note' });
-const barText = el('div', {}, chosen, note);
-const bar = el('div', { class: 'inner' }, barText);
+// The sidebar: how much can go, how old it has to be, what kind it is, and what to know about it.
 
-const rows = KINDS.map(groupRow);
-const list = el('ul', { class: 'groups' }, ...rows.map(({ element }) => element));
-arrowKeys(list);
+const title = el('h1', { tabindex: '-1' });
+const problem = el('p', { class: 'problem' });
 
 const ages = ageFilter((next) => {
   days = next;
@@ -67,84 +66,170 @@ const ages = ageFilter((next) => {
   draw();
   const lost = items.filter(({ id }) => before.has(id) && !currentTicks().has(id));
   if (lost.length > 0) dropped = droppedLine(lost);
-  showList();
-  announceSoon(() => sentences(headline(view), dropped));
+  drawFoot();
+  // The review showed what was ticked before, and it deletes only what it showed.
+  if (page === 'review' || page === 'done') showList();
+  announceSoon(sentences(headline(view), dropped));
 });
+
+const entries = KINDS.map((kind) =>
+  groupEntry(
+    kind,
+    () => openGroup(kind),
+    // A person sees what they just chose. A narrow window has no room for both.
+    () => page !== 'search' && !isNarrow() && showGroup(kind),
+  ),
+);
+const left = programs(() => {
+  left.openPage();
+  drawFoot();
+  openPage();
+}, goBack);
+const nav = el('nav', {}, ...entries.map(({ element }) => element), el('hr'), left.entry);
+arrowKeys(nav);
+
+const drives = el('p', { class: 'drives' });
+const unreadable = el('div', { class: 'unreadable' });
+side.append(title, problem, ages.element, nav, el('div', { class: 'status' }, drives, unreadable));
+
+// The foot: the one way on.
+
+const progress = el('progress', { 'aria-label': t('header.scanning') });
+const note = el('p', { class: 'note' });
+const amount = el('span');
+const reviewButton = action({ class: 'go', 'data-page': 'review' }, () => page !== 'review' && review(), el('span', {}, t('choose.review')), amount);
+const againButton = action({ class: 'go' }, scanAgain);
+foot.append(progress, note, reviewButton, againButton);
+
+// The bar.
 
 const find = findBox(() => {
   drawList();
-  if (view.search) announceSoon(searchLine);
+  // Another page can be open while words stand in the box. Only a new word leads to what it finds.
+  if (view.search || page === 'search') showList();
+  showPage(view.search !== null);
+  announceSoon(view.search ? searchLine() : headline(view));
 });
-const progress = el('progress', { 'aria-label': t('header.scanning') });
-const slot = el('div', { class: 'slot' }, find.element, progress);
-
-const message = el('div', { class: 'message' });
-const unreadable = el('details', { class: 'unreadable' }, el('summary', {}, el('span'), icon('arrow')), el('ul'));
-const left = programs({
-  leaveList: () => {
-    away = phase;
-  },
-  backToList: () => {
-    const before = away;
-    away = null;
-    showList();
-    syncTicks();
-    scrollTo(0, 0);
-    // What happened meanwhile was not announced.
-    if (phase !== before) announceHeader();
-  },
+const scanWords = el('span');
+const scanButton = action({ class: 'tool' }, start, icon('scan'), scanWords);
+/** Said at the end of a scan too, because only one of two announcements can be heard. */
+let newVersion = '';
+const own = settings((words) => {
+  newVersion = words;
+  gear.classList.add('newer');
+  gear.title = sentences(t('settings.title'), words);
+  gear.setAttribute('aria-label', gear.title);
+  if (phase !== 'scanning') announce(words);
 });
-const language = languageBox();
-const terms = button({ class: 'link' }, openTerms, icon('file'), t('terms'), icon('out'));
-const update = updateLine();
-// Last, so that nothing moves when it comes.
-const foot = el('footer', {}, language, terms, update.element);
-const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable, foot);
+const gear = button({ class: 'tool', title: t('settings.title'), 'aria-label': t('settings.title'), 'data-page': 'settings' }, () => (page === 'settings' ? goBack() : openSettings()), icon('gear'));
+tools.append(find.element, scanButton, gear);
 
-function searchLine(): string {
-  // Also says when only the age filter hides the matches.
-  if (shown.length === 0) return message.textContent!;
-  return t(view.search?.similar ? 'search.countSimilar' : 'search.count', plural(shown.length));
+// What stands beside the sidebar.
+
+/** Lets the age filter show everything. */
+const showNewer = () =>
+  button({ class: 'link' }, () => {
+    ages.pick(0);
+    focusTitle();
+  }, t('filter.showAll'));
+
+function showGroup(kind: Kind) {
+  last = kind;
+  show({ ...groupPage(groups[KINDS.indexOf(kind)], view, showNewer), back: goBack });
+  syncTicks();
+  drawFoot();
 }
 
-/** Once, after the last key. */
-function announceSoon(text: () => string) {
-  clearTimeout(quiet);
-  quiet = setTimeout(() => announce(text()), 500);
+function showSearch() {
+  const { ids, similar } = view.search!;
+  const newer = ids.size - shown.length;
+  const notes: Child[] = [
+    similar && shown.length > 0 ? el('p', { class: 'about' }, t('search.similar')) : null,
+    newer > 0
+      ? el('p', { class: 'about' }, t(shown.length > 0 ? 'search.newerToo' : 'search.newer', { ...plural(newer), days }), ' ', showNewer())
+      : null,
+  ];
+  show({ ...searchPage(searchLine(), groups, view, notes), back: find.clear });
+  syncTicks();
+  drawFoot();
+}
+
+const showList = () => (view.search ? showSearch() : showGroup(last));
+
+function searchLine(): string {
+  if (view.search!.ids.size === 0) return t('search.nothing');
+  return t(view.search!.similar ? 'search.countSimilar' : 'search.count', plural(shown.length));
+}
+
+function openGroup(kind: Kind) {
+  showGroup(kind);
+  openPage();
+  announceTitle();
+}
+
+function openSettings() {
+  show({ name: 'settings', title: t('settings.title'), list: own.list, back: goBack });
+  drawFoot();
+  openPage();
+  focusTitle();
+  announceTitle();
+}
+
+/** In a narrow window, the page takes the place of the sidebar, which had the focus. */
+function openPage() {
+  const isCovered = isNarrow() && !isPaged();
+  showPage(true);
+  if (isCovered) focusTitle();
+}
+
+/** To the list, which is the sidebar in a narrow window. */
+function goBack() {
+  const way = document.querySelector<HTMLElement>(`button[data-page="${page}"]`);
+  showList();
+  showPage(false);
+  if (way) way.focus({ preventScroll: true });
+  else if (isNarrow()) title.focus({ preventScroll: true });
+  else focusTitle();
 }
 
 function draw() {
   clearTimeout(redraw);
   redraw = undefined;
   const now = Date.now();
+  const ended = phase !== 'scanning';
   inside = packagesInside(items);
   const held = holdCopies(items, inside);
   const byAge = AGES.map((own) => filterByAge(held, own, now, inside));
   ages.update(byAge.map(freeBytes));
   allowed = byAge[AGES.indexOf(days)];
-  limitTicks(allowed, inside, phase === 'done');
-  const ended = phase !== 'scanning';
+  limitTicks(allowed, inside, phase === 'done' && !isUnsure);
 
   scanButton.setAttribute('aria-disabled', String(!ended));
-  setText(scanButton, phase === 'scanning' ? t('header.scanning') : phase === 'failed' ? t('header.tryAgain') : t('header.scanAgain'));
+  scanButton.classList.toggle('scanning', !ended);
+  setText(scanWords, ended ? t('header.scanAgain') : t('header.scanning'));
+  scanButton.title = scanWords.textContent!;
+  // A narrow window has no room for the words.
+  scanButton.setAttribute('aria-label', scanButton.title);
+  find.input.disabled = !ended || items.length === 0;
+  own.allowLanguage(ended);
+  setText(problem, phase === 'failed' ? t('failed.details', { error: failure }) : '');
+  drives.replaceChildren(...driveLines(summary?.drives ?? []).map((line) => el('span', {}, line)));
 
-  // The same place as during a scan, so the list does not move when the scan ends.
-  ages.element.hidden = slot.hidden = ended && items.length === 0;
-  find.element.hidden = !ended;
-  // Another language starts a new scan, and only one can run.
-  language.hidden = !ended;
-  progress.hidden = ended;
   const older = new Set(allowed.map(({ id }) => id));
-  const newer = held.filter((item) => !older.has(item.id) && item.kind !== 'chats' && item.keep === null && !looksFirst(item));
   view = {
     phase,
     days,
     found: new Set(items.map(({ kind }) => kind)),
-    newer: { bytes: freeBytes(newer), count: newer.length },
+    newer: held.filter((item) => !older.has(item.id) && item.kind !== 'chats' && item.keep === null && !looksFirst(item)).length,
     groups: groupItems(allowed, allowed, inside),
     search: null,
   };
+  setText(title, headline(view));
   drawList();
+  if (page === 'search') showList();
+  // While a scan runs, a page says only what its group is, and that never changes.
+  else if (isKind(page) && (ended || drawn !== phase)) showGroup(page);
+  drawn = phase;
 }
 
 /** The part that a search changes. */
@@ -154,151 +239,121 @@ function drawList() {
   shown = found ? allowed.filter(({ id }) => found.ids.has(id)) : allowed;
   showItems(shown, found?.similar ?? false);
   view = { ...view, search: found };
-  const groups = found ? groupItems(shown, allowed, inside) : view.groups;
-  list.hidden = phase !== 'scanning' && shown.length === 0;
-  message.replaceChildren(...messages(view));
-  message.hidden = message.childElementCount === 0;
-  rows.forEach((row, index) => row.update(groups[index], view.groups[index], view));
-  showList();
-  // After `showList`, because the list may have been out of the window until now.
+  groups = found ? groupItems(shown, allowed, inside) : view.groups;
+  entries.forEach(({ update }, index) => update(groups[index], view));
   syncTicks();
+  drawFoot();
 }
 
-function showList() {
-  if (away) return;
-  show({
-    title: headline(view),
-    facts: statusLine(),
-    action: scanButton,
-    page,
-    bar: drawBar() ? bar : undefined,
-  });
-}
-
-/** The bar says what is chosen, or what to do. */
-function drawBar(): boolean {
+/** What the button at the bottom does now, or what to do first. Returns what is chosen, in words. */
+function drawFoot(): string {
   const plan = planOf(allowed, shown, currentTicks(), inside);
   const some = plan.items.length > 0;
-  const old = isOld();
-  const hidden = plan.hidden > 0 && !old;
-  setText(
-    chosen,
-    phase === 'scanning' ? t('choose.scanning') : old ? t('old.title') : some ? chosenLine(plan) : t('choose.none'),
-  );
-  chosen.classList.toggle('some', old || some);
-  note.replaceChildren(
-    ...(old
-      ? [t('old.hint')]
-      : hidden
-        ? [hiddenLine(plan), ' ', button({ class: 'link' }, find.clear, t('choose.showHidden'))]
-        : dropped
-          ? [dropped]
-          : plan.along > 0
-            ? [t('choose.along')]
-            : []),
-  );
-  note.hidden = note.childNodes.length === 0;
+  const isScanning = phase === 'scanning';
+  // These pages have nothing to do with the review.
+  const isAside = page === 'programs' || page === 'settings';
+  const canChoose = allowed.some(({ kind, keep }) => kind !== 'chats' && keep === null);
+  const again = phase === 'failed' || isUnsure || isOld();
+  progress.hidden = !isScanning;
+  reviewButton.hidden = again;
+  againButton.hidden = !again;
+  setText(againButton, phase === 'failed' ? t('header.tryAgain') : t('header.scanAgain'));
   reviewButton.setAttribute('aria-disabled', String(!some));
-  const main = phase === 'scanning' ? undefined : old ? againButton : reviewButton;
-  if (main && main.parentElement !== bar) bar.replaceChildren(barText, main);
-  if (!main) bar.replaceChildren(barText);
-  return phase === 'scanning' || (phase === 'done' && allowed.some(({ kind, keep }) => kind !== 'chats' && keep === null));
+  setText(amount, some ? chosenAmount(plan) : isScanning ? '' : isAside || !canChoose ? t('choose.none') : t('choose.tick'));
+  note.replaceChildren(
+    ...(isScanning
+      ? [statusLine()]
+      : phase === 'failed'
+        ? [view.found.size > 0 ? t('failed.partial') : '']
+        : isUnsure
+          ? [t('done.failedHint')]
+          : isOld()
+            ? [sentences(t('old.title'), t('old.hint'))]
+            : plan.hidden > 0
+              ? [hiddenLine(plan), ' ', button({ class: 'link' }, find.clear, t('choose.showHidden'))]
+              : [dropped || (some || (canChoose && !isAside) ? t('choose.until') : '')]),
+  );
+  return some ? chosenLine(plan) : t('choose.none');
+}
+
+function statusLine(): string {
+  if (checking) return t('header.checking', { ...plural(checking.total), done: number(checking.done) });
+  return folders === 0 ? t('header.starting') : t('header.folders', plural(folders));
 }
 
 onTick((copies) => {
   dropped = copies > 0 ? t('choose.droppedCopies', plural(copies)) : '';
-  showList();
-  announce(sentences(chosen.textContent, dropped));
+  announce(sentences(drawFoot(), dropped));
 });
 
-addEventListener('focus', () => {
-  if (page.isConnected && isOld()) showList();
-});
+addEventListener('focus', () => isOld() && drawFoot());
 
 /** `before` is how many items were on the list until a person kept some of them after a second opinion. */
-function review(before = 0, scrolled = scrollY) {
+function review(before = 0, wasPaged = isPaged()) {
   if (isOld()) {
-    showList();
+    drawFoot();
     againButton.focus();
-    announce(sentences(t('old.title'), t('old.hint')));
+    announce(note.textContent!);
     return;
   }
   const ticks = currentTicks();
   const plan = planOf(allowed, shown, ticks, inside);
   const count = plan.items.length;
+  const leave = () => {
+    showList();
+    showPage(wasPaged);
+  };
   startCleanup(plan, {
     drives: summary!.drives,
     isOld,
     goBack: () => {
-      showList();
-      scrollTo(0, scrolled);
+      leave();
       (isOld() ? againButton : reviewButton).focus({ preventScroll: true });
     },
     stay: Math.max(0, before - count),
     keep: (own) => {
       leaveOut(own);
       dropped = '';
-      if (currentTicks().size > 0) return review(before || count, scrolled);
-      showList();
-      scrollTo(0, scrolled);
+      syncTicks();
+      drawFoot();
+      if (currentTicks().size > 0) return review(before || count, wasPaged);
+      leave();
       focusTitle();
-      announce(chosen.textContent!);
+      announce(t('choose.none'));
     },
+    openSettings,
     cleaned: (results, drives) => {
       items = afterCleaning(items, results, inside);
       if (drives) summary!.drives = drives;
-    },
-    backToList: (results) => {
+      else isUnsure = true;
       chooseAgain(stillChosen(ticks, results));
       find.reset();
       dropped = '';
       draw();
-      scrollTo(0, 0);
-      focusTitle();
     },
+    backToList: goBack,
     scanAgain,
   });
+  showPage(true);
+  drawFoot();
 }
 
 function scanAgain() {
-  focusTitle();
   void start();
-}
-
-function statusLine(): string[] {
-  if (phase === 'failed') return [t('failed.details', { error: failure })];
-  if (summary) return [...driveLines(summary.drives), ...chatsLine(items)];
-  if (checking) return [t('header.checking', { ...plural(checking.total), done: number(checking.done) })];
-  return [folders === 0 ? t('header.starting') : t('header.folders', plural(folders))];
-}
-
-const line = (text: string, label?: string) =>
-  el('p', {}, text, ...(label ? [' ', button({ class: 'link' }, () => ages.pick(0), label)] : []));
-
-function messages(view: View): Node[] {
-  const { search } = view;
-  if (phase === 'scanning') return [];
-  const all: Node[] = [];
-  // First, because a list that is not complete must not be cleaned.
-  if (phase === 'failed' && view.found.size > 0) all.push(line(t('failed.partial')));
-  if (search) {
-    const newer = search.ids.size - shown.length;
-    if (search.ids.size === 0) all.push(line(t('search.nothing')));
-    if (search.similar && shown.length > 0) all.push(line(t('search.similar')));
-    if (newer > 0) all.push(line(t(shown.length > 0 ? 'search.newerToo' : 'search.newer', { ...plural(newer), days }), t('filter.showAll')));
-    return all;
-  }
-  if (phase === 'done' && view.found.size === 0) all.push(line(t('empty')));
-  const newer = newerLine(view);
-  if (newer) all.push(line(newer, t('filter.show')));
-  return all;
+  showGroup(last);
+  showPage(false);
+  (isNarrow() ? title : againButton).focus({ preventScroll: true });
 }
 
 function drawUnreadable(paths: string[]) {
-  unreadable.hidden = paths.length === 0;
-  unreadable.open = false;
-  setText(unreadable.querySelector('summary > span')!, t('unreadable', plural(paths.length)));
-  unreadable.querySelector('ul')!.replaceChildren(...paths.map((path) => el('li', {}, path)));
+  unreadable.replaceChildren(
+    ...(paths.length === 0
+      ? []
+      : [
+          button({ 'aria-describedby': 'unreadable' }, () => {}, sign('warning', 'look', t('unreadable.count', plural(paths.length)))),
+          el('div', { class: 'tip', role: 'tooltip', id: 'unreadable' }, t('unreadable.hint', plural(paths.length)), el('ul', {}, ...paths.map((path) => el('li', {}, path)))),
+        ]),
+  );
 }
 
 function receive(event: ScanEvent) {
@@ -322,7 +377,7 @@ function receive(event: ScanEvent) {
 function end(next: Phase) {
   phase = next;
   draw();
-  if (!away) announceHeader(update.text.textContent!);
+  announce(sentences(headline(view), newVersion));
 }
 
 async function start() {
@@ -335,6 +390,7 @@ async function start() {
   checking = null;
   progress.removeAttribute('value');
   summary = null;
+  isUnsure = false;
   dropped = '';
   announce(t('header.looking'));
   drawUnreadable([]);
@@ -350,4 +406,5 @@ async function start() {
 }
 
 start();
-void update.look();
+showGroup(last);
+void own.lookForUpdate();

@@ -1,7 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The window may call ByteBroom's own commands and nothing of Tauri's.",
+  "description": "The window may call ByteBroom's own commands. Of Tauri's, it gets only what its own title bar needs.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "core:window:allow-close",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-minimize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize"
+  ]
 }

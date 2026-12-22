@@ -12,8 +12,8 @@ export interface View {
   days: MinDays;
   /** The kinds that the scan found, before the age filter. */
   found: ReadonlySet<Kind>;
-  /** What could go, but is hidden by the age filter. */
-  newer: { bytes: number; count: number };
+  /** How many could go, but are hidden by the age filter. */
+  newer: number;
   /** What the age filter leaves. The headline speaks about this, also during a search. */
   groups: Group[];
   search: Found | null;
@@ -46,24 +46,9 @@ export function headline(view: View): string {
   if (groups.some((group) => group.lookCount > 0)) return t('header.onlyLook');
   if (groups.some((group) => group.freeCount > 0)) return t('header.almostNone');
   // Never "nothing" while the age filter hides something that could go.
-  if (view.newer.count > 0 || view.groups.every((group) => group.items.length === 0))
+  if (view.newer > 0 || view.groups.every((group) => group.items.length === 0))
     return t('header.noneThatOld', { days: view.days });
   return t('header.onlyKept');
-}
-
-/** Said when the list has almost nothing to offer only because of its age. */
-export function newerLine({ phase, newer, groups }: View): string | null {
-  const free = groups.reduce((sum, group) => (group.kind === 'chats' ? sum : sum + group.free), 0);
-  if (phase !== 'done' || newer.count === 0 || free >= MB) return null;
-  return newer.bytes >= MB
-    ? t('filter.newer', { size: roundSize(newer.bytes) })
-    : t('filter.newerCount', plural(newer.count));
-}
-
-/** `items` is all that the scan found: no age and no reason to stay makes chats take up less. */
-export function chatsLine(items: Item[]): string[] {
-  const bytes = bytesOf(items.filter(({ kind }) => kind === 'chats'));
-  return bytes >= MB ? [t('header.chats', { size: roundSize(bytes) })] : [];
 }
 
 const driveName = ({ name }: Drive) => name.replace(/\\$/, '');
@@ -77,28 +62,9 @@ export function amount(kind: Kind, { bytes, freeCount, items }: Group | Project)
   return freeCount === 0 ? '' : size(bytes);
 }
 
-/** Even hundreds of branches take almost no space, so their number helps too. */
-const branchCount = (kind: Kind, { freeCount }: Group | Project) =>
-  kind === 'branches' && freeCount > 0 ? [t('counts.branches', plural(freeCount))] : [];
-
 /** Chats cannot go anyway, so none of them "has to stay". */
-const allKept = (kind: Kind, { keptCount, items }: Group | Project) => kind !== 'chats' && keptCount === items.length;
-
-/** Why a closed row says less than what is in it. */
-const notFree = (kind: Kind, own: Group | Project) => [
-  ...(own.lookCount === 0 ? [] : [t('list.look', { ...plural(own.lookCount), size: size(own.lookBytes) })]),
-  ...(allKept(kind, own) ? [t('list.keptAll')] : []),
-];
-
-/** What a group is, and what needs attention. */
-export const groupLine = (group: Group): string[] => [
-  t(`groups.${group.kind}.about`),
-  ...branchCount(group.kind, group),
-  ...notFree(group.kind, group),
-];
-
-/** What a delete does to the items of a group. */
-export const happensLine = (group: Group): string[] => (allKept(group.kind, group) ? [] : [t(`groups.${group.kind}.happens`)]);
+export const allKept = (kind: Kind, { keptCount, items }: Group | Project) =>
+  kind !== 'chats' && items.length > 0 && keptCount === items.length;
 
 export function emptyLine(kind: Kind, { phase, found }: View): string {
   const hidden = found.has(kind);
@@ -106,10 +72,10 @@ export function emptyLine(kind: Kind, { phase, found }: View): string {
   return hidden ? t('list.nothingThatOld') : t('list.nothingFound');
 }
 
-export const projectLine = (kind: Kind, project: Project): string[] => [
-  ...branchCount(kind, project),
-  ...notFree(kind, project),
-  ...(project.where ? [project.where] : []),
+/** Even hundreds of branches take almost no space, so their number helps too. */
+export const projectLine = (kind: Kind, { freeCount, where }: Project): string[] => [
+  ...(kind === 'branches' && freeCount > 0 ? [t('counts.branches', plural(freeCount))] : []),
+  ...(where ? [where] : []),
 ];
 
 /** Some apps name folders for themselves, not for people. */
@@ -187,9 +153,15 @@ export const whereLine = (item: Item): string[] => [
   ...(item.copy ? [t('item.inCopy', { copy: item.copy })] : []),
 ];
 
-export function chosenLine({ items }: Plan): string {
+/** Short, for the button beside "Review". */
+export function chosenAmount({ items }: Plan): string {
   const bytes = bytesOf(items);
-  return bytes >= MB ? t('choose.size', { size: size(bytes) }) : t('choose.count', plural(items.length));
+  return bytes >= MB ? size(bytes) : t('choose.count', plural(items.length));
+}
+
+export function chosenLine(plan: Plan): string {
+  const bytes = bytesOf(plan.items);
+  return bytes >= MB ? t('choose.size', { size: size(bytes) }) : chosenAmount(plan);
 }
 
 export const hiddenLine = ({ hidden }: Plan) => t('choose.hidden', plural(hidden));
@@ -210,9 +182,18 @@ export function reviewTitle(plan: Plan): string {
   return bytes >= MB ? t('review.title', { size: size(bytes) }) : t('review.titleCount', count);
 }
 
+export function confirmText(plan: Plan): string {
+  const bytes = bytesOf(plan.items);
+  if (onlyBin(plan)) return t('review.confirmBin');
+  return bytes >= MB ? t('review.confirm', { size: size(bytes) }) : t('review.confirmCount', plural(plan.items.length));
+}
+
 /** Files such as `.env` do not make a copy "look first", but they are nowhere else either. */
+export const notInGit = ({ kind, newFiles, count }: Item) => kind === 'copies' && newFiles === 0 && count > 0;
+
+/** Said once for all copies. */
 export function notInGitLine({ copies }: Plan): string | null {
-  const own = copies.filter(({ newFiles, count }) => newFiles === 0 && count > 0);
+  const own = copies.filter(notInGit);
   return own.length === 0 ? null : t('review.notInGit', { ...plural(own.length), name: own[0].extras[0] });
 }
 

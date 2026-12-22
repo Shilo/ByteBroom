@@ -51,16 +51,4 @@ export function setText(element: Element, text: string) {
 }
 
 /** Short facts on one line. Each wraps as a whole. */
-export function setFacts(element: Element, facts: string[]) {
-  if (element.childElementCount === facts.length) {
-    facts.forEach((fact, index) => setText(element.children[index], fact));
-  } else {
-    element.replaceChildren(...facts.map((fact) => el('span', {}, fact)));
-  }
-}
-
-export function factsOf(facts: string[]) {
-  const element = el('p', { class: 'facts' });
-  setFacts(element, facts);
-  return element;
-}
+export const factsOf = (facts: string[]) => el('p', { class: 'facts' }, ...facts.map((fact) => el('span', {}, fact)));

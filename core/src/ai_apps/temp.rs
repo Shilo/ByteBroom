@@ -44,7 +44,9 @@ pub fn temp(places: &Places, known: &Known) -> Found {
 /// The data of test browsers. The tool that starts one deletes them when it closes the browser, so
 /// they stay if it was stopped before that.
 fn browsers(found: &mut Found, known: &Known, home: &Path, temp: &Path) {
-    let folders = found.folders(temp);
+    let mut folders = found.folders(temp);
+    // `scratch` judges what is in there, chat by chat.
+    folders.retain(|folder| name(folder) != "claude");
     for part in for_each(&folders, |folder| {
         let mut found = Found::default();
         if let Some(tool) = browser_tool(folder)
@@ -70,11 +72,14 @@ fn browser_tool(folder: &Path) -> Option<&'static str> {
     } else if is_from("puppeteer_dev_") {
         Some("Puppeteer")
     } else {
+        // Never follows a link.
+        let has = |name| folder.join(name).symlink_metadata().ok();
+        let has_file = |name| has(name).is_some_and(|found| found.is_file());
         // The browser writes this file if it was told to take commands at any free port.
-        let has = |name| folder.join(name);
-        let is_controlled = has("DevToolsActivePort").is_file();
+        let is_controlled = has_file("DevToolsActivePort");
         // With a port that somebody chose it does not, but its data look the same.
-        let is_browser = has("Local State").is_file() && has("Default").is_dir();
+        let is_browser =
+            has_file("Local State") && has("Default").is_some_and(|found| found.is_dir());
         (is_controlled || is_browser).then_some("Chromium")
     }
 }
@@ -340,6 +345,8 @@ mod tests {
         // One that chooses the port too leaves this.
         home.temp_file("edge-9222/Local State", 60);
         home.temp_file("edge-9222/Default/History", 20);
+        // `scratch` judges what the chats have in here, chat by chat.
+        home.temp_file("claude/DevToolsActivePort", 1);
         home.temp_file("some-app/Local State", 80);
         home.temp_file("other-app/Default/a.txt", 80);
         home.temp_file("playwright-report/index.html", 160);

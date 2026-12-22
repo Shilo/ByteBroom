@@ -316,7 +316,7 @@ mod testing {
             let mut groups = std::collections::BTreeMap::<String, (u32, u32, u64)>::new();
             for item in &found.items {
                 let group = groups
-                    .entry(format!("{:?} {:?}", item.app.unwrap(), item.keep))
+                    .entry(format!("{:?} {:?}", item.app, item.keep))
                     .or_default();
                 *group = (group.0 + 1, group.1 + item.count, group.2 + item.bytes);
             }

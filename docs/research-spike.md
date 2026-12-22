@@ -48,7 +48,7 @@ C: has 122 GB free. Nothing is deleted until you confirm.
 ```
 
 1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
-2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days ago (default), over 7 days ago, or any time. Packages count as changed when their project did, because they keep their old dates while somebody works in it every day.
+2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days ago (default), over 7 days ago, or any time. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
 3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." Cancel is the default button.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
 

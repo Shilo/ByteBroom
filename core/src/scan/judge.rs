@@ -156,6 +156,13 @@ impl<'a> Judge<'a> {
 
     /// Packages in a checkout. Without Git's answer they are shown, but have to stay.
     fn packages(&self, checkout: Id, state: Option<&State>) -> Vec<Item> {
+        // Other checkouts say nothing about this project. Neither does Git's own folder, because
+        // apps fetch and refresh it in the background.
+        let mut others: HashSet<_> = self.order.iter().copied().collect();
+        others.extend(self.tree.below(checkout, Path::new(".git")));
+        // Packages count: whoever only runs the project every day changes nothing else, and a
+        // session that works in it needs all of them.
+        let project_changed = self.tree.size(checkout, &others).newest;
         let mut accepted = HashSet::new();
         let mut items = Vec::new();
         // Parents come first, so packages inside packages are never counted twice.
@@ -181,7 +188,7 @@ impl<'a> Judge<'a> {
             } else if self.linked.contains(&id) {
                 Some(Keep::Linked)
             } else {
-                self.is_busy(size.newest).then_some(Keep::Busy)
+                self.is_busy(project_changed).then_some(Keep::Busy)
             };
             // Copies share their project's heading, so the row has to say which copy it is.
             let is_copy = self.copies.contains_key(&checkout);
@@ -191,21 +198,10 @@ impl<'a> Judge<'a> {
                 path: text(&self.tree.path(id)),
                 bytes: size.bytes,
                 last_changed: size.newest,
+                project_changed,
                 keep,
                 ..item
             });
-        }
-        // Other checkouts say nothing about this project. Neither does Git's own folder, because
-        // apps fetch and refresh it in the background.
-        let mut others = accepted.clone();
-        others.extend(self.order.iter().filter(|&&id| id != checkout));
-        others.extend(self.tree.below(checkout, Path::new(".git")));
-        let project_changed = self.tree.size(checkout, &others).newest;
-        for item in &mut items {
-            item.project_changed = project_changed;
-            // A session that works in the project needs its packages, even when they are old.
-            let is_busy = self.is_busy(project_changed).then_some(Keep::Busy);
-            item.keep = item.keep.or(is_busy);
         }
         self.counted.lock().unwrap().extend(accepted);
         items

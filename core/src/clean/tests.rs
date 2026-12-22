@@ -712,6 +712,23 @@ fn everything_a_program_uses_stays_as_it_was() {
 // Packages
 
 #[test]
+fn packages_are_as_new_as_the_build_beside_them() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "node_modules/\n.next/\n");
+    lab.commit("app");
+    lab.write("app/node_modules/x", "x");
+    lab.write("app/.next/x", "x");
+    age(&lab.root);
+    let hour_ago = SystemTime::now() - Duration::from_secs(3600);
+    set_time(&lab.path("app/.next/x"), hour_ago);
+    let packages = find(&lab.look(), Kind::Packages, "node_modules");
+    let day_ago = hour_ago - Duration::from_secs(86_400);
+    let day_ago = day_ago.duration_since(UNIX_EPOCH).unwrap().as_millis();
+    let changed = packages.last_changed.max(packages.project_changed);
+    assert!(u128::from(changed.unwrap()) > day_ago);
+}
+
+#[test]
 fn deletes_read_only_files_and_long_paths_but_nothing_behind_a_link() {
     let lab = Lab::new();
     lab.write("app/node_modules/dep/read-only", "12345");

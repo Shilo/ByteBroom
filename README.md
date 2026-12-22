@@ -6,8 +6,8 @@ Find, review, and remove stale AI conversations, Git branches, worktrees, caches
 development environment.
 
 > [!NOTE]
-> ByteBroom is in the planning stage. There is nothing to install yet, and the features below describe the planned
-> first version.
+> ByteBroom is in early development. The current version scans and shows what it finds. It has no delete button yet,
+> and there is no installer. You can [build it yourself](#try-the-scan) on Windows 11.
 
 AI coding tools leave a lot behind. Each session can add a worktree, a branch, a transcript, and caches, often in
 folders you never open. ByteBroom brings those leftovers into one place, so you can see what is using your disk and
@@ -34,6 +34,20 @@ German, French, Korean, Turkish, and Indonesian.
 2. **Review.** See each item's size and why it looks stale.
 3. **Confirm.** Choose what to remove. You can ask for an optional AI review first.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
+
+Steps 3 and 4 are planned.
+
+## Try the scan
+
+You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.12 or newer, and [Rust](https://rustup.rs).
+
+```sh
+npm ci
+npm run tauri -- build --no-bundle
+```
+
+Then open `target/release/bytebroom.exe`. It only reads your files. A scan takes from half a minute to a few minutes,
+depending on how many folders you have and how busy your PC is.
 
 ## Built to protect your work
 

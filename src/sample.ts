@@ -267,3 +267,7 @@ export async function openFolder(path: string): Promise<void> {
   if (path.endsWith('target')) throw 'not a folder';
   console.info('Open folder', path);
 }
+
+export async function openTerms(): Promise<void> {
+  console.info('Open the terms');
+}

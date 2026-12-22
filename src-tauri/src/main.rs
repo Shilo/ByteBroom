@@ -5,6 +5,7 @@ mod desk;
 mod programs;
 
 use std::ffi::OsStr;
+use std::fmt::Display;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -126,10 +127,21 @@ fn open_folder(path: String) -> Result<(), String> {
     }
     // A name cannot hold a quote, and Explorer takes a forward slash for an option.
     let path: PathBuf = path.components().collect();
+    explorer(path.display())
+}
+
+/// Shows the terms in the browser. The window cannot name another page.
+#[tauri::command]
+fn open_terms() -> Result<(), String> {
+    explorer("https://github.com/Shilo/Shilo/blob/main/TERMS.md")
+}
+
+/// Opens a folder, or a web page in the browser.
+fn explorer(target: impl Display) -> Result<(), String> {
     // By its full path, or Windows would look for it beside `bytebroom.exe` first.
     let windows = windows_folder().ok_or("Windows has no folder")?;
     std::process::Command::new(windows.join("explorer.exe"))
-        .raw_arg(format!("\"{}\"", path.display()))
+        .raw_arg(format!("\"{target}\""))
         .spawn()
         .map(drop)
         .map_err(|error| error.to_string())
@@ -167,7 +179,8 @@ fn main() {
             stop_asking,
             look_at_programs,
             stop_programs,
-            open_folder
+            open_folder,
+            open_terms
         ])
         .run(tauri::generate_context!())
         .expect("ByteBroom could not start");

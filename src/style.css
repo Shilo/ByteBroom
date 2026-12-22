@@ -280,16 +280,27 @@ fieldset.depth {
   gap: 0.5rem;
 }
 
-/* Language */
+/* Language and terms */
 
+footer,
 .language {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.75rem;
+}
+
+footer {
   margin-top: 1.5rem;
   font-size: 0.8125rem;
   color: var(--quiet);
+}
+
+footer > .link {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: auto;
 }
 
 select.button {

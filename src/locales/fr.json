@@ -1,5 +1,6 @@
 {
   "language": "Langue",
+  "terms": "Conditions et confidentialité",
   "header": {
     "looking": "Recherche d’espace à libérer",
     "total": "Vous pourriez libérer {size}",

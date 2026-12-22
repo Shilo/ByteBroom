@@ -1,5 +1,5 @@
 import { AGES, ageFilter } from './ages';
-import { scan } from './backend';
+import { openTerms, scan } from './backend';
 import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type Inside } from './choose';
 import { startCleanup } from './cleanup';
 import { action, button, el, setText } from './dom';
@@ -93,7 +93,9 @@ const left = programs({
   },
 });
 const language = languageBox();
-const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable, language);
+const terms = button({ class: 'link' }, openTerms, icon('file'), t('terms'), icon('out'));
+const foot = el('footer', {}, language, terms);
+const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable, foot);
 
 function searchLine(): string {
   // Also says when only the age filter hides the matches.

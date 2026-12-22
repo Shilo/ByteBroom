@@ -5,6 +5,8 @@ const PATHS = {
   warning: 'M8 2 14.5 13.5h-13ZM8 6.25v3.5M8 11.6v.15',
   search: 'M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Zm-1.3 3.2L14 14',
   clear: 'm4 4 8 8M12 4l-8 8',
+  file: 'M9.25 1.75H4.5a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V5ZM9.25 1.75V5h3.25M6 8.25h4M6 11h4',
+  out: 'M6 4h6v6M12 4l-8 8',
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

@@ -45,6 +45,11 @@ export async function openFolder(path: string): Promise<void> {
   await invoke('open_folder', { path });
 }
 
+export async function openTerms(): Promise<void> {
+  if (sample) return sample.openTerms();
+  await invoke('open_terms');
+}
+
 export async function lookAtPrograms(): Promise<Shown> {
   return sample ? sample.lookAtPrograms() : invoke('look_at_programs');
 }

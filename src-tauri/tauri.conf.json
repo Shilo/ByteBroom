@@ -24,6 +24,13 @@
     "targets": ["nsis"],
     "publisher": "Shilo",
     "icon": ["icons/icon.ico", "icons/icon.png"],
-    "windows": { "nsis": { "installMode": "currentUser" } }
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/installer.bmp"
+      }
+    }
   }
 }

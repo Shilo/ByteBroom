@@ -2,9 +2,11 @@
 
 Use these files to link to ByteBroom, feature it in a project, or write about it.
 
+The icon is a solid B, the sign for a byte, with a broom inside.
+
 ## Logos
 
-All logos have transparent backgrounds. The previews follow your theme. Choose the `-light` file for a light background and the plain filename for a dark one.
+All logos have transparent backgrounds. In the horizontal logo, the icon is the first letter of the name. The previews follow your theme. Choose the `-light` file for a light background and the plain filename for a dark one.
 
 | Preview | Best for | Download |
 | --- | --- | --- |
@@ -13,32 +15,34 @@ All logos have transparent backgrounds. The previews follow your theme. Choose t
 
 ## Icons
 
-The app icon has its own green background. The broom, called the mark, is transparent.
+The icon has no background: the B is its whole shape, and the same file works on light and dark. The mark is the icon in one color, with the broom cut out.
 
 | Preview | Best for | Download |
 | --- | --- | --- |
-| <img src="../public/brand/icon.svg" width="80" alt="ByteBroom broom on a green tile"> | Avatars, app tiles and square links at 32 px and larger | [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/icon.svg) · [PNG 1024 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/icon.png) |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="../public/brand/mark.svg"><img src="../public/brand/mark-light.svg" width="64" alt="ByteBroom broom"></picture> | The broom alone, where the name already appears nearby | Dark background [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/mark.svg)<br>Light background [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/mark-light.svg) |
-| <img src="../public/brand/favicon.svg" width="32" alt="ByteBroom favicon"> | Browser tabs and small links | [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon.svg) · [ICO 16 to 48 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon.ico) · [PNG 16 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-16.png) · [32 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-32.png) · [48 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-48.png) |
+| <img src="../public/brand/icon.svg" width="80" alt="ByteBroom icon, a violet B with a broom inside"> | Avatars, app lists and square links at 32 px and larger | [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/icon.svg) · [PNG 1024 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/icon.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../public/brand/mark.svg"><img src="../public/brand/mark-light.svg" width="64" alt="ByteBroom mark, a B with a broom cut out"></picture> | One-color printing, and colored backgrounds that clash with violet | Dark background [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/mark.svg)<br>Light background [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/mark-light.svg) |
+| <img src="../public/brand/favicon.svg" width="32" alt="ByteBroom favicon"> | Browser tabs and small links, with fewer details | [SVG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon.svg) · [ICO 16 to 48 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon.ico) · [PNG 16 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-16.png) · [32 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-32.png) · [48 px](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/brand/favicon-48.png) |
 
 ## Social preview
 
 Link previews and the GitHub repository share this 1280 × 640 image. [Download PNG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/og.png).
 
-<img src="../public/og.png" alt="A broom sweeps a pile of zeros and ones below the name ByteBroom and the line Sweep away dev trash and turn wasted bytes into free space" width="640">
+<img src="../public/og.png" alt="A broom pushes a pile of violet blocks aside, next to the name ByteBroom and the line Sweep away dev trash and turn wasted bytes into free space" width="640">
 
 ## Colors
 
 | Name | Hex | Use |
 | --- | --- | --- |
-| Broom green | `#1F6F5C` | Icon tile; "Broom" and the handle on light backgrounds |
-| Straw | `#F2C14E` | Bristles; "Broom" on dark backgrounds |
-| Cream | `#F3E6C8` | Handle and "Byte" on dark backgrounds |
-| Brick | `#D9573F` | Band that holds the bristles |
-| Bark | `#B9862A` | Lines in the bristles |
-| Ink | `#181C1A` | "Byte" on light backgrounds |
-| Mint | `#7FD0B6` | Bytes on the social preview |
-| Night | `#141716` | Social preview background |
+| Violet | `#7457E8` | The B; "Broom" on light backgrounds |
+| Straw | `#FFBD66` | Bristles |
+| White | `#FFFFFF` | Handle; the mark on dark backgrounds |
+| Lilac | `#B3A2FB` | "Broom" on dark backgrounds; buttons and links in the dark app window |
+| Ink | `#1C1830` | "Byte" and the mark on light backgrounds; text in the light app window |
+| Snow | `#F3F1FA` | "Byte" on dark backgrounds; the catchphrase on the social preview |
+| Night | `#151419` | Background of the social preview, the installer picture, and the dark app window |
+| Plum | `#4A37A0` | Dark blocks on the social preview |
+
+The app window uses the same violet family. Its buttons and links are a darker violet, `#5F41D6`, in the light window, so that text on them is easy to read. Its grays have a touch of violet. Warnings stay amber and delete buttons stay red, so that they never look like the brand. All colors of the window are at the top of [style.css](../src/style.css).
 
 ## Link to ByteBroom
 
@@ -65,8 +69,9 @@ For a square link, save `icon.svg` in the same folder.
 
 - Write **ByteBroom** as one word with two capital Bs.
 - Leave at least the width of the broom's handle clear around the logo.
+- Don't put the icon on a tile or in a frame. It has its own shape.
 - Keep the proportions and colors intact. Don't stretch, rotate, recolor or add effects to the artwork.
-- Use a plain background with enough contrast. Use the icon if the name would be too small.
+- Use a plain background with enough contrast. On a violet or strongly colored one, use the mark. Use the icon if the name would be too small.
 - Don't use the artwork as your own mark or suggest that ByteBroom endorses or sponsors your project.
 
 ByteBroom uses the [MIT license](../LICENSE). For questions about the artwork, [open an issue](https://github.com/Shilo/ByteBroom/issues/new).
@@ -77,20 +82,21 @@ ByteBroom uses the [MIT license](../LICENSE). For questions about the artwork, [
 
 This section is for contributors.
 
-The logo puts the broom of the app icon next to the name, without the green square. "Broom" has the color of the bristles on dark backgrounds and the green of the icon on light ones. The name is set in Outfit under the Open Font License. The letters are outlined paths, so no font has to be installed.
+The icon follows the [Windows guidelines](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-design): one solid shape, one literal picture, few details, and enough contrast on light and dark. The exception is the letter, because B means byte. The taskbar shows it at only 24 px, so the small sizes have their own drawings on whole pixels. The name is set in Nunito under the Open Font License. The letters are outlined paths, so no font has to be installed.
 
 ### Masters
 
 | File | What it is |
 | --- | --- |
 | [src-tauri/icons/icon.svg](../src-tauri/icons/icon.svg) | The app icon |
-| [src-tauri/icons/icon.ico](../src-tauri/icons/icon.ico) | The same icon in the sizes Windows uses; the favicons come from it |
-| [scripts/brand/wordmark.svg](../scripts/brand/wordmark.svg) | The name |
+| [scripts/brand/icon-16.svg](../scripts/brand/icon-16.svg) | The icon for 16 and 32 px |
+| [scripts/brand/icon-24.svg](../scripts/brand/icon-24.svg) | The icon for 24 and 48 px |
+| [scripts/brand/wordmark.svg](../scripts/brand/wordmark.svg) | The name; its first path is the B that the icon replaces |
 | [scripts/brand/og-tagline.svg](../scripts/brand/og-tagline.svg) | The catchphrase of the social preview |
 
 ### Rebuild the exports
 
-Run the [brand script](../scripts/brand.py) from the repository root with [uv](https://docs.astral.sh/uv/). It makes everything in [public/](../public/). Commit the results with the masters.
+Run the [brand script](../scripts/brand.py) from the repository root with [uv](https://docs.astral.sh/uv/). It makes everything in [public/](../public/), and the other files in [src-tauri/icons/](../src-tauri/icons/): `icon.ico` for the app and its installer, `icon.png`, and `installer.bmp`. Commit the results with the masters.
 
 ```sh
 uv run scripts/brand.py
@@ -98,7 +104,7 @@ uv run scripts/brand.py
 
 ### Update the social preview
 
-[og.png](../public/og.png) is an opaque 1280 × 640 PNG under 1 MB. Keep the broom and the text at least 64 px from each side and 32 px from the top and bottom, with nothing behind the text. `crest` in the brand script is the shape of the pile. [index.html](../index.html) names the image in its Open Graph tags. After a change, update the `og:image:alt` text there and the alt text above. Then upload the same file in the [repository settings](https://github.com/Shilo/ByteBroom/settings) under **General → Social preview → Edit**, because GitHub keeps its own copy.
+[og.png](../public/og.png) is an opaque 1280 × 640 PNG under 1 MB. Keep the broom and the text at least 64 px from each side and 32 px from the top and bottom, with nothing behind the text. `pile` in the brand script draws the blocks. [index.html](../index.html) names the image in its Open Graph tags. After a change, update the `og:image:alt` text there and the alt text above. Then upload the same file in the [repository settings](https://github.com/Shilo/ByteBroom/settings) under **General → Social preview → Edit**, because GitHub keeps its own copy.
 
 ### Product copy
 

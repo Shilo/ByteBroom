@@ -83,11 +83,14 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 |---|---|
 | **1** | Scan, packages and build files, project copies, temporary files, finished branches. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button. Windows, English. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
-| **3, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
+| **3** | Stale processes that AI development left running, such as `node` servers and test browsers. Only processes linked to a project or an AI app, never system programs or normal apps. |
+| **4, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
 
-**Never:** automatic cleaning, editing app databases, forced removal, squash or pull request detection, backup refs, quarantine folders, treemaps, plugins, accounts, telemetry.
+Stale processes wait for a read-only test on real workdays: ByteBroom must first tell a stale process from one an agent still uses.
+
+**Never:** general CPU, GPU, or RAM optimizing, automatic cleaning, editing app databases, forced removal, squash or pull request detection, backup refs, quarantine folders, treemaps, plugins, accounts, telemetry.
 
 ## Technical stack
 
@@ -133,6 +136,7 @@ Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code 
 2. **Stack:** Tauri 2, as recommended.
 3. **Deletion:** the kind of item decides, with no setting, as recommended.
 4. **Screen:** the single list above. Simplicity and ease of use come first.
+5. **Stale processes:** added as release 3, after chats. Nothing is ticked in advance, and each one is checked again before it is stopped.
 
 ## What building the scan changed
 

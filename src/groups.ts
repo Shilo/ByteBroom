@@ -10,8 +10,10 @@ interface Totals {
   items: Item[];
   /** What cleaning up would free. Items that have to stay or need a look first never count. */
   free: number;
+  /** The packages in these copies, which go along. They count in their own group, so never add both. */
+  packages: number;
   freeCount: number;
-  /** Copies to look at first. */
+  /** Items to look at first. */
   lookCount: number;
   keptCount: number;
 }
@@ -30,8 +32,16 @@ export interface Group extends Totals {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** New files that nobody added to Git can be work that exists nowhere else. */
-export const looksFirst = (item: Item) => item.keep === null && item.newFiles > 0;
+/** An item as the list shows it. `lookInside` are the packages in a copy that need a look first. */
+export type Listed = Item & { lookInside?: Item[] };
+
+/** New files can be work that exists nowhere else, also in packages that go along with a copy. */
+export const looksFirst = (item: Listed) => item.keep === null && (item.newFiles > 0 || !!item.lookInside?.length);
+
+const isFree = (item: Item) => item.keep === null && !looksFirst(item);
+
+/** What cleaning up would free. Chats are only shown, so they are never part of it. */
+export const freeBytes = (items: Item[]) => bytesOf(items.filter((item) => item.kind !== 'chats' && isFree(item)));
 
 /** Packages are as new as their project: they keep their old dates while somebody works in it every day. */
 export const changedAt = ({ lastChanged, projectChanged }: Item) =>
@@ -60,12 +70,16 @@ function groupBy<T, Key>(values: T[], keyOf: (value: T) => Key): Map<Key, T[]> {
   return groups;
 }
 
-function totals(items: Item[]): Totals {
+const packagesIn = (items: Item[], inside: Inside) =>
+  items.reduce((sum, { id }) => sum + bytesOf(inside.get(id) ?? []), 0);
+
+function totals(items: Item[], inside: Inside): Totals {
   const lookCount = items.filter(looksFirst).length;
-  const free = items.filter((item) => item.keep === null && !looksFirst(item));
+  const free = items.filter(isFree);
   return {
     items,
     free: bytesOf(free),
+    packages: packagesIn(free, inside),
     freeCount: free.length,
     lookCount,
     keptCount: items.length - free.length - lookCount,
@@ -74,18 +88,21 @@ function totals(items: Item[]): Totals {
 
 const rank = (item: Item) => (item.keep !== null ? 2 : looksFirst(item) ? 1 : 0);
 
-const compareItems = (a: Item, b: Item) =>
-  rank(a) - rank(b) || b.bytes - a.bytes || a.name.localeCompare(b.name);
+/** A copy counts with its packages here, because ticking it frees both. */
+const compareItems = (inside: Inside) => {
+  const all = (item: Item) => item.bytes + packagesIn([item], inside);
+  return (a: Item, b: Item) => rank(a) - rank(b) || all(b) - all(a) || a.name.localeCompare(b.name);
+};
 
 const compareProjects = (a: Project, b: Project) =>
-  b.free - a.free || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
+  b.free + b.packages - a.free - a.packages || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
 
 const keyOf = (item: Item) => item.projectPath || item.project;
 
-function projectsOf(items: Item[], among: Item[]): Project[] {
+function projectsOf(items: Item[], among: Item[], inside: Inside): Project[] {
   const byKey = groupBy(items, keyOf);
   const projects = [...byKey].map(([key, own]) => ({
-    ...totals(own.sort(compareItems)),
+    ...totals(own.sort(compareItems(inside)), inside),
     key,
     name: own[0].project,
     where: null as string | null,
@@ -101,11 +118,11 @@ export const sameNames = (items: Item[]) =>
   new Set([...groupBy(items, (item) => `${item.name}\n${item.copy ?? ''}`).values()].filter((own) => own.length > 1).flat());
 
 /** `among` also has what a search hides: a project keeps its place when only its namesake is hidden. */
-export function groupItems(items: Item[], among = items): Group[] {
+export function groupItems(items: Item[], among = items, inside: Inside = new Map()): Group[] {
   const byKind = groupBy(items, (item) => item.kind);
   const amongByKind = groupBy(among, (item) => item.kind);
   return KINDS.map((kind) => {
     const own = byKind.get(kind) ?? [];
-    return { ...totals(own), kind, projects: projectsOf(own, amongByKind.get(kind) ?? []) };
+    return { ...totals(own, inside), kind, projects: projectsOf(own, amongByKind.get(kind) ?? [], inside) };
   });
 }

@@ -4,37 +4,43 @@
     "total": "You could free up {size}",
     "almostNone": "Almost no space to free up",
     "onlyKept": "Nothing to free up right now",
-    "noneThatOld": "Nothing is that old",
+    "noneThatOld": "Nothing older than {days} days",
     "nothing": "Nothing to clean up",
     "failed": "The scan stopped early",
     "starting": "Starting to look",
     "folders": { "one": "Looked in {n} folder so far", "other": "Looked in {n} folders so far" },
-    "checking": {
-      "one": "Checked {done} of {n} project for unsaved work",
-      "other": "Checked {done} of {n} projects for unsaved work"
-    },
-    "chats": "Chats take up another {size}",
-    "drive": "{drive} has {size} free",
+    "checking": { "one": "Checked {done} of {n} project", "other": "Checked {done} of {n} projects" },
+    "drive": "{drive} {size} free",
     "scanning": "Scanning",
     "scanAgain": "Scan again",
     "tryAgain": "Try again",
-    "onlyLook": "Some copies need a look first",
-    "safe": "Nothing is deleted until you confirm.",
-    "hint": "Tick what can go. Nothing is deleted until you confirm."
+    "onlyLook": "Some things need a look first",
+    "chats": "Chats take up another {size}"
   },
   "filter": {
     "label": "Last changed",
     "any": "Any time",
     "days": "Over {days} days ago",
-    "nothing": "Nothing was last changed over {days} days ago.",
-    "showAll": "Show everything"
+    "showAll": "Show any time",
+    "newer": "{size} is newer.",
+    "newerCount": { "one": "{n} item is newer.", "other": "{n} items are newer." },
+    "show": "Show it"
   },
   "search": {
-    "label": "Search",
-    "similar": "No exact match. These names are similar.",
-    "none": "No match",
+    "label": "Find a project, copy, or branch",
+    "clear": "Clear the search",
+    "count": { "one": "{n} match", "other": "{n} matches" },
+    "countSimilar": { "one": "No exact match, {n} similar name", "other": "No exact match, {n} similar names" },
+    "similar": "Nothing has exactly this name. These names are similar, so tick them one by one.",
     "nothing": "Nothing matches your search.",
-    "newer": "There is a match, but not one that was last changed over {days} days ago."
+    "newer": {
+      "one": "{n} match changed in the last {days} days.",
+      "other": "{n} matches changed in the last {days} days."
+    },
+    "newerToo": {
+      "one": "{n} more match changed in the last {days} days.",
+      "other": "{n} more matches changed in the last {days} days."
+    }
   },
   "empty": "ByteBroom found no leftovers from AI apps, no packages, and no build files on this PC.",
   "failed": {
@@ -48,45 +54,46 @@
   "groups": {
     "packages": {
       "name": "Packages and build files",
-      "about": "Your tools download or build these again the next time you need them."
+      "happens": "Deleted for good. Your tools make them again.",
+      "about": "Your tools can download or build these again. That takes time and often internet."
     },
     "copies": {
       "name": "Extra project copies",
-      "about": "Separate folders, mostly made by AI apps to work in. Git calls them worktrees."
+      "happens": "Go to the Recycle Bin.",
+      "about": "Second copies of your projects, mostly made by AI apps to work in.",
+      "happensWithPackages": "Go to the Recycle Bin. Their packages go for good: {size}"
     },
     "temp": {
       "name": "Temporary files",
+      "happens": "Go to the Recycle Bin.",
       "about": "Scratch folders, screenshots, and logs left behind by AI apps."
     },
     "branches": {
       "name": "Finished branches",
-      "about": "Their work is already in the main branch, on this PC or online. They take up almost no space."
+      "happens": "Deleted for good. Their work stays in the main branch.",
+      "about": "Old lines of work that are already part of the main project. Removing them only tidies up."
     },
     "chats": {
       "name": "Chats",
-      "about": "Your past conversations with AI apps. Cleaning chats comes later."
+      "happens": "Only shown. ByteBroom cannot delete them yet.",
+      "about": "Your past conversations with AI apps."
     }
   },
   "list": {
     "nothingYet": "Nothing yet",
     "nothingFound": "Nothing found",
     "nothingThatOld": "Nothing that old",
-    "nothingToFree": "Nothing to free",
-    "biggest": "Biggest: \"{project}\", {size}",
-    "onlyProject": "All in \"{project}\"",
-    "keptSome": { "one": "{n} has to stay", "other": "{n} have to stay" },
+    "onlyProject": "All in \"{project}\".",
     "keptAll": "Everything here has to stay",
-    "stillLooking": "Still looking. The full list comes when the scan ends.",
-    "showFull": "The scan is done. Show the full list",
-    "keptHeading": "Has to stay",
     "showMore": "Show all {n}",
     "lookHeading": "Look first",
-    "look": { "one": "{n} to look at first", "other": "{n} to look at first" }
+    "look": { "one": "{n} to look at first", "other": "{n} to look at first" },
+    "kept": { "one": "{n} has to stay", "other": "{n} have to stay" },
+    "lookHint": "Tick these one by one. They may hold your only copy of something.",
+    "nothingThatOldYet": "Nothing that old yet",
+    "packagesToo": "Their packages go too: {size}"
   },
   "counts": {
-    "packages": { "one": "{n} folder", "other": "{n} folders" },
-    "copies": { "one": "{n} copy", "other": "{n} copies" },
-    "temp": { "one": "{n} item", "other": "{n} items" },
     "branches": { "one": "{n} branch", "other": "{n} branches" },
     "chats": { "one": "{n} chat", "other": "{n} chats" },
     "files": { "one": "{n} file", "other": "{n} files" },
@@ -99,13 +106,10 @@
     "madeBy": "Made by {app}",
     "quoted": "\"{name}\"",
     "extras": {
-      "one": "{n} file here is not in Git: {names}. It may be your only copy.",
-      "other": "{n} files here are not in Git: {names}. They may be your only copies."
+      "one": "{n} file not in Git may be your only copy: {names}",
+      "other": "{n} files not in Git may be your only copies: {names}"
     },
-    "someExtras": {
-      "one": "{n} file here is not in Git, for example {names}. It may be your only copy.",
-      "other": "{n} files here are not in Git, for example {names}. They may be your only copies."
-    },
+    "more": "more",
     "captures": "Browser captures",
     "logs": "Logs",
     "archived": "{month}, archived",
@@ -118,41 +122,48 @@
     "copyFailed": "The question could not be copied. Try again.",
     "packagesToo": "Its packages go too: {size}",
     "newFiles": {
-      "one": "{n} new file is not saved in Git. It may be your only copy.",
-      "other": "{n} new files are not saved in Git. They may be your only copies."
+      "one": "{n} new file was never saved in Git. It may exist only here.",
+      "other": "{n} new files were never saved in Git. They may exist only here."
     },
-    "showNames": "Show all",
-    "moreFiles": "There are more. Open the folder to see them all."
+    "showNames": "Show all names",
+    "moreFiles": "There are more. Open the folder to see them all.",
+    "finished": "Holds finished files that a new build does not bring back exactly:",
+    "finishedInside": "Its packages hold finished files that a new build does not bring back exactly:"
   },
   "keep": {
-    "edits": "It has changes that were never saved in Git. They would be lost.",
-    "hiddenEdits": "It has changes that Git was told not to show. They would be lost.",
-    "looseCommits": "It has saved work that is not on any branch. That work could be lost.",
-    "linked": "Something else on this PC uses files in it through a link, and would break.",
-    "unfinished": "Git was in the middle of combining work here and never finished. That work could be lost.",
+    "edits": "It has changes that are saved nowhere else.",
+    "hiddenEdits": "It may have changes that Git does not show.",
+    "looseCommits": "It has finished work that is stored only here.",
+    "linked": "Another folder on this PC uses it and would break.",
+    "unfinished": "Work was being combined here and that never finished.",
     "innerProject": "Another Git project is mixed in with it, and its work could be lost.",
-    "locked": "You or an app locked it in Git so that it would not be removed.",
+    "locked": "It was marked in Git as not to be removed.",
     "busy": "A file here changed a few minutes ago, so something may still be using it.",
-    "unknown": "Git does not know this folder, so its work may not be saved anywhere else.",
+    "unknown": "Git has lost track of this folder, so ByteBroom cannot tell if its work is saved.",
     "onlyInApp": "Only {app} can delete these safely. Do that inside the app.",
     "onlyInSomeApp": "Only the app that made these can delete them safely.",
     "unchecked": "ByteBroom could not check it, so it stays to be safe.",
     "changed": "It changed after the scan, so it was kept. Scan again to see it as it is now.",
     "inUse": "A program has a file in it open. Close the program and try again.",
     "binFull": "The Recycle Bin has no room for it. Look at what is in the bin before you empty it, then try again.",
-    "refused": "Git did not agree to remove it, so it was kept.",
-    "failed": "Something went wrong here, so part of it may be left."
+    "refused": "Git would not remove it, so it stays.",
+    "failed": "Something went wrong. Part of it may already be gone."
   },
   "choose": {
     "size": "{size} chosen",
     "count": { "one": "{n} item chosen", "other": "{n} items chosen" },
-    "none": "Nothing chosen",
-    "along": "Packages in these copies included",
-    "hidden": {
-      "one": "{n} chosen item is hidden by the search",
-      "other": "{n} chosen items are hidden by the search"
+    "along": "With the packages in these copies",
+    "hidden": { "one": "{n} item hidden by the search", "other": "{n} items hidden by the search" },
+    "review": "Review",
+    "none": "Tick what can go. Nothing is deleted until you confirm.",
+    "showHidden": "Show",
+    "droppedCopies": {
+      "one": "{n} copy is no longer chosen, because its packages stay.",
+      "other": "{n} copies are no longer chosen, because their packages stay."
     },
-    "review": "Review"
+    "dropped": "{size} is no longer chosen.",
+    "droppedCount": { "one": "{n} item is no longer chosen.", "other": "{n} items are no longer chosen." },
+    "scanning": "You can choose when the scan is done."
   },
   "review": {
     "title": "Delete {size}?",
@@ -171,15 +182,23 @@
     "toBin": "Moved to the Recycle Bin",
     "restore": "You can restore them until you empty the bin. Only then is the space free.",
     "look": {
-      "one": "This copy has new files that are not saved in Git:",
-      "other": "These {n} copies have new files that are not saved in Git:"
+      "one": "This copy has new files that were never saved in Git:",
+      "other": "These {n} copies have new files that were never saved in Git:"
     },
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
     "branches": "Deleted for good. Their work stays in the main branch, on this PC or online.",
-    "names": "Show names",
     "goBack": "Go back",
-    "confirm": "Delete selected items"
+    "confirm": "Delete selected items",
+    "finished": "These folders hold finished files that a new build does not bring back exactly:",
+    "names": "Show names",
+    "titleBin": "Move {size} to the Recycle Bin?",
+    "titleBinCount": { "one": "Move {n} item to the Recycle Bin?", "other": "Move {n} items to the Recycle Bin?" },
+    "confirmBin": "Move to the Recycle Bin",
+    "notInGit": {
+      "one": "{n} of these copies holds files that are not in Git, such as \"{name}\". They go to the Recycle Bin too.",
+      "other": "{n} of these copies hold files that are not in Git, such as \"{name}\". They go to the Recycle Bin too."
+    }
   },
   "cleaning": {
     "title": "Cleaning up",
@@ -193,8 +212,8 @@
     "binned": "{size} moved to the Recycle Bin",
     "count": { "one": "{n} item cleaned up", "other": "{n} items cleaned up" },
     "nothing": "Nothing was deleted",
-    "moreInBin": "{size} more when you empty the Recycle Bin.",
-    "emptyBin": "Empty the bin to free the space.",
+    "moreInBin": "{size} more is in the Recycle Bin.",
+    "emptyBin": "Empty the bin to free that space.",
     "drive": "{drive} had {before} free, now {after}",
     "all": "Everything you chose is cleaned up.",
     "stopped": {
@@ -202,18 +221,15 @@
       "other": "You stopped early. {n} items are still in the list."
     },
     "stayed": { "one": "{n} item stayed", "other": "{n} items stayed" },
-    "stillListed": {
-      "one": "{n} copy is in the Recycle Bin, but Git still lists it. That does no harm.",
-      "other": "{n} copies are in the Recycle Bin, but Git still lists them. That does no harm."
-    },
     "left": "The folder is now here: \"{path}\"",
     "back": "Back to the list",
     "failed": "The cleanup stopped early",
-    "failedHint": "Scan again to see what is left."
+    "failedHint": "Scan again to see what is left.",
+    "lookInBin": "You can restore copies from the bin. Emptying it is final, so look at them first."
   },
   "old": {
     "title": "This list is too old",
-    "hint": "Nothing was deleted. Scan again, then choose again."
+    "hint": "Things may have changed since the scan. Nothing was deleted."
   },
   "question": {
     "keep": "Please look at a project folder on my PC and tell me if I still need it. Only read. Do not change anything.\n\nFolder: \"{path}\"\nProject: \"{project}\"\nWhy I am asking: a cleanup tool wants to keep this folder. It says: \"{reason}\"\n\nPlease answer in plain words. I may not know Git well.\n1. What is the unfinished or unsaved work in this folder?\n2. Is the same work already saved somewhere else, for example in the main branch?\n3. Do I still need this folder, and what would I lose without it?",

@@ -1,57 +1,85 @@
 import { bytesOf, type Plan } from './choose';
-import { action, el, factsOf } from './dom';
+import { action, el, factsOf, type Child } from './dom';
 import { plural, size } from './format';
 import { t } from './i18n';
+import { icon } from './icons';
 import { longList } from './long-list';
 import type { Item } from './model';
-import { itemName, whereLine } from './text';
+import { itemName, lookNames, notInGitLine, onlyBin, someNames, whereLine } from './text';
 
-export const nameRow = (item: Item, more: string[] = whereLine(item)) =>
-  el('li', { class: 'named' }, el('span', { class: 'name', title: item.path }, itemName(item)), factsOf(more));
+/** The path is written out here, because this is the last look before it goes. */
+export const nameRow = (item: Item, ...more: Child[]) =>
+  el(
+    'li',
+    { class: 'named' },
+    el('span', { class: 'name' }, itemName(item)),
+    factsOf([...whereLine(item), ...(item.kind === 'branches' ? [] : [item.path])]),
+    ...more,
+  );
 
 const names = (title: string, items: Item[]) =>
-  items.length === 0 ? null : el('details', {}, el('summary', {}, title), ...longList(items, (item) => nameRow(item)));
+  items.length === 0
+    ? null
+    : el('details', {}, el('summary', {}, title, icon('arrow')), ...longList(items, (item) => nameRow(item)));
 
-const part = (title: string, amount: string, ...children: (Node | null)[]) =>
-  el('section', { class: 'part' }, el('h2', {}, el('span', {}, title), el('span', { class: 'size' }, amount)), ...children);
+const part = (kind: string, title: string, amount: string, ...children: Child[]) =>
+  el(
+    'section',
+    { class: `part ${kind}` },
+    el('h2', {}, el('span', {}, title), el('span', { class: 'size' }, amount)),
+    ...children,
+  );
 
 const line = (text: string) => el('p', {}, text);
 
-export function reviewPage({ packages, copies, temp, branches, look, rebuild, along }: Plan): HTMLElement {
+/** What needed a look first is named again in the open. */
+const warning = (title: string, items: Item[]) =>
+  items.length === 0
+    ? null
+    : el(
+        'div',
+        { class: 'warning' },
+        el('p', { class: 'look-head' }, icon('warning'), el('span', {}, title)),
+        ...longList(items, (item) => {
+          const count = item.kind === 'copies' ? `${t('counts.newFiles', plural(item.newFiles))}: ` : '';
+          return nameRow(item, el('p', {}, count + someNames(lookNames(item))));
+        }),
+      );
+
+export function reviewPage(plan: Plan): HTMLElement {
+  const { packages, copies, temp, branches, lookPackages, lookCopies, rebuild, along } = plan;
   const binned = [...copies, ...temp];
+  const secret = notInGitLine(plan);
   return el(
     'div',
-    {},
+    { class: 'parts' },
     packages.length === 0
       ? null
       : part(
+          'gone',
           t('review.forGood'),
           size(bytesOf(packages)),
-          rebuild > 0 ? line(t('review.rebuild', plural(rebuild))) : null,
-          line(t('review.byHand')),
+          line([...(rebuild > 0 ? [t('review.rebuild', plural(rebuild))] : []), t('review.byHand')].join(' ')),
           along > 0 ? line(t('review.along')) : null,
+          warning(t('review.finished'), lookPackages),
           names(t('review.packages', plural(packages.length)), packages),
         ),
     binned.length === 0
       ? null
       : part(
+          'bin',
           t('review.toBin'),
           size(bytesOf(binned)),
           line(t('review.restore')),
-          look.length === 0
-            ? null
-            : el(
-                'div',
-                { class: 'warning' },
-                line(t('review.look', plural(look.length))),
-                ...longList(look, (item) => nameRow(item, [t('counts.newFiles', plural(item.newFiles)), item.project])),
-              ),
+          secret ? line(secret) : null,
+          warning(t('review.look', plural(lookCopies.length)), lookCopies),
           names(t('review.copies', plural(copies.length)), copies),
           names(t('review.temp', plural(temp.length)), temp),
         ),
     branches.length === 0
       ? null
       : part(
+          'merged',
           t('groups.branches.name'),
           t('counts.branches', plural(branches.length)),
           line(t('review.branches')),
@@ -61,7 +89,10 @@ export function reviewPage({ packages, copies, temp, branches, look, rebuild, al
 }
 
 /** Both buttons are away from where "Review" was, so a double click there hits neither. */
-export function reviewBar(goBack: () => void, confirm: () => void) {
-  const back = action({ class: 'button quiet' }, goBack, t('review.goBack'));
-  return { back, bar: el('div', { class: 'inner stacked' }, back, action({ class: 'button danger' }, confirm, t('review.confirm'))) };
+export function reviewBar(plan: Plan, goBack: () => void, confirm: () => void) {
+  const back = action({ class: 'button' }, goBack, t('review.goBack'));
+  const go = onlyBin(plan)
+    ? action({ class: 'button main' }, confirm, t('review.confirmBin'))
+    : action({ class: 'button danger' }, confirm, t('review.confirm'));
+  return { back, bar: el('div', { class: 'inner stacked' }, back, go) };
 }

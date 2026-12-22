@@ -1,26 +1,42 @@
-/* The top of the window is a broom: green cloth, red thread, straw. It sways while a scan runs. */
+/*
+ * Four sizes: 28 px for the title, 17 for groups, 15 for everything, 13 for notes.
+ * An open group is one sheet, lighter than the page. Each level inside stands under the name of the level above it,
+ * with a line down its side.
+ */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f7f9f7, #121816);
-  --hover: light-dark(#edf2ee, #1a2320);
-  --line: light-dark(#d9e1dc, #2a3531);
-  --text: light-dark(#16211d, #e8eeea);
-  --quiet: light-dark(#53625b, #a0b1a9);
+  --page: light-dark(#f0f3f1, #141716);
+  --sheet: light-dark(#ffffff, #1e2321);
+  --hover: light-dark(#e6ebe8, #2a312e);
+  --press: light-dark(#dae1dd, #353d39);
+  --line: light-dark(#d3dad6, #353d39);
+  --guide: light-dark(#a3afa9, #5b6762);
+  --edge: light-dark(#7f8b85, #75817b);
+  --text: light-dark(#181c1a, #eceeed);
+  --quiet: light-dark(#54605a, #a6b1ab);
   --accent: light-dark(#17604e, #7fd0b6);
+  --accent-press: light-dark(#0f4739, #a3e0cc);
+  --on-accent: light-dark(#ffffff, #10211b);
+  --tint: light-dark(#d8eae3, #23463b);
+  --warn: light-dark(#8a4b00, #f0b95c);
   --problem: light-dark(#a8321c, #ff9d87);
-  --cloth: light-dark(#17594a, #164537);
-  --on-cloth: #f5f8f3;
-  --quiet-on-cloth: #cbe0d7;
-  --thread: #d9573f;
-  --straw: #f2c14e;
+  --danger: #a8321c;
+  --danger-press: #862613;
 
-  font: 100%/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  /* A checkbox and the gap after it: one level. */
+  --step: 1.75rem;
+  /* The arrow or the folder button, so that all sizes end on one line. */
+  --end: 2.25rem;
+
+  font: 100%/1.4 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color: var(--text);
   background: var(--page);
   accent-color: var(--accent);
-  scrollbar-color: var(--quiet) transparent;
+  scrollbar-color: var(--guide) transparent;
   /* Otherwise the list moves when it grows longer than the window. */
   scrollbar-gutter: stable;
+  /* Rows that stick to the top and the bar must not cover what gets the focus. */
+  scroll-padding-block: 7rem 6rem;
 }
 
 *,
@@ -36,24 +52,35 @@ h3,
 h4,
 p,
 ul,
-fieldset {
+fieldset,
+legend {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
   font: inherit;
 }
 
+body {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
 ul {
   list-style: none;
 }
 
-button {
+button,
+input {
   font: inherit;
   color: inherit;
+}
+
+button {
+  padding: 0;
   text-align: start;
   background: none;
   border: 0;
-  padding: 0;
 }
 
 [hidden] {
@@ -61,8 +88,14 @@ button {
 }
 
 ::selection {
-  color: #16211d;
-  background: var(--straw);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+mark {
+  color: inherit;
+  background: var(--tint);
+  border-radius: 2px;
 }
 
 :focus-visible {
@@ -79,173 +112,195 @@ button {
   clip-path: inset(50%);
 }
 
+.icon {
+  display: block;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#app {
+  /* Unlike a media query, a container query also sees larger text. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .inner {
+  width: 100%;
   max-width: 54rem;
   margin-inline: auto;
   padding-inline: 2rem;
 }
 
-/* Header */
-
-header {
-  overflow: hidden;
-  color: var(--on-cloth);
+main {
+  flex: 1;
+  padding-bottom: 2rem;
 }
 
-header .inner {
-  max-width: none;
-  padding-block: 1.75rem 1.5rem;
-  padding-inline: max(2rem, (100% - 50rem) / 2);
-  background: var(--cloth);
-  border-bottom: 4px solid var(--thread);
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 1.5rem;
-  align-items: end;
-}
-
-h1 {
-  grid-column: 1 / -1;
-  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  font-size: 2.375rem;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  text-wrap: balance;
-}
-
-.hint {
-  grid-column: 1 / -1;
-  margin-top: 0.375rem;
-  font-size: 1.0625rem;
-}
-
-header .facts:empty,
-.action:empty {
-  display: none;
-}
-
-header .facts {
-  margin-top: 0.875rem;
-  text-wrap: balance;
-  color: var(--quiet-on-cloth);
-  font-variant-numeric: tabular-nums;
-}
-
-.action {
-  grid-column: 2;
-}
+/* Buttons and links. The transparent border shows in a high contrast theme. */
 
 .button {
-  padding: 0.375rem 0.875rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 1rem;
   font-weight: 600;
   text-align: center;
-  color: #16211d;
-  background: var(--straw);
-  border-radius: 6px;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
 }
 
 .button:hover {
-  background: #f8d27a;
-}
-
-.button.quiet {
-  color: var(--text);
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--quiet);
-}
-
-.button.quiet:hover {
   background: var(--hover);
 }
 
-.button.quiet[aria-disabled='true'] {
-  color: var(--quiet);
-  background: none;
-  box-shadow: none;
+.button:active {
+  background: var(--press);
+}
+
+.button.main {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.button.main:is(:hover, :active) {
+  background: var(--accent-press);
 }
 
 .button.danger {
   color: #fff;
-  background: #a8321c;
+  background: var(--danger);
+  border-color: transparent;
 }
 
-.button.danger:hover {
-  background: #8d2814;
+.button.danger:is(:hover, :active) {
+  background: var(--danger-press);
 }
 
-header .button[aria-disabled='true'] {
-  color: var(--quiet-on-cloth);
+.button[aria-disabled='true'] {
+  color: var(--quiet);
   background: none;
-  padding-inline: 0;
+  border-color: var(--line);
 }
 
-header :focus-visible {
-  outline-color: var(--straw);
+.link {
+  min-height: 2rem;
+  color: var(--accent);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.2em;
 }
 
-.bristles {
-  height: 26px;
-  margin: -2px -24px 0;
-  background: url('./bristles.svg') repeat-x top center;
-  transform-origin: top;
+.link:hover {
+  text-decoration-thickness: 2px;
 }
 
-.scanning .bristles,
-.cleaning .bristles {
-  animation: sweep 1.1s ease-in-out infinite alternate;
+.link:active {
+  color: var(--accent-press);
 }
 
-@keyframes sweep {
-  from {
-    transform: skewX(-24deg);
-  }
-  to {
-    transform: skewX(24deg);
-  }
+/* Title */
+
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1.5rem;
+  align-items: start;
+  padding-block: 1.5rem 1.25rem;
 }
 
-/* Page */
+header > :not(h1, .action) {
+  grid-column: 1 / -1;
+}
 
-#app {
-  /* Unlike a media query, a container query also sees larger text. */
-  container-type: inline-size;
-  min-height: 100vh;
+h1 {
+  font: 600 1.75rem/1.25 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.hint {
+  margin-top: 0.25rem;
+  max-width: 68ch;
+}
+
+.facts {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
 }
 
-main {
-  width: 100%;
-  flex: 1;
-  padding-block: 1.25rem 3rem;
+.facts:empty {
+  display: none;
 }
 
-/* Filter */
+.facts > span {
+  min-width: 0;
+}
+
+header > .facts {
+  margin-top: 0.25rem;
+}
+
+/* Last changed */
 
 fieldset {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
+  gap: 1rem;
 }
 
 legend {
   float: inline-start;
-  padding: 0;
-  margin-inline-end: 0.5rem;
-  color: var(--quiet);
+  flex: none;
 }
 
-fieldset label {
+.ages {
+  flex: 1;
+  display: flex;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+.ages > label {
   position: relative;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
 }
 
-fieldset input {
+.ages > label + label {
+  border-inline-start: 1px solid var(--line);
+}
+
+.ages > label:hover {
+  background: var(--hover);
+}
+
+.ages > label:active {
+  background: var(--press);
+}
+
+.ages input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -254,253 +309,362 @@ fieldset input {
   opacity: 0;
 }
 
-fieldset label span {
-  display: block;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
+.free {
+  color: var(--quiet);
 }
 
-fieldset label:hover span {
-  background: var(--hover);
-}
-
-fieldset input:checked + span {
+/* Bold and a thick line as well, because color alone says nothing to many people. */
+.ages > label:has(:checked) {
+  font-weight: 600;
   color: var(--accent);
-  border-color: currentColor;
+  background: var(--tint);
+  border-radius: 3px;
+  box-shadow: inset 0 -3px var(--accent);
 }
 
-fieldset input:focus-visible + span {
+:checked ~ .free {
+  color: inherit;
+}
+
+.ages > label:has(:focus-visible) {
+  z-index: 1;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* List */
+/* Search, or the progress of a scan in the same place */
 
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.25rem;
-}
-
-.group {
-  border-top: 1px solid var(--line);
-}
-
-.group:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-/* One column of checkboxes and one of names, however deep the row is. */
-.row,
-.item {
+.slot {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 2.25rem;
+  margin-block: 0.75rem 1rem;
 }
 
-.row > :not(.tick) {
-  grid-column: 2;
+.search {
+  position: relative;
+}
+
+.search > .icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.75rem;
+  margin-block: auto;
+  color: var(--quiet);
+  pointer-events: none;
+}
+
+.search > input {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 2.5rem;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+.search > input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.search > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search > input:hover {
+  border-color: var(--text);
+}
+
+.search > input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.search > button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  color: var(--quiet);
+  border-radius: 3px;
+}
+
+.search > button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--line);
+  border: 0;
+  border-radius: 3px;
+}
+
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress:indeterminate {
+  background: linear-gradient(90deg, var(--line) 30%, var(--accent) 50%, var(--line) 70%) 0 0 / 200% 100%;
+  animation: pass 2s linear infinite;
+}
+
+@keyframes pass {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.message {
+  margin-bottom: 0.75rem;
+  max-width: 68ch;
+}
+
+/* Rows. The technique is explained in press.ts. */
+
+.row {
+  position: relative;
+  /* Keeps the button behind the text of its own row. */
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--step) minmax(0, 1fr) auto var(--end);
+  align-items: center;
+  min-height: 2.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+/* The hand and the color say that the whole row is one control, so rows that do nothing have neither. */
+.row.press {
+  cursor: pointer;
+}
+
+.row.press:hover {
+  background: var(--hover);
+}
+
+.row.press:active:not(:has(button:not(.toggle):active)) {
+  background: var(--press);
+}
+
+.toggle {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.toggle:focus-visible,
+.row .tick:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .tick {
-  grid-column: 1;
-  grid-row: 1;
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  /* Wider and higher than the box: a near miss must not open the row. */
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.25rem -0.6875rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tick:hover {
+  background: var(--press);
+}
+
+.tick > input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  cursor: inherit;
+}
+
+.tick > input:focus-visible {
+  outline: none;
+}
+
+.text {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.text > * {
+  min-width: 0;
+}
+
+.size {
+  grid-column: 3;
+  padding-inline-start: 1rem;
+  text-align: end;
+  white-space: nowrap;
+  color: var(--quiet);
+}
+
+.size.big {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.row > .arrow {
+  grid-column: 4;
+  justify-self: center;
+  color: var(--quiet);
+  transition: rotate 150ms ease-out;
+}
+
+.open > .row > .arrow {
+  rotate: 180deg;
+}
+
+.still > .arrow {
+  visibility: hidden;
+}
+
+/* Groups */
+
+.group {
+  padding-inline: 0.75rem;
+  border: 1px solid transparent;
+  border-top-color: var(--line);
+}
+
+.group:last-child:not(.open) {
+  border-bottom-color: var(--line);
+}
+
+.group.open {
+  margin-block: 0.5rem;
+  padding-bottom: 0.75rem;
+  background: var(--sheet);
+  border-color: var(--edge);
+  border-radius: 6px;
+}
+
+.group.open:first-child {
+  margin-top: 0;
+}
+
+.group.open + .group:not(.open) {
+  border-top-color: transparent;
+}
+
+.group > .row {
+  min-height: 3.25rem;
+}
+
+h2,
+.group > .row > .size.big {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.group.empty h2 {
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+/* The line down the side starts under the middle of the box above it, and what is inside starts under its name. */
+.body {
+  margin-inline-start: 0.5rem;
+  padding-inline-start: calc(var(--step) - 0.5rem - 2px);
+  border-inline-start: 2px solid var(--guide);
+}
+
+.about {
+  max-width: 84ch;
+  padding-block: 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--quiet);
+}
+
+/* Projects */
+
+h3 {
+  font-weight: 600;
+}
+
+.project.open {
+  margin-bottom: 0.75rem;
+}
+
+/* Items */
+
+.item > .row {
+  align-items: start;
+  padding-block: 0.4375rem;
+}
+
+.item .text {
+  display: block;
+}
+
+.item .text p:not(.facts) {
+  max-width: 68ch;
+}
+
+.item .text > .small.small {
+  max-width: none;
+  font-size: 0.8125rem;
+}
+
+.item .name {
+  display: block;
+}
+
+.item .tick {
+  margin-block: -0.5625rem;
+}
+
+.item > .row > .size {
+  padding-top: 0;
+}
+
+.open-folder {
+  grid-column: 4;
+  justify-self: center;
   display: grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  margin-inline-start: -0.4375rem;
-  border-radius: 6px;
-}
-
-.tick:has(:enabled):hover {
-  background: var(--hover);
-}
-
-.tick input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-}
-
-.toggle {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  column-gap: 1.25rem;
-  /* Wider than the text, so the hover color does not touch it. */
-  width: calc(100% + 0.5rem);
-  padding-inline: 1.75rem 0.5rem;
-  border-radius: 6px;
-}
-
-.toggle:focus-visible {
-  outline-offset: -2px;
-}
-
-.toggle::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0.5rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border: solid var(--quiet);
-  border-width: 0 2px 2px 0;
-  transform: rotate(-45deg);
-  transition: transform 150ms ease-out;
-}
-
-.toggle[aria-expanded='true']::before {
-  transform: rotate(45deg);
-}
-
-.toggle:hover {
-  background: var(--hover);
-}
-
-.toggle[aria-disabled='true'] {
-  background: none;
-}
-
-.toggle[aria-disabled='true']::before {
-  visibility: hidden;
-}
-
-.toggle > .about,
-.toggle > .facts {
-  grid-column: 1 / -1;
-}
-
-.name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.size {
-  text-align: end;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.size.none,
-.facts,
-.about {
+  margin-block: -0.3125rem;
   color: var(--quiet);
+  border-radius: 4px;
+  cursor: pointer;
 }
 
-h2 > .toggle {
-  padding-block: 1rem;
-}
-
-h2 > .toggle::before {
-  top: 1.5rem;
-}
-
-.group > .row > .tick {
-  margin-top: 0.875rem;
-}
-
-h2 .name,
-h2 .size {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-h2 .size.none {
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-h2 .about {
+.open-folder:hover {
   color: var(--text);
+  background: var(--press);
 }
 
-.group > .body {
-  padding-bottom: 1.25rem;
-}
-
-.notice,
-.more {
-  margin-inline-start: 4rem;
-}
-
-.notice > * {
-  margin-bottom: 0.75rem;
+.item .files {
+  font-size: 0.8125rem;
   color: var(--quiet);
-}
-
-.project {
-  border-top: 1px solid var(--line);
-}
-
-.project .toggle {
-  padding-block: 0.625rem;
-}
-
-.project .toggle::before {
-  top: 1rem;
-}
-
-.project > .row > .tick {
-  margin-top: 0.375rem;
-}
-
-.project .toggle .name,
-.project .toggle .size:not(.none) {
-  font-weight: 600;
-}
-
-.project > .body {
-  padding-bottom: 1rem;
-}
-
-.item {
-  grid-template-columns: 4rem minmax(0, 1fr) auto;
-  padding-block: 0.5rem;
-}
-
-.item > .tick {
-  /* Taller than the name, so it must not push the next line away. */
-  grid-row: 1 / span 2;
-  margin-top: -0.25rem;
-}
-
-.item > .name,
-.item > .facts {
-  grid-column: 2;
-}
-
-.item > p:not(.facts),
-.item > .new-files {
-  grid-column: 2 / -1;
-}
-
-.item > .size,
-.item > .actions {
-  grid-column: 3;
-  margin-inline-start: 1.25rem;
-}
-
-.item p {
-  max-width: 65ch;
-  overflow-wrap: anywhere;
-}
-
-.kept > .name,
-.kept > .size,
-.kept > p {
-  color: var(--quiet);
-}
-
-.more {
-  margin-block: 0.75rem;
-}
-
-.files {
-  color: var(--quiet);
-  overflow-wrap: anywhere;
 }
 
 .files.all {
@@ -509,30 +673,61 @@ h2 .about {
   overflow-y: auto;
 }
 
-h4 {
-  margin: 0.75rem 0 0 4rem;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  font-size: 0.8125rem;
+}
+
+.look-part,
+.kept-part {
+  margin-top: 0.5rem;
+}
+
+.look-head {
+  display: grid;
+  grid-template-columns: var(--step) minmax(0, 1fr);
+  align-items: center;
+  padding-block: 0.375rem;
+}
+
+.look-head > .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--warn);
+  translate: 0 -2px;
+}
+
+.look-head > p {
+  grid-column: 2;
+  font-size: 0.8125rem;
+  color: var(--quiet);
+}
+
+:is(h3, h4) {
   font-weight: 600;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  column-gap: 1.25rem;
+/* No box here, so the name takes its place. */
+.kept-part > .row > .text {
+  grid-column: 1 / 3;
 }
 
-.link {
-  color: var(--accent);
-  text-decoration: underline 1px;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-  text-underline-offset: 0.2em;
+/* Without a box, the name stands where the box would be. */
+.plain > .row {
+  grid-template-columns: 0 minmax(0, 1fr) auto var(--end);
 }
 
-.link:hover {
-  text-decoration-color: currentColor;
+.kept > .row > :is(.text, .size) {
+  color: var(--quiet);
 }
 
-.problem.problem {
+.more {
+  margin-inline-start: var(--step);
+}
+
+.problem {
   color: var(--problem);
 }
 
@@ -542,187 +737,235 @@ h4 {
 
 /* Bar */
 
-html {
-  /* The bar must not cover a row that gets the focus. */
-  scroll-padding-bottom: 5rem;
-}
-
 .bar {
   position: sticky;
   bottom: 0;
-  /* A double click on "Review" ends on what replaces it. */
-  user-select: none;
-  z-index: 2;
+  z-index: 5;
   background: var(--page);
   border-top: 1px solid var(--line);
+  /* A double click on "Review" ends on what replaces it. */
+  user-select: none;
 }
 
 .bar > .inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   min-height: 4.25rem;
   padding-block: 0.75rem;
 }
 
-.bar .chosen {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-
-.bar .along {
-  color: var(--quiet);
-}
-
 .bar > .inner > div {
   flex: 1;
 }
 
-/* Review, cleaning, done */
-
-.part {
-  padding-block: 1rem 1.25rem;
-  border-top: 1px solid var(--line);
+.chosen {
+  color: var(--quiet);
 }
 
-div > .part:first-child {
-  padding-top: 0;
-  border-top: 0;
+.chosen.some {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.note {
+  font-size: 0.8125rem;
+  color: var(--quiet);
+}
+
+/* Easy to hit, but not a higher line. */
+:is(.note, .message) .link {
+  margin-block: -0.4rem;
+}
+
+/* Review and done */
+
+.parts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.part {
+  overflow: clip;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.part > :not(details) {
+  margin-inline: 1rem;
 }
 
 .part > h2 {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  column-gap: 1.25rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.4;
+  align-items: baseline;
+  margin-top: 0.875rem;
+}
+
+.part > :last-child:not(details) {
+  margin-bottom: 0.875rem;
+}
+
+.part > h2 > .size {
+  color: inherit;
+}
+
+.gone > h2 > :first-child {
+  color: var(--problem);
 }
 
 .part > p {
-  max-width: 65ch;
-}
-
-.part .more {
-  margin-inline-start: 0;
+  max-width: 68ch;
 }
 
 .warning {
   margin-top: 0.75rem;
 }
 
-.warning > p {
+.warning > .look-head {
+  font-size: inherit;
   font-weight: 600;
 }
 
-details {
-  margin-top: 0.5rem;
-}
-
-summary {
-  color: var(--quiet);
+.warning > ul {
+  margin-top: -0.375rem;
+  padding-inline-start: var(--step);
 }
 
 .named {
-  padding-block: 0.25rem;
+  padding-block: 0.375rem;
+  overflow-wrap: anywhere;
 }
 
-.cleaning-page {
+details {
+  border-top: 1px solid var(--line);
+}
+
+.part > details:first-of-type {
+  margin-top: 0.875rem;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+summary:hover {
+  background: var(--hover);
+}
+
+summary:active {
+  background: var(--press);
+}
+
+summary:focus-visible {
+  outline-offset: -2px;
+}
+
+summary > .arrow {
+  color: var(--quiet);
+  transition: rotate 150ms ease-out;
+}
+
+[open] > summary > .arrow {
+  rotate: 180deg;
+}
+
+.part > details > ul {
+  margin-inline: 1rem;
+  padding: 0 0 0.75rem 1rem;
+  border-inline-start: 2px solid var(--guide);
+}
+
+.part .more {
+  margin: 0 1rem 0.75rem;
+}
+
+.done-page {
   display: grid;
-  justify-items: start;
   gap: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-progress {
-  width: 100%;
-  height: 0.75rem;
-  overflow: hidden;
-  appearance: none;
-  border: 0;
-  border-radius: 6px;
-}
-
-progress::-webkit-progress-bar {
-  background: var(--line);
-}
-
-progress::-webkit-progress-value {
-  background: var(--accent);
 }
 
 .done-page > h2 {
-  margin-block: 0.5rem 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 600;
+  margin-top: 0.5rem;
 }
 
 .done-page h3 {
-  font-weight: 600;
-  max-width: 65ch;
-}
-
-h1:focus {
-  outline: none;
-}
-
-/* Messages */
-
-.message {
-  padding-block: 1rem 1.5rem;
-  max-width: 65ch;
-}
-
-.message .link {
-  margin-top: 0.5rem;
+  margin-top: 0.875rem;
 }
 
 .unreadable {
   margin-top: 1.25rem;
+  font-size: 0.8125rem;
   color: var(--quiet);
+  border: 0;
+}
+
+.unreadable > summary {
+  justify-content: start;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: 2rem;
+  margin-inline-start: -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
 }
 
 .unreadable li {
-  padding: 0.25rem 0 0 1rem;
+  padding: 0.125rem 0;
   overflow-wrap: anywhere;
 }
 
-@container (max-width: 40rem) {
-  .inner,
-  header .inner {
-    padding-inline: 1.25rem;
+/* What happens to a group stands in its own column. The rows above stay in sight, so the place is never lost. */
+@container (min-width: 44rem) {
+  .group > .row > .text {
+    display: grid;
+    grid-template-columns: 12.25rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .group.open > .row,
+  .project.open > .row {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--sheet);
+  }
+
+  .project.open > .row {
+    top: var(--under);
+    z-index: 2;
+  }
+
+  :is(.group, .project).open > .row:hover {
+    background: var(--hover);
+  }
+}
+
+@container (max-width: 43.99rem) {
+  .inner {
+    padding-inline: 1rem;
+  }
+
+  header {
+    padding-block: 1rem;
   }
 
   h1 {
-    font-size: 1.875rem;
+    font-size: 1.5rem;
   }
 
-  /* Room for a second drive, so the list stays put when the scan ends. */
-  header .facts {
-    min-height: 2lh;
-    align-content: end;
-  }
-
-  .toggle {
-    padding-inline-start: 1.25rem;
-  }
-
-  .toggle::before {
-    inset-inline-start: 0;
-  }
-
-  .item {
-    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-  }
-
-  .notice,
-  .more,
-  h4 {
-    margin-inline-start: 3.5rem;
+  fieldset {
+    display: block;
   }
 
   legend {
@@ -730,82 +973,117 @@ h1:focus {
     margin-bottom: 0.25rem;
   }
 
-  fieldset {
-    gap: 0;
+  .ages > label {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 
-  fieldset label span {
-    padding-inline: 0.625rem;
+  /* What stands under a name may use the space under the size. */
+  .row > .text,
+  .item .text {
+    display: contents;
   }
 
-  .item > .facts,
-  .item > .actions {
+  .row > .text > * {
     grid-column: 2 / -1;
-    margin-inline-start: 0;
-    justify-content: start;
+  }
+
+  .row > .text > :first-child {
+    grid-column: 2;
+  }
+
+  /* As high as the box, also in a row without one. */
+  .row > .text > :is(h2, h3, h4) {
+    align-content: center;
+    min-height: 2rem;
+  }
+
+  .row > :is(.size, .arrow, .open-folder) {
+    grid-row: 1;
+  }
+
+  .group > .row {
+    padding-block: 0.625rem;
+  }
+
+  .group {
+    padding-inline: 0.625rem;
   }
 }
 
 /* Too narrow for both buttons beside the place where "Review" was: "Go back" takes that place. */
-@container (max-width: 25rem) {
+@container (max-width: 27rem) {
   .bar > .stacked {
     flex-direction: column-reverse;
     align-items: stretch;
   }
-
-  .bar .button.quiet {
-    text-align: center;
-  }
 }
 
 /* Large text in a narrow window: sizes go under the names. */
-@container (max-width: 18rem) {
+@container (max-width: 19rem) {
   h1 {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
 
-  /* The review says it again. */
-  .bar .along {
-    display: none;
+  header {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.5rem;
   }
 
-  header .inner,
-  .toggle {
-    grid-template-columns: 1fr;
+  .bar > .inner {
+    flex-wrap: wrap;
   }
 
-  .item {
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-  }
-
-  .item > .size {
-    grid-column: 2;
-    margin-inline-start: 0;
-  }
-
-  .notice,
-  .more,
-  h4 {
-    margin-inline-start: 2.25rem;
-  }
-
-  .size {
+  .row > .size {
+    grid-row: auto;
+    grid-column: 2 / -1;
+    padding: 0;
     text-align: start;
+    white-space: normal;
   }
 
-  .action {
-    grid-column: 1;
-    margin-top: 0.75rem;
+  .ages {
+    flex-direction: column;
+  }
+
+  .ages > label + label {
+    border-top: 1px solid var(--line);
+    border-inline-start: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .row.press:hover {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .row:has(.toggle:focus-visible):hover {
+    outline: none;
+  }
+
+  .ages > label:has(:checked) {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  progress {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  progress::-webkit-progress-value {
+    background: Highlight;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scanning .bristles,
-  .cleaning .bristles {
-    animation: none;
-  }
-
-  .toggle::before {
-    transition: none;
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }

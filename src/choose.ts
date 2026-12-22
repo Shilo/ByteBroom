@@ -1,4 +1,4 @@
-import { looksFirst } from './groups';
+import { looksFirst, type Listed } from './groups';
 import type { Cleaned, Item, Keep } from './model';
 
 /** The packages inside each copy, by the number of the copy. They go when it goes. */
@@ -17,17 +17,20 @@ export function packagesInside(items: Item[]): Inside {
   );
 }
 
-/** A copy goes whole or not at all, so it also stays when packages in it have to. */
-export const holdCopies = (items: Item[], inside: Inside): Item[] =>
+/** A copy goes whole or not at all, so it stays, or needs a look first, when packages in it do. */
+export const holdCopies = (items: Item[], inside: Inside): Listed[] =>
   items.map((item) => {
-    const held = item.keep === null && inside.get(item.id)?.find(({ keep }) => keep !== null);
-    return held ? { ...item, keep: held.keep } : item;
+    const own = (item.keep === null && inside.get(item.id)) || [];
+    const held = own.find(({ keep }) => keep !== null);
+    if (held) return { ...item, keep: held.keep };
+    const lookInside = own.filter(looksFirst);
+    return lookInside.length > 0 ? { ...item, lookInside } : item;
   });
 
-const canTick = (item: Item) => item.keep === null && item.kind !== 'chats';
+export const canTick = (item: Item) => item.keep === null && item.kind !== 'chats';
 
 /**
- * What one tick adds. Copies to look at first are ticked one by one only, and so is everything while a search shows
+ * What one tick adds. Items to look at first are ticked one by one only, and so is everything while a search shows
  * `similar` names, because a similar name can be the wrong one.
  */
 export const offered = (items: Item[], alone: boolean, similar: boolean) =>
@@ -60,6 +63,10 @@ export function toggle(items: Item[], offer: Item[], ticks: Ticks, inside: Insid
   return next;
 }
 
+/** The copies that lost their tick only because their packages did. */
+export const droppedCopies = (before: Ticks, after: Ticks, pressed: Item[], inside: Inside) =>
+  [...before].filter((id) => inside.has(id) && !after.has(id) && !pressed.some((item) => item.id === id)).length;
+
 /** `allowed` is what the age filter leaves, never what a search shows. */
 export const keepAllowed = (ticks: Ticks, allowed: Item[]): Ticks =>
   new Set(allowed.filter(({ id }) => ticks.has(id)).map(({ id }) => id));
@@ -73,8 +80,10 @@ export interface Plan {
   copies: Item[];
   temp: Item[];
   branches: Item[];
-  /** Chosen copies with files that may exist nowhere else. */
-  look: Item[];
+  /** Chosen packages, also those in chosen copies, with files that a new build does not bring back. */
+  lookPackages: Item[];
+  /** Chosen copies with new files of their own. */
+  lookCopies: Item[];
   /** Projects that stay and lose packages. */
   rebuild: number;
   /** Packages that go only because their copy goes. */
@@ -98,7 +107,8 @@ export function planOf(allowed: Item[], shown: Item[], ticks: Ticks, inside: Ins
     copies,
     temp: of('temp'),
     branches: of('branches'),
-    look: copies.filter(looksFirst),
+    lookPackages: packages.filter(looksFirst),
+    lookCopies: copies.filter(({ newFiles }) => newFiles > 0),
     rebuild: new Set(staying.map((item) => item.projectPath || item.project)).size,
     along: packages.filter(({ id }) => !ticks.has(id)).length,
     hidden: items.filter(({ id }) => !visible.has(id)).length,
@@ -108,9 +118,16 @@ export function planOf(allowed: Item[], shown: Item[], ticks: Ticks, inside: Ins
 /** Closing a program or emptying the bin solves these, so the item can be ticked again. */
 const PASSING: Keep[] = ['inUse', 'binFull'];
 
-/** The copy is in the bin, but Git could not forget it. */
-const stillListed = ({ keep, binned }: Cleaned) => keep === 'refused' && binned > 0;
-const isGone = (result: Cleaned) => result.keep === null || stillListed(result);
+const canTryAgain = (result?: Cleaned) => !result || (!result.left && PASSING.includes(result.keep!));
+
+/** Also when Git could not forget a copy that is in the bin. That does no harm. */
+const isGone = ({ keep, binned }: Cleaned) => keep === null || (keep === 'refused' && binned > 0);
+
+/** What stays ticked after a cleanup: what it did not reach, and what can go when somebody tries again. */
+export function stillChosen(ticks: Ticks, results: Cleaned[]): Ticks {
+  const byId = new Map(results.map((result) => [result.id, result]));
+  return new Set([...ticks].filter((id) => canTryAgain(byId.get(id))));
+}
 
 /** The list after a cleanup, without a new scan. */
 export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside): Item[] {
@@ -121,20 +138,19 @@ export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside)
     .filter(({ id }) => !leftovers.has(id))
     .map((item) => {
       const result = byId.get(item.id);
-      if (!result || (!result.left && PASSING.includes(result.keep!))) return item;
-      return { ...item, keep: result.keep, path: result.left ?? item.path };
+      return canTryAgain(result) ? item : { ...item, keep: result!.keep, path: result!.left ?? item.path };
     });
 }
 
 export interface Outcome {
   freed: number;
   binned: number;
+  /** Copies that are in the bin now. They can hold work, so nobody should be sent to empty it. */
+  binnedCopies: number;
   gone: number;
   /** What stayed, by reason. */
   stayed: Map<Keep, { item: Item; left: string | null }[]>;
   stayedCount: number;
-  /** Copies in the bin that Git still lists. */
-  stillListed: number;
   /** Chosen, but not reached before the cleanup ended. */
   untouched: number;
 }
@@ -156,12 +172,13 @@ export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
     stayedCount++;
     stayed.set(keep!, [...(stayed.get(keep!) ?? []), { item, left }]);
   }
+  const binnedCopies = results.filter(({ id, binned }) => binned > 0 && byId.get(id)!.kind === 'copies').length;
   return {
     freed,
     binned,
+    binnedCopies,
     stayed,
     stayedCount,
-    stillListed: results.filter(stillListed).length,
     gone: results.length - kept.length,
     untouched: chosen.length - results.length,
   };

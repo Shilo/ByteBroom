@@ -32,13 +32,13 @@ export const visible = (text: string) =>
 /** The number twice: `count` picks singular or plural, `{n}` is what people read. */
 export const plural = (value: number) => ({ count: value, n: number(value) });
 
-/** "today", "yesterday", "3 weeks ago". */
+/** "today", "yesterday", "34 days ago", "3 months ago". Days up to two months, so that the line at 30 days is clear. */
 export function ago(time: number, now: number): string {
   const midnight = (value: number) => new Date(value).setHours(0, 0, 0, 0);
   // Rounded, because a day is 23 or 25 hours long when the clocks change.
   const days = Math.max(0, Math.round((midnight(now) - midnight(time)) / DAY));
   const [value, name]: [number, Intl.RelativeTimeFormatUnit] =
-    days < 14 ? [days, 'day'] : days < 60 ? [days / 7, 'week'] : days < 730 ? [days / 30.44, 'month'] : [days / 365.25, 'year'];
+    days < 60 ? [days, 'day'] : days < 730 ? [Math.max(2, days / 30.44), 'month'] : [Math.max(2, days / 365.25), 'year'];
   return intl('RelativeTimeFormat', { numeric: 'auto' }, getLocale()).format(-Math.floor(value), name);
 }
 
@@ -48,3 +48,6 @@ export const monthName = (year: number, month: number) =>
   formatDate(new Date(year, month - 1), { month: 'long', year: 'numeric' }, getLocale());
 
 export const list = (names: string[]) => intl('ListFormat', { type: 'conjunction' }, getLocale()).format(names);
+
+/** Worth a stronger look in the list. */
+export const isBig = (bytes: number) => bytes >= GB;

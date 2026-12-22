@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import {
-  afterCleaning, bytesOf, covered, holdCopies, keepAllowed, offered, outcomeOf, packagesInside, planOf, tickState, toggle,
+  afterCleaning, bytesOf, covered, droppedCopies, holdCopies, keepAllowed, offered, outcomeOf, packagesInside, planOf, stillChosen, tickState, toggle,
   type Ticks,
 } from './choose';
-import { filterByAge } from './groups';
+import { filterByAge, looksFirst } from './groups';
 import type { Cleaned, Item } from './model';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -96,7 +96,7 @@ test('no byte counts twice when a copy and its packages are both ticked', () => 
 test('the review counts only projects that stay as needing a new install', () => {
   expect(planOf(items, items, new Set([1]), inside).rebuild).toBe(0);
   expect(planOf(items, items, new Set([1, 3]), inside).rebuild).toBe(1);
-  expect(planOf(items, items, new Set([1, 2]), inside).look.map(({ id }) => id)).toEqual([2]);
+  expect(planOf(items, items, new Set([1, 2]), inside).lookCopies.map(({ id }) => id)).toEqual([2]);
 });
 
 test('a copy stays when packages in it have to stay', () => {
@@ -146,7 +146,7 @@ test('one problem in a copy and its packages shows once', () => {
 
 test('a copy in the bin is gone, also when Git still lists it', () => {
   const results = [result(10, { keep: 'refused', binned: 10 }), result(1, { keep: 'refused' })];
-  expect(outcomeOf(items, results)).toMatchObject({ binned: 10, gone: 1, stayedCount: 1, stillListed: 1 });
+  expect(outcomeOf(items, results)).toMatchObject({ binned: 10, gone: 1, stayedCount: 1 });
   const ids = afterCleaning(items, results, inside).map(({ id }) => id);
   expect(ids).not.toContain(10);
   expect(ids).toContain(1);
@@ -189,4 +189,38 @@ test('packages that go with a visible copy do not count as hidden', () => {
 
 test('unticking visible packages also gives back a hidden copy', () => {
   expect(ids(press([items[1]], new Set([1, 10])))).toEqual([10]);
+});
+
+test('a copy needs a look first when packages in it do, and the review names those packages', () => {
+  const list = [item(1), own(11, 1, { newFiles: 2 }), own(12, 1), item(10)];
+  const within = packagesInside(list);
+  const held = holdCopies(list, within);
+  expect(held.map(looksFirst)).toEqual([true, true, false, false]);
+  expect(held[0].lookInside).toEqual([list[1]]);
+  // A tick on a group never takes such a copy along.
+  expect(offered(held, false, false).map(({ id }) => id)).toEqual([12, 10]);
+  const plan = planOf(held, held, new Set([1]), within);
+  expect(plan.lookPackages.map(({ id }) => id)).toEqual([11]);
+  expect(plan.lookCopies).toEqual([]);
+});
+
+test('counts the copies that lose their tick only because their packages stay', () => {
+  const before = new Set([1, 2, 3, 10]);
+  expect(droppedCopies(before, press([packages[0]], before), [packages[0]], inside)).toBe(1);
+  expect(droppedCopies(before, press(packages, press(packages, before)), packages, inside)).toBe(2);
+  expect(droppedCopies(before, press([copies[0]], before, true), [copies[0]], inside)).toBe(0);
+});
+
+test('what a cleanup did not reach or could not take yet stays ticked', () => {
+  const results = [
+    result(1), result(2, { keep: 'inUse' }), result(3, { keep: 'binFull' }), result(4, { keep: 'changed' }),
+    result(5, { keep: 'inUse', left: 'C:\\x' }),
+  ];
+  expect(ids(stillChosen(new Set([1, 2, 3, 4, 5, 6]), results))).toEqual([2, 3, 6]);
+});
+
+test('the outcome says whether copies are in the bin', () => {
+  const temp = item(7, { kind: 'temp' });
+  expect(outcomeOf([temp], [result(7, { binned: 10 })]).binnedCopies).toBe(0);
+  expect(outcomeOf(items, [result(1, { binned: 10 }), result(2, { keep: 'inUse' })]).binnedCopies).toBe(1);
 });

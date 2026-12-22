@@ -1,6 +1,6 @@
 import { visible } from './format';
 
-type Child = Node | string | null;
+export type Child = Node | string | null;
 
 /**
  * Creates an element. Children are always text or nodes, never HTML, because names come from the disk. For the same

@@ -32,7 +32,7 @@ function item(kind: Kind, name: string, owner: string, bytes: number, more: Part
     copy: null,
     project: owner,
     projectPath,
-    path: `${projectPath}\\${name}`,
+    path: `${projectPath}\\${name.replaceAll('/', '\\')}`,
     bytes: Math.round(bytes),
     count: 0,
     newFiles: 0,
@@ -77,11 +77,11 @@ function lookFirst(owner: string): Item[] {
   holder.path = `C:\\Users\\sam\\.codex\\worktrees\\${owner}\\package-the-app`;
   const news = Array.from({ length: 57 }, (_, n) => `src/drafts/page-${n + 1}.ts`);
   return [
-    item('packages', '', owner, 420 * MB, { ...old, ...finished('src-tauri/target', ['release/bundle/tidepool-1.4.0-setup.exe']) }),
+    item('packages', '', owner, 420 * MB, { ...old, ...finished('src-tauri/target', ['release/bundle/nsis/tidepool-setup.exe']) }),
     item('packages', '', owner, 96 * MB, { ...old, ...finished('.venv', ['clean_photos.py', 'rename_all.py']) }),
     item('copies', 'login-page-63', owner, 34 * MB, { ...old, app: 'claude', newFiles: 57, count: 57, extras: news }),
     holder,
-    item('packages', '', owner, 310 * MB, { ...old, ...finished('dist', ['tidepool-1.3.9.msi'], holder) }),
+    item('packages', '', owner, 310 * MB, { ...old, ...finished('build', ['app/outputs/flutter-apk/app-release.apk'], holder) }),
   ];
 }
 
@@ -91,7 +91,7 @@ const inApp = (app: App, name: string, bytes: number) =>
 const inCopy = (owner: Item, name: string, bytes: number, keep: Keep | null = null) =>
   item('packages', name, owner.project, bytes, {
     copy: owner.name,
-    path: `${owner.path}\\${name}`,
+    path: `${owner.path}\\${name.replaceAll('/', '\\')}`,
     lastChanged: owner.lastChanged,
     projectChanged: null,
     keep,
@@ -102,9 +102,9 @@ export function busyPc(): Item[] {
   const copies = Array.from({ length: 75 }, (_, i) => copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
   items.push(...copies);
   for (let i = 0; i < 1700; i++) {
-    const folder = pick(['node_modules', 'dist', 'target', '.next', 'packages/web/node_modules', 'tools/build']);
+    const folder = pick(['node_modules', 'target', 'build', '.venv', 'packages/web/node_modules', 'src-tauri/target']);
     const bytes = random() ** 4 * 130 * MB;
-    items.push(random() < 0.4 ? inCopy(pick(copies), `${folder}-${i}`, bytes) : item('packages', folder, project(), bytes));
+    items.push(random() < 0.4 ? inCopy(pick(copies), `app-${i}/${folder}`, bytes) : item('packages', folder, project(), bytes));
   }
   for (let i = 0; i < 240; i++) items.push(item('branches', `agent/${pick(TASKS)}-${i}`, project(), 0));
   items.push(

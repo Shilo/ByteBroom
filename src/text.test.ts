@@ -147,12 +147,12 @@ test('files Git does not have are counted and named', () => {
 });
 
 test('what needs a look first says why and names the files, also of packages in a copy', () => {
-  const setup = item({ kind: 'packages', name: 'dist', newFiles: 1, extras: ['setup.exe', '.env'] });
+  const setup = item({ kind: 'packages', name: 'target', newFiles: 1, extras: ['setup.exe', '.env'] });
   expect(lookLine(setup)).toContain('finished files');
   expect(lookNames(setup)).toEqual(['setup.exe']);
   const copy = { ...item(), lookInside: [setup] };
   expect(lookLine(copy)).toContain('Its packages hold');
-  expect(lookNames(copy)).toEqual(['dist/setup.exe']);
+  expect(lookNames(copy)).toEqual(['target/setup.exe']);
   expect(lookLine(item({ newFiles: 2 }))).toBe('2 new files were never saved in Git. They may exist only here.');
   expect(lookLine(item())).toBeNull();
 });

@@ -389,12 +389,15 @@ fn a_copy_goes_to_the_bin_whole_and_only_its_packages_are_deleted() {
     lab.write("copy/node_modules/dep/index.js", "1234567890");
     lab.write("copy/tool/Cargo.toml", "");
     lab.write("copy/tool/target/debug/x", "12345");
-    let copy = find(&lab.aged(), Kind::Copies, "copy");
-    assert_eq!(copy.keep, None);
+    let mut items = lab.aged();
+    let copy = find(&items, Kind::Copies, "copy");
+    items.retain(|item| item.path.starts_with(&copy.path));
+    assert_eq!(items.len(), 3);
 
     let bin = FakeBin::new();
-    let result = lab.clean_one(&copy, &bin);
-    assert_eq!(kept(&result), (None, 15, copy.bytes, None));
+    let results = lab.clean(&items, &bin);
+    assert_eq!(results.iter().map(|result| result.freed).sum::<u64>(), 15);
+    assert_eq!(kept(&results[2]), (None, 0, copy.bytes, None));
     assert_eq!(*bin.taken.lock().unwrap(), [copy.bytes]);
     assert!(!lab.path("copy").exists());
     assert_eq!(lab.set_aside(), 0);
@@ -464,17 +467,27 @@ fn a_copy_stays_when_its_packages_have_to() {
 }
 
 #[test]
-fn without_room_a_copy_keeps_even_its_packages() {
+fn packages_that_nobody_chose_are_never_deleted_with_a_copy() {
     let lab = Lab::new();
     lab.copy("copy");
+    let copy = find(&lab.aged(), Kind::Copies, "copy");
     lab.write("copy/node_modules/x", "x");
+    age(&lab.path("copy/node_modules"));
+    let bin = FakeBin::new();
+    assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(Keep::Changed));
+    assert!(lab.path("copy/node_modules/x").exists() && bin.is_empty());
+}
+
+#[test]
+fn a_copy_stays_when_the_bin_has_no_room() {
+    let lab = Lab::new();
+    lab.copy("copy");
     let copy = find(&lab.aged(), Kind::Copies, "copy");
     let bin = FakeBin {
         room: false,
         ..FakeBin::new()
     };
     assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(Keep::BinFull));
-    assert!(lab.path("copy/node_modules/x").exists());
     assert_eq!(find(&lab.look(), Kind::Copies, "copy").keep, None);
 }
 
@@ -489,12 +502,10 @@ fn a_copy_comes_back_when_the_bin_refuses() {
         let lab = Lab::new();
         lab.copy("copy");
         lab.write("copy/.env", "x");
-        lab.write("copy/node_modules/x", "12345");
         let copy = find(&lab.aged(), Kind::Copies, "copy");
         let result = lab.clean_one(&copy, &FakeBin::refusing(reason));
-        assert_eq!(kept(&result), (Some(keep), 5, 0, None));
+        assert_eq!(kept(&result), stays(keep));
         assert!(lab.path("copy/.env").exists() && lab.knows("copy"));
-        assert!(!lab.path("copy/node_modules").exists());
         // Nothing else changed, so it can be cleaned right away.
         assert_eq!(lab.clean_one(&copy, &FakeBin::new()).keep, None);
     });
@@ -504,25 +515,24 @@ fn a_copy_comes_back_when_the_bin_refuses() {
 fn a_folder_that_left_although_the_bin_failed_is_not_put_back() {
     let lab = Lab::new();
     lab.copy("copy");
-    lab.write("copy/node_modules/x", "12345");
     lab.write("temp/claude/one/a", "x");
     let items = lab.aged();
     let bin_folder = lab.path("home/bin");
     fs::create_dir_all(&bin_folder).unwrap();
-    for (kind, freed) in [(Kind::Copies, 5), (Kind::Temp, 0)] {
-        let moved = bin_folder.join(freed.to_string());
+    for (kind, name) in [(Kind::Copies, "copy"), (Kind::Temp, "temp")] {
+        let moved = bin_folder.join(name);
         let bin = FakeBin {
             refuse: Some(NotMoved::Failed),
             ..FakeBin::meanwhile(move |folder| fs::rename(folder, &moved).unwrap())
         };
         let item = &of(&items, kind)[0];
         let result = lab.clean_one(item, &bin);
-        assert_eq!(kept(&result), (Some(Keep::Failed), freed, 0, None));
+        assert_eq!(kept(&result), stays(Keep::Failed));
         assert!(!Path::new(&item.path).exists());
     }
     // Nobody knows where the copy is, so Git does not forget it either.
     assert!(lab.knows("copy") && lab.set_aside() == 0);
-    assert!(bin_folder.join("5/package.json").exists());
+    assert!(bin_folder.join("copy/package.json").exists());
 }
 
 #[test]
@@ -693,8 +703,6 @@ fn a_partial_failure_reports_what_really_went() {
         lab.write(&format!("{project}/node_modules/dep/stuck"), "123");
     }
     let items = lab.aged();
-    let (packages, copies) = (of(&items, Kind::Packages), of(&items, Kind::Copies));
-    let packages = packages.iter().find(|item| item.copy.is_none()).unwrap();
     let everyone = "*S-1-1-0:";
     let stuck = ["app", "copy"].map(|project| lab.path(project).join("node_modules/dep"));
     for folder in &stuck {
@@ -703,15 +711,17 @@ fn a_partial_failure_reports_what_really_went() {
         rights(&file, &["/deny", &format!("{everyone}(DE)")]);
     }
     let bin = FakeBin::new();
-    let results = [packages, &copies[0]].map(|item| lab.clean_one(item, &bin));
+    let results = lab.clean(&items, &bin);
     let after = lab.look();
     for folder in &stuck {
         rights(folder, &["/reset", "/T"]);
     }
 
-    for result in &results {
+    for result in &results[..2] {
         assert_eq!(kept(result), (Some(Keep::Failed), 5, 0, None));
     }
+    // Its packages are only half gone, so the copy stays too.
+    assert_eq!(kept(&results[2]), stays(Keep::Changed));
     assert!(bin.is_empty() && lab.knows("copy"));
     for folder in &stuck {
         assert!(folder.join("stuck").exists() && !folder.join("gone").exists());
@@ -994,12 +1004,11 @@ fn the_next_scan_shows_what_a_stopped_cleanup_left() {
     let lab = Lab::new();
     lab.copy("copy");
     lab.write("copy/.env", "x");
-    lab.write("copy/node_modules/x", "x");
     lab.write("temp/claude/one/a", "x");
     lab.write("home/.t3/userdata/logs/a.log", "x");
     let items = lab.aged();
-    assert_eq!(items.len(), 4);
-    for item in items.iter().filter(|item| item.kind != Kind::Packages) {
+    assert_eq!(items.len(), 3);
+    for item in &items {
         let bin = FakeBin::meanwhile(|_| panic!("power cut"));
         assert!(catch_unwind(AssertUnwindSafe(|| lab.clean_one(item, &bin))).is_err());
     }

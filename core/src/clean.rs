@@ -13,6 +13,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::time::{Duration, Instant};
 
 use crate::ai_apps::{self, Places};
 use crate::git::branches::Branch;
@@ -24,6 +25,10 @@ use crate::scan;
 use crate::walk::{drives, measure};
 use delete::delete;
 use set_aside::{SetAside, check_unused, is_missing};
+
+/// Git's answers about a checkout count this long. Asking for every folder would take far longer
+/// than deleting them.
+const ANSWERS_LAST: Duration = Duration::from_secs(10);
 
 type Report<'a> = &'a (dyn Fn(CleanEvent) + Sync);
 
@@ -68,8 +73,8 @@ struct Cleaner<'a> {
     git: Git,
     places: &'a Places,
     bin: &'a dyn Bin,
-    /// The checkout of the last packages, judged again when its first ones came up.
-    checkout: Option<(PathBuf, Vec<Item>)>,
+    /// The checkout of the last packages, and how it was judged at that time.
+    checkout: Option<(PathBuf, Instant, Vec<Item>)>,
     /// The project of the last branch, with its repository and its finished branches.
     branches: Option<(PathBuf, PathBuf, Vec<Branch>)>,
 }
@@ -173,20 +178,20 @@ impl<'a> Cleaner<'a> {
         if self
             .checkout
             .as_ref()
-            .is_none_or(|(last, _)| last != checkout)
+            .is_none_or(|(last, at, _)| last != checkout || at.elapsed() > ANSWERS_LAST)
         {
             let items = scan::again(checkout, &self.git, self.places);
-            self.checkout = Some((checkout.to_path_buf(), items));
+            self.checkout = Some((checkout.to_path_buf(), Instant::now(), items));
         }
-        let mut now = self.checkout.iter().flat_map(|(_, items)| items);
+        let mut now = self.checkout.iter().flat_map(|(.., items)| items);
         check_same(
             item,
             now.find(|now| now.kind == Kind::Packages && now.path == item.path),
         )?;
         check_unused(folder)?;
-        // Deleting the other packages of this checkout can have taken minutes.
-        check_holds(folder, &HashSet::new(), item)?;
-        delete_for_good([folder.to_path_buf()])
+        // The answers can be from before the last few folders were deleted.
+        check_holds(folder, item)?;
+        delete_for_good(folder)
     }
 
     fn temp(&self, item: &Item) -> Outcome {
@@ -194,9 +199,9 @@ impl<'a> Cleaner<'a> {
         check_in_place(folder)?;
         check_same(item, ai_apps::temp_again(self.places, folder).as_ref())?;
         let aside = SetAside::new(folder)?;
-        let moved = check_holds(&aside.folder, &HashSet::new(), item)
+        let moved = check_holds(&aside.folder, item)
             .and_then(|()| self.check_room(&aside.folder, item))
-            .and_then(|()| self.move_to_bin(&aside.folder, item, Gone::default()));
+            .and_then(|()| self.move_to_bin(&aside.folder, item));
         let gone = moved.map_err(|stays| put_back(aside, stays))?;
 
         if ai_apps::needs_folder(self.places, folder)
@@ -221,22 +226,18 @@ impl<'a> Cleaner<'a> {
         let commit = self.commit(&place)?;
         let items = scan::again(folder, &self.git, self.places);
         check_same(item, items.iter().find(|now| now.kind == Kind::Copies))?;
-        let packages = || items.iter().filter(|now| now.kind == Kind::Packages);
-        if let Some(keep) = packages().find_map(|packages| packages.keep) {
+        // Packages are items of their own and went first. Nobody chose the ones that are here now.
+        let packages = items.iter().filter(|now| now.kind == Kind::Packages);
+        if let Some(keep) = packages.map(|now| now.keep.unwrap_or(Keep::Changed)).next() {
             return Err(keep.into());
         }
 
         let aside = SetAside::new(folder)?;
-        let packages: HashSet<PathBuf> = packages()
-            .filter_map(|packages| Path::new(&packages.path).strip_prefix(folder).ok())
-            .map(|packages| aside.folder.join(packages))
-            .collect();
         let moved = self
             .check_history(&place, &commit)
-            .and_then(|()| check_holds(&aside.folder, &packages, item))
+            .and_then(|()| check_holds(&aside.folder, item))
             .and_then(|()| self.check_room(&aside.folder, item))
-            .and_then(|()| delete_for_good(packages))
-            .and_then(|gone| self.move_to_bin(&aside.folder, item, gone));
+            .and_then(|()| self.move_to_bin(&aside.folder, item));
         let gone = moved.map_err(|stays| put_back(aside, stays))?;
 
         // Git would look at a new folder in the old place, and could delete that one.
@@ -300,39 +301,33 @@ impl<'a> Cleaner<'a> {
         }
     }
 
-    /// `gone` is what this item already lost.
-    fn move_to_bin(&self, folder: &Path, item: &Item, gone: Gone) -> Outcome {
+    fn move_to_bin(&self, folder: &Path, item: &Item) -> Outcome {
         let taken = match self.bin.take(folder, item.bytes) {
             Ok(()) if !is_missing(folder) => Err(NotMoved::Failed),
             taken => taken,
         };
-        match taken {
-            Ok(()) => Ok(Gone {
-                binned: item.bytes,
-                ..gone
-            }),
-            Err(reason) => Err(Stays {
-                gone,
-                ..reason.into()
-            }),
-        }
+        taken?;
+        Ok(Gone {
+            binned: item.bytes,
+            ..Gone::default()
+        })
     }
 }
 
-/// Stops at the first folder that cannot go completely.
-fn delete_for_good(folders: impl IntoIterator<Item = PathBuf>) -> Outcome {
-    let mut gone = Gone::default();
-    for folder in folders {
-        let deleted = delete(&folder);
-        gone.freed += deleted.bytes;
-        if !deleted.all {
-            return Err(Stays {
-                gone,
-                ..Keep::Failed.into()
-            });
-        }
+fn delete_for_good(folder: &Path) -> Outcome {
+    let deleted = delete(folder);
+    let gone = Gone {
+        freed: deleted.bytes,
+        ..Gone::default()
+    };
+    if deleted.all {
+        Ok(gone)
+    } else {
+        Err(Stays {
+            gone,
+            ..Keep::Failed.into()
+        })
     }
-    Ok(gone)
 }
 
 fn put_back(aside: SetAside, stays: Stays) -> Stays {
@@ -370,8 +365,8 @@ fn check_same(item: &Item, now: Option<&Item>) -> Result<(), Stays> {
 }
 
 /// Measures once more, right before a folder goes.
-fn check_holds(folder: &Path, skip: &HashSet<PathBuf>, item: &Item) -> Result<(), Stays> {
-    let size = measure(folder, skip);
+fn check_holds(folder: &Path, item: &Item) -> Result<(), Stays> {
+    let size = measure(folder, &HashSet::new());
     let same = size.bytes == item.bytes && size.newest == item.last_changed;
     if same && size.unreadable.is_empty() {
         Ok(())

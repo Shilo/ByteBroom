@@ -1,6 +1,7 @@
 //! What Git knows about one checkout.
 
 use std::borrow::Cow;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 
@@ -212,18 +213,50 @@ impl Repo<'_> {
         Ok(own.is_empty())
     }
 
-    /// Whether a commit is on no branch, remote branch, or tag.
-    pub fn is_loose(&self, commit: &str) -> Answer<bool> {
-        let args = [
-            "rev-list",
-            "-1",
-            commit,
-            "--not",
-            "--branches",
-            "--remotes",
-            "--tags",
-        ];
-        Ok(!self.ask(&args)?.is_empty())
+    /// Whether commits would be lost with this copy: the one that is checked out without a branch,
+    /// or one that only the copy's own history log remembers. That log goes with the copy.
+    pub fn loses_commits(&self, detached: Option<&str>) -> Answer<bool> {
+        // Leaves out commits that are gone already.
+        let log = self.ask(&[
+            "log",
+            "-g",
+            "--no-show-signature",
+            "--format=%H %gs",
+            "HEAD",
+        ])?;
+        // A rebase makes its commits from others, and those are in a log too.
+        let own: BTreeSet<_> = log
+            .lines()
+            .filter_map(|line| line.split_once(' '))
+            .filter(|(_, how)| !how.starts_with("rebase"))
+            .map(|(commit, _)| commit)
+            .collect();
+        let loose = self.loose(own.iter().copied().chain(detached))?;
+        if detached.is_some_and(|commit| loose.contains(commit)) {
+            return Ok(true);
+        }
+        let mut own = own.into_iter().filter(|&commit| loose.contains(commit));
+        let Some(first) = own.next() else {
+            return Ok(false);
+        };
+        // The branches stay, and so do their logs. They know what an amend or a rebase replaced.
+        let logs = self.ask(&["rev-list", "-g", "--branches"])?;
+        let known = self.loose(logs.lines())?;
+        Ok(!known.contains(first) || own.any(|commit| !known.contains(commit)))
+    }
+
+    /// These commits and all before them, without what is on a branch, remote branch, or tag.
+    fn loose<'a>(&self, commits: impl Iterator<Item = &'a str>) -> Answer<HashSet<String>> {
+        // Windows limits how long a command can be.
+        const AT_ONCE: usize = 400;
+        let commits: Vec<_> = commits.collect::<BTreeSet<_>>().into_iter().collect();
+        let mut loose = HashSet::new();
+        for part in commits.chunks(AT_ONCE) {
+            let saved = ["--not", "--branches", "--remotes", "--tags"];
+            let found = self.ask(&[&["rev-list"], part, &saved].concat())?;
+            loose.extend(found.lines().map(str::to_owned));
+        }
+        Ok(loose)
     }
 
     fn read_index(&self, state: &mut State) -> Answer<Vec<String>> {

@@ -318,6 +318,66 @@ fn keeps_commits_that_no_branch_or_tag_holds() {
 }
 
 #[test]
+fn keeps_commits_that_only_the_history_log_of_the_copy_knows() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("copy", &["checkout", "-q", "--detach"]);
+    lab.commit("copy");
+    let commit = fs::read_to_string(lab.path("app/.git/worktrees/copy/HEAD")).unwrap();
+    lab.git("copy", &["checkout", "-q", "copy"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::LooseCommits));
+    // Git throws it away at some point, and then there is nothing left to keep.
+    let (folder, file) = commit.trim().split_at(2);
+    let object = lab.path(&format!("app/.git/objects/{folder}/{file}"));
+    fs::rename(object, lab.path("object")).unwrap();
+    assert_eq!(lab.scan_copy().keep, None);
+
+    // The log of a branch goes with the branch.
+    lab.git("copy", &["checkout", "-q", "-b", "side"]);
+    lab.commit("copy");
+    lab.git("copy", &["checkout", "-q", "copy"]);
+    assert_eq!(lab.scan_copy().keep, None);
+    lab.git("copy", &["branch", "-q", "-D", "side"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::LooseCommits));
+}
+
+/// Agents do these all the time, and the log of the branch remembers what was there before.
+#[test]
+fn amends_and_rebases_on_a_branch_do_not_keep_a_copy() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    for file in ["a", "b", "c"] {
+        lab.write(&format!("copy/{file}"), "x");
+        lab.commit("copy");
+    }
+    lab.git("copy", &["commit", "-q", "--amend", "-m", "amended"]);
+    assert_eq!(lab.scan_copy().keep, None);
+
+    lab.write("app/new", "x");
+    lab.commit("app");
+    lab.git("copy", &["rebase", "-q", "main"]);
+    assert!(lab.path("copy/new").exists());
+    assert_eq!(lab.scan_copy().keep, None);
+    // Only the copy's log knows the commit from before the other one was added to it.
+    lab.write("app/newer", "x");
+    lab.commit("app");
+    let editor = "sequence.editor=sed -i 2s/pick/fixup/";
+    lab.git("copy", &["-c", editor, "rebase", "-q", "-i", "main"]);
+    assert_eq!(lab.scan_copy().keep, None);
+    lab.git("copy", &["reset", "-q", "--hard", "main"]);
+    assert_eq!(lab.scan_copy().keep, None);
+}
+
+#[test]
+fn a_copy_without_a_history_log_can_go() {
+    let lab = Lab::new();
+    lab.git("app", &["config", "core.logAllRefUpdates", "false"]);
+    lab.copy("copy");
+    let _ = fs::remove_dir_all(lab.path("app/.git/worktrees/copy/logs"));
+    assert_eq!(lab.scan_copy().keep, None);
+}
+
+#[test]
 fn a_replaced_commit_does_not_hide_a_loose_one() {
     let lab = Lab::new();
     lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);

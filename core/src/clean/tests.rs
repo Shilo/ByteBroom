@@ -657,6 +657,24 @@ fn says_so_when_git_does_not_forget_the_copy() {
     }
 }
 
+#[test]
+fn keeps_a_copy_whose_history_log_alone_remembers_a_commit() {
+    let lab = Lab::new();
+    lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);
+    lab.write("copy/work.txt", "work");
+    lab.commit("copy");
+    let commit = lab.ask("copy", &["rev-parse", "HEAD"]);
+    lab.git("copy", &["checkout", "-q", "--detach", "main"]);
+    // As long as the copy is there, Git keeps the commit.
+    lab.git("app", &["gc", "-q", "--prune=now"]);
+    assert!(lab.try_git("app", &["cat-file", "-e", commit.trim()]));
+
+    let copy = find(&lab.aged(), Kind::Copies, "copy");
+    lab.clean_one(&copy, &FakeBin::new());
+    lab.git("app", &["gc", "-q", "--prune=now"]);
+    assert!(lab.try_git("app", &["cat-file", "-e", commit.trim()]));
+}
+
 // In use
 
 #[test]

@@ -117,7 +117,7 @@ impl<'a> Judge<'a> {
             }
             return found;
         }
-        let facts = place.and_then(|place| facts(&repo, place));
+        let facts = place.and_then(|place| facts(&repo, place, is_copy));
         match &facts {
             Ok(facts) => found.items.extend(self.packages(id, Some(&facts.state))),
             // The size of a copy that cannot be checked is shown as one piece.
@@ -377,12 +377,9 @@ impl<'a> Judge<'a> {
     }
 }
 
-fn facts(repo: &Repo, place: Place) -> Answer<Facts> {
+fn facts(repo: &Repo, place: Place, is_copy: bool) -> Answer<Facts> {
     let state = repo.state(&place)?;
-    let loose = match &state.detached {
-        Some(commit) => repo.is_loose(commit)?,
-        None => false,
-    };
+    let loose = is_copy && repo.loses_commits(state.detached.as_deref())?;
     Ok(Facts {
         place,
         state,

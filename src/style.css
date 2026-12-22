@@ -550,6 +550,8 @@ html {
 .bar {
   position: sticky;
   bottom: 0;
+  /* A double click on "Review" ends on what replaces it. */
+  user-select: none;
   z-index: 2;
   background: var(--page);
   border-top: 1px solid var(--line);

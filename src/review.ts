@@ -28,6 +28,7 @@ export function reviewPage({ packages, copies, temp, branches, look, rebuild, al
           t('review.forGood'),
           size(bytesOf(packages)),
           rebuild > 0 ? line(t('review.rebuild', plural(rebuild))) : null,
+          line(t('review.byHand')),
           along > 0 ? line(t('review.along')) : null,
           names(t('review.packages', plural(packages.length)), packages),
         ),

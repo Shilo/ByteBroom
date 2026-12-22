@@ -149,6 +149,7 @@
       "one": "{n} project will need to install or build again.",
       "other": "{n} projects will need to install or build again."
     },
+    "byHand": "Anything you added or changed in these folders yourself is lost.",
     "along": "This includes the packages inside the copies below.",
     "packages": {
       "one": "{n} folder with packages or build files",

@@ -1,6 +1,8 @@
 // Invented data for `npm run dev` in a normal browser. Never part of a build.
-// Try ?sample=few, empty, kept, fail, old, or cleanfail. The default is about as much as a busy PC has.
+// Try ?sample=few, one, many, kept, new, empty, fail, old, or cleanfail. The default is about as much as a busy PC has:
+// 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
 import { packagesInside } from './choose';
+import { changedAt } from './groups';
 import type { App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
@@ -47,8 +49,11 @@ function copy(index: number, keep: Keep | null): Item {
   const extras = random() < 0.5 ? ['.env', 'notes.md', 'data/sample.json'] : [];
   const newFiles = index % 5 === 3 ? 1 + index * 12 : 0;
   const news = Array.from({ length: Math.min(newFiles, 200 - extras.length) }, (_, n) => `src/drafts/page-${n + 1}.ts`);
-  return item('copies', `${pick(TASKS)}-${index}`, project(), random() ** 2 * 900 * MB, {
+  const name = index === 20 ? 'keep-the-search-results-from-jumping-when-the-panel-gets-narrow-and-wide-again-20' : `${pick(TASKS)}-${index}`;
+  const owner = project();
+  return item('copies', name, owner, random() ** 2 * 900 * MB, {
     app: pick<App>(['t3', 'claude', 'codex']),
+    path: `C:\\Users\\sam\\.t3\\worktrees\\${owner}\\${name}`,
     keep,
     newFiles,
     extras: [...news, ...extras],
@@ -57,14 +62,43 @@ function copy(index: number, keep: Keep | null): Item {
   });
 }
 
+/** Finished files in a build folder, or a person's own file between downloaded ones. */
+const finished = (name: string, extras: string[], owner?: Item): Partial<Item> => ({
+  name,
+  newFiles: extras.length,
+  extras,
+  ...(owner && { copy: owner.name, path: `${owner.path}\\${name.replaceAll('/', '\\')}` }),
+});
+
+/** What needs a look first, in every form. */
+function lookFirst(owner: string): Item[] {
+  const old = { lastChanged: Date.now() - 52 * DAY, projectChanged: null };
+  const holder = { ...copy(1, null), name: 'package-the-app', project: owner, newFiles: 0, extras: [], count: 0, ...old };
+  holder.path = `C:\\Users\\sam\\.codex\\worktrees\\${owner}\\package-the-app`;
+  const news = Array.from({ length: 57 }, (_, n) => `src/drafts/page-${n + 1}.ts`);
+  return [
+    item('packages', '', owner, 420 * MB, { ...old, ...finished('src-tauri/target', ['release/bundle/tidepool-1.4.0-setup.exe']) }),
+    item('packages', '', owner, 96 * MB, { ...old, ...finished('.venv', ['clean_photos.py', 'rename_all.py']) }),
+    item('copies', 'login-page-63', owner, 34 * MB, { ...old, app: 'claude', newFiles: 57, count: 57, extras: news }),
+    holder,
+    item('packages', '', owner, 310 * MB, { ...old, ...finished('dist', ['tidepool-1.3.9.msi'], holder) }),
+  ];
+}
+
 const inApp = (app: App, name: string, bytes: number) =>
   item('chats', 'All chats', name, bytes, { app, projectPath: '', path: 'C:\\AppData\\chats', keep: 'onlyInApp' });
 
 const inCopy = (owner: Item, name: string, bytes: number, keep: Keep | null = null) =>
-  item('packages', name, owner.project, bytes, { copy: owner.name, path: `${owner.path}\\${name}`, keep });
+  item('packages', name, owner.project, bytes, {
+    copy: owner.name,
+    path: `${owner.path}\\${name}`,
+    lastChanged: owner.lastChanged,
+    projectChanged: null,
+    keep,
+  });
 
 export function busyPc(): Item[] {
-  const items: Item[] = [];
+  const items: Item[] = lookFirst('paper-lantern');
   const copies = Array.from({ length: 75 }, (_, i) => copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
   items.push(...copies);
   for (let i = 0; i < 1700; i++) {
@@ -92,10 +126,15 @@ export function busyPc(): Item[] {
         random() ** 2 * 190 * MB, { projectPath: '', count: 1 + Math.floor(random() * 60), app: i % 3 ? 'claude' : 'codex' }),
     );
   items.push(inApp('t3', 'T3 Code', 2100 * MB), inApp('openCode', 'OpenCode', 340 * MB));
+  // Most of the space is new, so the three ages differ as much as they do on a real PC.
+  for (const own of items) {
+    const days = (Date.now() - changedAt(own)!) / DAY;
+    if (own.kind !== 'chats') own.bytes = Math.round(own.bytes * (days > 30 ? 0.3 : days > 7 ? 0.75 : 1.6));
+  }
   return items.sort(() => random() - 0.5);
 }
 
-const recent = { lastChanged: Date.now() - 40 * DAY, projectChanged: null };
+const recent = { lastChanged: Date.now() - 34 * DAY, projectChanged: null };
 const few = () => [
   item('packages', 'node_modules', 'tidepool', 612 * MB, recent),
   item('packages', 'target', 'kettle-api', 1900 * MB, recent),
@@ -104,10 +143,31 @@ const few = () => [
     // The last copy has to stay because of its packages.
     { ...inCopy(owner, 'node_modules', 240 * MB, index === 3 ? 'linked' : null), ...recent },
   ]),
+  ...lookFirst('tidepool'),
 ];
+
+/** Each group has one project, and Git has 98 finished branches in it. */
+const one = () => [
+  ...few().map((own) => ({ ...own, project: 'tidepool', projectPath: 'C:\\Projects\\tidepool' })),
+  ...Array.from({ length: 97 }, (_, i) => item('branches', `agent/${TASKS[i % 7]}-${i}`, 'tidepool', 0, recent)),
+  item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 0, recent),
+];
+
+const many = () => [
+  ...busyPc(),
+  ...Array.from({ length: 1000 }, (_, i) =>
+    item('packages', `packages/part-${i}/node_modules`, 'tidepool', random() ** 4 * 90 * MB, { ...recent, keep: KEEPS[i % KEEPS.length] }),
+  ),
+];
+
+/** Everything that could go is newer than the safest age. */
+const fresh = () => few().map((own) => ({ ...own, lastChanged: Date.now() - 3 * DAY, projectChanged: null }));
 
 const samples: Record<string, () => Item[]> = {
   few,
+  one,
+  many,
+  new: fresh,
   fail: few,
   old: few,
   cleanfail: few,

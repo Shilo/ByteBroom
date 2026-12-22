@@ -254,6 +254,39 @@ fn keeps_commits_that_no_branch_or_tag_holds() {
 }
 
 #[test]
+fn a_replaced_commit_does_not_hide_a_loose_one() {
+    let lab = Lab::new();
+    lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);
+    lab.write("copy/new", "x");
+    lab.commit("copy");
+    lab.git("copy", &["tag", "here"]);
+    lab.git("app", &["replace", "--graft", "main", "here"]);
+    lab.git("app", &["tag", "-d", "here"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::LooseCommits));
+}
+
+#[test]
+fn does_not_read_a_split_index_because_git_would_touch_it() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("copy", &["update-index", "--split-index"]);
+    let own = lab.path("app/.git/worktrees/copy");
+    let shared = fs::read_dir(own)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| text(path).contains("sharedindex."))
+        .unwrap();
+    let old = SystemTime::now() - Duration::from_secs(86_400);
+    let file = fs::File::options().write(true).open(&shared).unwrap();
+    file.set_modified(old).unwrap();
+    drop(file);
+    let before = fs::metadata(&shared).unwrap().modified().unwrap();
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Unchecked));
+    let after = fs::metadata(&shared).unwrap().modified().unwrap();
+    assert_eq!(before, after);
+}
+
+#[test]
 fn keeps_an_unfinished_merge() {
     let lab = Lab::new();
     lab.copy("copy");
@@ -377,7 +410,9 @@ fn a_copy_that_was_duplicated_by_hand_is_unknown() {
         fs::create_dir_all(lab.path("twin")).unwrap();
         fs::copy(lab.path("copy").join(file), lab.path("twin").join(file)).unwrap();
     }
-    let copies = of(&lab.scan(), Kind::Copies);
+    let mut copies = of(&lab.scan(), Kind::Copies);
+    // Both have the same branch, so only the folder tells them apart.
+    copies.sort_by(|a, b| a.path.cmp(&b.path));
     assert_eq!(copies[0].keep, None);
     assert_eq!(copies[1].keep, Some(Keep::Unknown));
 }
@@ -461,6 +496,17 @@ fn leaves_out_packages_with_a_tracked_file() {
     lab.commit("app");
     fs::rename(lab.path("app/Node_Modules"), lab.path("app/node_modules")).unwrap();
     lab.write("app/node_modules/x", "x");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn leaves_out_packages_with_a_file_that_is_about_to_leave_git() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/dep/drawing", "x");
+    lab.git("app", &["add", "-f", "node_modules/dep/drawing"]);
+    lab.git("app", &["commit", "-q", "-m", "drawing"]);
+    lab.git("app", &["rm", "-q", "--cached", "node_modules/dep/drawing"]);
+    lab.write("app/node_modules/dep/drawing", "changed");
     assert!(lab.packages().is_empty());
 }
 

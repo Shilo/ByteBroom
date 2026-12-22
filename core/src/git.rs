@@ -156,6 +156,8 @@ fn isolate(command: &mut Command, config: &[Setting]) {
         // Otherwise `git status` rewrites the index.
         ("GIT_OPTIONAL_LOCKS", "0"),
         ("GIT_NO_LAZY_FETCH", "1"),
+        // A replaced commit can make lost work look like part of a branch.
+        ("GIT_NO_REPLACE_OBJECTS", "1"),
         ("GIT_TERMINAL_PROMPT", "0"),
         ("GIT_PAGER", ""),
         // A user can have Git write a log of every command.

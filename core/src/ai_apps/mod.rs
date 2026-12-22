@@ -75,6 +75,11 @@ impl Found {
     }
 
     fn list(&mut self, folder: &Path) -> Vec<std::fs::DirEntry> {
+        // A link in place of an app's folder could lead to somebody's own files.
+        if !same(real(folder).as_os_str(), folder.as_os_str()) {
+            self.unreadable.push(folder.to_path_buf());
+            return Vec::new();
+        }
         let listed = std::fs::read_dir(folder).and_then(Iterator::collect);
         listed.unwrap_or_else(|error: std::io::Error| {
             if error.kind() != ErrorKind::NotFound {

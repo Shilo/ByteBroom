@@ -14,7 +14,7 @@ use crate::walk::tree::{Id, Tree};
 
 /// An agent may still be working where a file changed this recently.
 const BUSY: Duration = Duration::from_secs(10 * 60);
-const EXTRAS_SHOWN: usize = 10;
+const EXTRAS_SHOWN: usize = 3;
 
 pub struct Judge<'a> {
     tree: &'a Tree,
@@ -288,7 +288,8 @@ impl<'a> Judge<'a> {
                 if is_folder { &mut folders } else { &mut files }.push(path.clone());
             }
         }
-        // Single files first: that is where an `.env` is.
+        // Nothing can make an `.env` again, so it comes first.
+        files.sort_by_key(|path| !path.rsplit('/').next().unwrap_or(path).starts_with(".env"));
         files.extend(folders);
         files.truncate(EXTRAS_SHOWN);
         (count, files)
@@ -361,7 +362,7 @@ impl<'a> Judge<'a> {
 }
 
 fn facts(repo: &Repo, place: Place) -> Answer<Facts> {
-    let state = repo.state()?;
+    let state = repo.state(&place)?;
     let loose = match &state.detached {
         Some(commit) => repo.is_loose(commit)?,
         None => false,

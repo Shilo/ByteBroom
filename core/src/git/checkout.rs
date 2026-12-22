@@ -21,6 +21,7 @@ pub struct Paths(Vec<String>);
 
 #[derive(Debug, Default)]
 pub struct State {
+    /// Also files that are staged to leave Git: the last commit still has them.
     pub tracked: Paths,
     pub untracked: Paths,
     /// Files and whole folders.
@@ -90,6 +91,17 @@ impl Place {
         known.is_some() && known == real_path(&checkout.join(".git"))
     }
 
+    /// Git updates the date of a split index whenever it reads it, and nothing switches that off.
+    fn has_split_index(&self) -> Answer<bool> {
+        for entry in std::fs::read_dir(&self.own).map_err(|_| Failed)? {
+            let name = entry.map_err(|_| Failed)?.file_name();
+            if name.to_string_lossy().starts_with("sharedindex.") {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     fn has(&self, name: &str) -> bool {
         self.own.join(name).try_exists().unwrap_or(true)
     }
@@ -155,10 +167,14 @@ impl Repo<'_> {
         })
     }
 
-    pub fn state(&self) -> Answer<State> {
+    pub fn state(&self, place: &Place) -> Answer<State> {
+        if place.has_split_index()? {
+            return Err(Failed);
+        }
         let mut state = State::default();
-        self.read_index(&mut state)?;
-        self.read_status(&mut state)?;
+        let mut tracked = self.read_index(&mut state)?;
+        tracked.extend(self.read_status(&mut state)?);
+        state.tracked = Paths::new(tracked);
         Ok(state)
     }
 
@@ -176,7 +192,7 @@ impl Repo<'_> {
         Ok(!self.ask(&args)?.is_empty())
     }
 
-    fn read_index(&self, state: &mut State) -> Answer<()> {
+    fn read_index(&self, state: &mut State) -> Answer<Vec<String>> {
         let text = self.ask(&["ls-files", "--stage", "-v", "-z"])?;
         let mut tracked = Vec::new();
         for entry in text.split_terminator('\0') {
@@ -192,11 +208,11 @@ impl Repo<'_> {
             };
             tracked.push(path.to_lowercase());
         }
-        state.tracked = Paths::new(tracked);
-        Ok(())
+        Ok(tracked)
     }
 
-    fn read_status(&self, state: &mut State) -> Answer<()> {
+    /// Returns the changed files.
+    fn read_status(&self, state: &mut State) -> Answer<Vec<String>> {
         let args = [
             "status",
             "--porcelain=v2",
@@ -211,7 +227,7 @@ impl Repo<'_> {
             "--ignore-submodules=all",
         ];
         let text = self.ask_with(&self.filters_off()?, &args)?;
-        let (mut untracked, mut ignored) = (Vec::new(), Vec::new());
+        let (mut changed, mut untracked, mut ignored) = (Vec::new(), Vec::new(), Vec::new());
         let mut commit = None;
         for entry in text.split_terminator('\0') {
             let (kind, rest) = entry.split_once(' ').ok_or(Failed)?;
@@ -222,7 +238,13 @@ impl Repo<'_> {
                         state.branch = (branch != "(detached)").then(|| branch.to_owned());
                     }
                 }
-                "1" | "u" => state.edits = true,
+                "1" | "u" => {
+                    state.edits = true;
+                    // The path comes after a fixed number of fields, and can have spaces.
+                    let fields = if kind == "1" { 8 } else { 10 };
+                    let path = rest.splitn(fields, ' ').nth(fields - 1).ok_or(Failed)?;
+                    changed.push(path.to_lowercase());
+                }
                 "?" | "!" => {
                     let list = if kind == "?" {
                         &mut untracked
@@ -240,7 +262,7 @@ impl Repo<'_> {
         if state.branch.is_none() {
             state.detached = Some(commit.ok_or(Failed)?.to_owned());
         }
-        Ok(())
+        Ok(changed)
     }
 }
 

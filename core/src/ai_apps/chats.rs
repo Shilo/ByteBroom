@@ -41,8 +41,20 @@ fn claude_chats(found: &mut Found, home: &Path) {
 
 fn claude_project(home: &Path, root: &Path, folder: &Path) -> Found {
     let mut found = Found::default();
-    // What Claude Code remembers about a project is not a chat, and must never be deleted.
-    let size = walk::measure(folder, &HashSet::from([folder.join("memory")]));
+    // Only what is known to be a chat. What Claude Code remembers about a project is here too,
+    // and must never be deleted.
+    let mut size = Size::default();
+    for entry in found.list(folder) {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        match entry.metadata() {
+            Ok(meta) if meta.is_file() && name.ends_with(".jsonl") => size.add_file(&meta),
+            Ok(meta) if meta.is_dir() && claude::is_session(&name) => {
+                size.add(walk::measure(&entry.path(), &HashSet::new()));
+            }
+            Ok(_) => {}
+            Err(_) => size.unreadable.push(entry.path()),
+        }
+    }
     found.unreadable.extend_from_slice(&size.unreadable);
     if size.files == 0 {
         return found;
@@ -208,6 +220,19 @@ mod tests {
         // No working folder in the transcript, so the folder name has to do.
         assert_eq!((items[0].name.as_str(), items[0].bytes), ("C--a", 10));
         assert_eq!(items[0].project, CLAUDE);
+    }
+
+    #[test]
+    fn counts_only_files_that_belong_to_chats() {
+        let home = Home::new();
+        home.file(".claude/projects/C--a/Memory/notes.md", 1000);
+        home.file(".claude/projects/C--a/notes.md", 1000);
+        assert!(chats(&home.places).items.is_empty());
+
+        home.file(&format!(".claude/projects/C--a/{ONE}/subagents/x"), 10);
+        home.file(".claude/projects/C--a/agent-a160c6609ae5448e6.jsonl", 5);
+        let items = chats(&home.places).items;
+        assert_eq!((items[0].bytes, items[0].count), (15, 0));
     }
 
     #[test]

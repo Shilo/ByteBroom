@@ -18,9 +18,8 @@ pub fn temp(places: &Places, known: &Known) -> Found {
     join_headings(&home, &mut found.items);
 
     let data = home.join(".t3").join("userdata");
-    for folder in ["browser-artifacts", "logs"] {
-        let folder = data.join(folder);
-        if folder.is_dir()
+    for folder in found.folders(&data) {
+        if matches!(name(&folder).as_str(), "browser-artifacts" | "logs")
             && let Some(item) = temp_item(&mut found, known, &home, App::T3, &folder)
         {
             found.items.push(Item {
@@ -220,6 +219,32 @@ mod tests {
         let rows: Vec<_> = items.iter().map(|i| (i.name.as_str(), i.bytes)).collect();
         assert_eq!(rows, [("browser-artifacts", 10), ("logs", 20)]);
         assert!(items.iter().all(|i| i.project == T3 && i.keep.is_none()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn does_not_follow_a_link_in_place_of_an_app_folder() {
+        let home = Home::new();
+        let own = home.file("documents/a", 10);
+        let data = home.places.home.join(".t3").join("userdata");
+        fs::create_dir_all(&data).unwrap();
+        fs::create_dir_all(home.places.home.join(".codex")).unwrap();
+        fs::create_dir_all(&home.places.temp).unwrap();
+        for link in [
+            data.join("logs"),
+            home.places.temp.join("claude"),
+            home.places.home.join(".codex").join("sessions"),
+        ] {
+            let made = std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(link)
+                .arg(own.parent().unwrap())
+                .output()
+                .unwrap();
+            assert!(made.status.success());
+        }
+        assert!(temp(&home.places, &Known::default()).items.is_empty());
+        assert!(super::super::chats(&home.places).items.is_empty());
     }
 
     #[test]

@@ -118,7 +118,10 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     ];
   };
   const offer = async (keysOpen?: boolean) => {
+    const turn = asking;
     const all = await controls(keysOpen);
+    // Somebody asked in the meantime.
+    if (turn !== asking) return;
     draw(false, t('advice.title'), line(t('advice.about')), ...all);
   };
 
@@ -158,6 +161,8 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
       const input = el('input', { id, type: 'password', autocomplete: 'off', spellcheck: 'false' });
       const save = el('button', { class: 'button', 'aria-label': t('advice.saveKeyOf', app) }, t('advice.saveKey'));
       const form = el('form', { class: 'key' }, el('label', { for: id }, app.app), input, save, problem);
+      // A held key would save again and again.
+      form.addEventListener('keydown', (event) => event.repeat && event.key === 'Enter' && event.preventDefault());
       form.addEventListener('submit', (event) => {
         event.preventDefault();
         change(service, input.value).catch((error) => {
@@ -197,6 +202,8 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     try {
       const review = await askAdviser(own, items.map(({ id }) => id), reads, getLocale());
       if (turn !== asking || left.aborted) return;
+      // Those are not what this answer is about.
+      stay = 0;
       last = { app, review, reads, asked: new Set(items.map(({ id }) => id)), list: `advice-${++answers}`, place: 0 };
       show(last);
       announce(heading.textContent!);
@@ -217,7 +224,9 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     const said = new Map(advice.map((one) => [one.id, one]));
     const named = items.filter(({ id }) => said.get(id)?.keep);
     const fine = items.filter(({ id }) => said.get(id)?.keep === false);
-    const silent = Math.max(unasked, reads ? toRead.filter(({ id }) => !said.has(id)).length : 0);
+    const unsaid = reads ? toRead.filter(({ id }) => !said.has(id)).length : 0;
+    // Some of those that nobody was asked about can be off the list by now.
+    const silent = Math.min(Math.max(unasked, unsaid), items.length);
     const why = (item: Item) => line(said.get(item.id)!.why);
     const suggestion = (item: Item) => {
       const problem = el('p', { class: 'problem', role: 'alert' });

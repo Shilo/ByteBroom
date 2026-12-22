@@ -946,6 +946,20 @@ summary > .arrow {
     z-index: 2;
   }
 
+  /* While the content scrolls by under it, so a line that is cut in half never reads as part of the row. */
+  :is(.group, .project).open > .row {
+    container-type: scroll-state;
+  }
+
+  @container scroll-state(stuck: top) {
+    .row::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+
   :is(.group, .project).open > .row:hover {
     background: var(--hover);
   }

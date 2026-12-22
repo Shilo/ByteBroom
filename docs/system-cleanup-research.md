@@ -47,11 +47,11 @@ No single sign is enough. A program is offered only if **all** of its signs agre
 | It does nothing: under 5% of a processor core, almost no writing | Idle Vite, Next.js, and Astro write nothing, Storybook a little (P) |
 | No other chat works in the same folder or in the same Claude Code | Other apps do not say which chats are open |
 
-**Hidden test browser:** Chrome, Edge, or the Playwright browser, started hidden, with its data in TEMP, ready for commands from a script, with nobody connected, and running for an hour or longer. Its chat may still be in use, because the worst day came from a chat at work.
+**Hidden test browser:** Chrome, Edge, or the Playwright browser, started hidden, with its data in TEMP, ready for commands from a script, with nobody connected, and running for an hour or longer. Its chat may still be in use, because the worst day came from a chat at work. Only the last browser that a chat started stays until the chat was quiet for 8 hours: if an agent comes back to one, it comes back to that. (G)
 
 **Server:** `node` or `bun` with an address on this PC, alone or below the shells that started it, with no debugger and no process manager. All servers of one chat go or stay together with its other scripts.
 
-Everything that ByteBroom cannot read or does not know stays. Marks of Codex, OpenCode, and T3 Code alone never make a server eligible, because these apps do not say if the chat is over.
+Everything that ByteBroom cannot read or does not know stays. Codex, OpenCode, and T3 Code do not say when a chat was used, so with only their marks no server is offered, and the last browser of a chat always stays.
 
 ## What could go wrong, and what prevents it
 
@@ -88,7 +88,7 @@ Everything that ByteBroom cannot read or does not know stays. Marks of Codex, Op
 
 ## Where the agents disagreed
 
-- **Offer anything of a chat that is still open?** One reviewer said never, one said that this hides the worst days. Decision: test browsers yes, servers only after 8 quiet hours.
+- **Offer anything of a chat that is still open?** One reviewer said never, one said that this hides the worst days. Decision: its older test browsers yes, everything else only after 8 quiet hours.
 - **Allow shells in a server's family?** The first plan said no. A reviewer started servers in six ordinary ways and showed that this hides most of them. Decision: yes, if each shell has only one child.
 - **One quiet hour for a chat that has ended?** Rejected: apps end the program of a quiet chat and go on with it later.
 - **Is it worth building?** On a normal day no, on four days in nine weeks clearly. It costs one line in the window.
@@ -105,7 +105,7 @@ The two worst piles had one cause. (P) T3 Code hands the setting `__COMPAT_LAYER
 
 ## Known risks
 
-- An agent can use one hidden browser with short scripts and long pauses. If a person stops it in between, that test has to run again.
+- An agent can use several hidden browsers in turn, with short scripts and pauses of more than an hour. If a person stops an older one in between, that test has to run again.
 - A server can be used by something that connects rarely, such as a phone or another project. The page shows its address.
 - `node` can also run a bot or a small database that looks idle. The page says that what is only in memory is gone.
 - Claude Code before 2.1.214 marks nothing, so nothing of it is offered.

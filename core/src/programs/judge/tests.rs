@@ -330,17 +330,27 @@ fn a_new_browser_stays() {
 }
 
 #[test]
-fn a_browser_does_not_need_its_chat_to_be_quiet() {
-    let case = with(|case| {
-        case.transcript(CHAT, Duration::ZERO);
-        case.open(8, CHAT, case.project(), Duration::ZERO);
-    });
-    assert_eq!(case.browser(), Some(MayStop));
-    // Other apps do not say which chats are open.
-    let case = with(|case| {
-        case.details(BROWSER).variables = HashMap::from([(CODEX_CHAT, "x".to_owned())]);
-    });
-    assert_eq!(case.browser(), Some(MayStop));
+fn only_the_last_browser_of_a_chat_needs_the_chat_to_be_quiet() {
+    // Other apps do not say when a chat was used.
+    let codex = HashMap::from([(CODEX_CHAT, "x".to_owned())]);
+    let claude = Case::new().details[&BROWSER].variables.clone();
+    for (marks, last) in [(claude, Stays::ChatInUse), (codex, Stays::Unchecked)] {
+        let mut case = with(|case| {
+            case.transcript(CHAT, Duration::ZERO);
+            case.details(BROWSER).variables.clone_from(&marks);
+        });
+        assert_eq!(case.browser(), Some(Stay(last)));
+        let arguments = case.details(BROWSER).arguments.clone();
+        case.start(BROWSER + 50, 4, "msedge.exe", &[]);
+        case.listen(BROWSER + 50, 9223);
+        case.details(BROWSER + 50).arguments = arguments;
+        case.details(BROWSER + 50).variables = marks;
+        assert_eq!(case.browser(), Some(MayStop));
+        assert_eq!(case.verdict(BROWSER + 50), Some(Stay(last)));
+        // One of another chat says nothing about this one.
+        case.mark(BROWSER + 50, T3_CHAT, "other");
+        assert_eq!(case.browser(), Some(Stay(last)));
+    }
 }
 
 // Servers

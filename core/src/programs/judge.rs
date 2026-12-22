@@ -1,7 +1,7 @@
 //! Decides which programs an AI app left running, and which of them a person may stop.
 //!
 //! Only two kinds count, because starting them again brings them back: hidden test browsers and
-//! web servers. Whatever else runs is somebody's work until proven otherwise, and that proof does
+//! servers. Whatever else runs is somebody's work until proven otherwise, and that proof does
 //! not exist. Nothing here asks Windows, so all of it is tested with invented programs.
 
 use std::collections::BTreeMap;
@@ -17,8 +17,7 @@ use crate::ai_apps::{self, Places};
 use crate::model::App;
 use crate::reach::stays_here;
 
-/// An agent can use one test browser with a new script every few minutes. Between two of them
-/// nobody is connected.
+/// An agent can use several test browsers in turn. Between two scripts nobody is connected.
 const BROWSER_IS_NEW: Duration = Duration::from_secs(60 * 60);
 /// What an idle server may do: a twentieth of one processor core, and write 1 KB each second or a
 /// few lines at once.
@@ -66,7 +65,7 @@ pub struct Family {
     pub used: Option<u64>,
     /// `None` means that a person may stop it.
     pub stays: Option<Stays>,
-    session: Option<String>,
+    chat: String,
 }
 
 impl Family {
@@ -91,21 +90,21 @@ pub struct Case<'a> {
 }
 
 pub fn families(case: &Case) -> Vec<Family> {
-    let mut families: Vec<Family> = Vec::new();
-    // Browsers first: a server stays while somebody is connected, but a left browser is nobody.
-    for judge in [browser, server] {
-        for top in &case.now.programs {
-            if top.session == case.now.session && case.now.parent_of(top).is_none() {
-                let family = judge(case, top, &families);
-                families.extend(family);
-            }
-        }
-    }
-    keep_together(case, &mut families);
-    families
+    let is_top =
+        |one: &&Running| one.session == case.now.session && case.now.parent_of(one).is_none();
+    let tops = || case.now.programs.iter().filter(is_top);
+    let mut browsers: Vec<Family> = tops().filter_map(|top| browser(case, top)).collect();
+    keep_last_browsers(case, &mut browsers);
+    // After them: a server stays while somebody is connected, but a left browser is nobody.
+    let mut servers: Vec<Family> = tops()
+        .filter_map(|top| server(case, top, &browsers))
+        .collect();
+    keep_together(case, &mut servers, &browsers);
+    browsers.extend(servers);
+    browsers
 }
 
-fn browser(case: &Case, top: &Running, _: &[Family]) -> Option<Family> {
+fn browser(case: &Case, top: &Running) -> Option<Family> {
     if !BROWSERS.contains(&&*top.name) {
         return None;
     }
@@ -129,7 +128,7 @@ fn browser(case: &Case, top: &Running, _: &[Family]) -> Option<Family> {
     if !is_hidden || ports.is_empty() || !details.is_ordinary() {
         return None;
     }
-    let app = details.app()?;
+    let (app, chat) = details.app()?;
     let used = details.claude_chat().and_then(|chat| case.chats.used(chat));
     let stays = if is_connected(case, &members, &[]) {
         Some(Stays::Connected)
@@ -146,7 +145,7 @@ fn browser(case: &Case, top: &Running, _: &[Family]) -> Option<Family> {
         folder: details.chat_folder(case),
         used,
         stays,
-        session: None,
+        chat: chat.to_owned(),
         members,
     })
 }
@@ -211,13 +210,13 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
     };
     Some(Family {
         what: What::Server,
-        app: details.app()?,
+        app: details.app()?.0,
         runs,
         ports,
         folder: Some(details.folder.clone()),
         used,
         stays,
-        session: Some(session),
+        chat: session,
         members,
     })
 }
@@ -307,18 +306,35 @@ fn is_used_by_another_chat(case: &Case, server: &Details) -> bool {
     })
 }
 
-/// One chat, one answer: if one of its programs has to run on, the others may be needed by it.
-fn keep_together(case: &Case, families: &mut [Family]) {
-    let mut sessions: BTreeMap<String, bool> = BTreeMap::new();
-    for family in families.iter() {
-        if let Some(session) = &family.session {
-            *sessions.entry(session.clone()).or_default() |= family.stays.is_some();
+/// An agent can come back to its test browser after a long pause, with a new script. Nothing shows
+/// that, but it comes back to the last one that it started.
+fn keep_last_browsers(case: &Case, browsers: &mut [Family]) {
+    let mut last: BTreeMap<String, u64> = BTreeMap::new();
+    for browser in browsers.iter() {
+        let started = last.entry(browser.chat.clone()).or_default();
+        *started = browser.top().created.max(*started);
+    }
+    for browser in browsers {
+        if browser.stays.is_none() && last[&browser.chat] == browser.top().created {
+            browser.stays = match browser.used {
+                Some(used) if is_quiet(used, case.time) => None,
+                Some(_) => Some(Stays::ChatInUse),
+                None => Some(Stays::Unchecked),
+            };
         }
+    }
+}
+
+/// One chat, one answer: if one of its programs has to run on, the others may be needed by it.
+fn keep_together(case: &Case, servers: &mut [Family], browsers: &[Family]) {
+    let mut sessions: BTreeMap<String, bool> = BTreeMap::new();
+    for server in servers.iter() {
+        *sessions.entry(server.chat.clone()).or_default() |= server.stays.is_some();
     }
     let is_command = |program: &&Running| COMMANDS.contains(&&*program.name);
     for program in case.now.programs.iter().filter(is_command) {
-        let is_known = families.iter().any(|family| family.has(program.id));
-        if is_known || sessions.values().all(|stays| *stays) {
+        let mut known = servers.iter().chain(browsers);
+        if known.any(|family| family.has(program.id)) || sessions.values().all(|stays| *stays) {
             continue;
         }
         let details = (case.read)(program);
@@ -327,10 +343,9 @@ fn keep_together(case: &Case, families: &mut [Family]) {
             *stays = true;
         }
     }
-    for family in families {
-        let session = family.session.as_ref();
-        if session.is_some_and(|session| sessions[session]) {
-            family.stays = family.stays.or(Some(Stays::Together));
+    for server in servers {
+        if sessions[&server.chat] {
+            server.stays = server.stays.or(Some(Stays::Together));
         }
     }
 }
@@ -359,7 +374,8 @@ impl Details {
         self.variable(CLAUDE_CHAT)
     }
 
-    fn app(&self) -> Option<App> {
+    /// The app that started it, and the chat in that app.
+    fn app(&self) -> Option<(App, &str)> {
         let apps = [
             (T3_CHAT, App::T3),
             (CLAUDE_CHAT, App::Claude),
@@ -367,7 +383,7 @@ impl Details {
             (OPEN_CODE_CHAT, App::OpenCode),
         ];
         let mut apps = apps.into_iter();
-        apps.find_map(|(mark, app)| self.variable(mark).map(|_| app))
+        apps.find_map(|(mark, app)| Some((app, self.variable(mark)?)))
     }
 
     /// Browsers do not stay in the folder they were started in.

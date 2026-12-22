@@ -22,15 +22,15 @@ const names = (title: string, items: Item[]) =>
     ? null
     : el('details', {}, el('summary', {}, title, icon('arrow')), ...longList(items, (item) => nameRow(item)));
 
-const part = (kind: string, title: string, amount: string, ...children: Child[]) =>
+export const part = (kind: string, title: string, amount: string | null, ...children: Child[]) =>
   el(
     'section',
     { class: `part ${kind}` },
-    el('h2', {}, el('span', {}, title), el('span', { class: 'size' }, amount)),
+    el('h2', {}, el('span', {}, title), amount && el('span', { class: 'size' }, amount)),
     ...children,
   );
 
-const line = (text: string) => el('p', {}, text);
+export const line = (text: string) => el('p', {}, text);
 
 /** What needed a look first is named again in the open. */
 const warning = (title: string, items: Item[]) =>

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { duration } from './format';
 import type { Row } from './programs-model';
-import { appLine, mayStop, memoryOf, rowLine, rowName } from './programs-text';
+import { appLine, mayStop, memoryOf, openAppName, rowLine, rowName } from './programs-text';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -45,6 +45,9 @@ test('facts tell programs apart', () => {
   expect(rowLine(row({ what: 'browser', app: 't3', runs: null, ports: [], chatUsed: null }), NOW)).toEqual([
     'Hidden, not the browser you use', 'Started by T3 Code', 'Running for 19 hours',
   ]);
+  expect(rowLine(row({ what: 'browser', count: 6, runs: null, ports: [] }), NOW).slice(2)).toEqual([
+    'Running for up to 19 hours', 'Their chat was last used 10 hours ago',
+  ]);
 });
 
 test('only what may stop counts', () => {
@@ -53,6 +56,8 @@ test('only what may stop counts', () => {
   expect(memoryOf(mayStop({ rows, apps: [] }))).toBe(2 * 1024 ** 3);
 });
 
-test('programs of an app have the names of Task Manager', () => {
-  expect(appLine({ app: 't3', memory: 0, most: [['claude.exe', 8], ['node.exe', 1219]] })).toBe('Mostly 8 claude and 1,219 node');
+test('open apps have the names that a person knows', () => {
+  expect((['claude', 'codex', 't3', 'openCode'] as const).map(openAppName)).toEqual(['Claude', 'ChatGPT or Codex', 'T3 Code', 'OpenCode']);
+
+  expect(appLine({ app: 't3', memory: 0, most: [['claude.exe', 8], ['node.exe', 1219]] })).toBe('Mostly these programs: 8 claude and 1,219 node');
 });

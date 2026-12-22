@@ -1,6 +1,7 @@
 import { duration, list, number, plural, size } from './format';
 import { t } from './i18n';
 import type { OpenApp, Row, Shown } from './programs-model';
+import type { App } from './model';
 import { appName } from './text';
 
 export const mayStop = ({ rows }: Shown) => rows.filter(({ stays }) => stays === null);
@@ -18,16 +19,21 @@ export function rowName({ what, count, project }: Row): string {
 }
 
 /** What tells one apart from another. Never a command line, because that can hold a password. */
-export function rowLine({ what, runs, ports, app, started, chatUsed }: Row, now: number): string[] {
+export function rowLine({ what, count, runs, ports, app, started, chatUsed }: Row, now: number): string[] {
   return [
     ...(what === 'browser' ? [t('programs.hidden')] : []),
     ...(runs ? [runs] : []),
     ...(ports.length > 0 ? [list(ports.map((port) => `localhost:${port}`))] : []),
     t('programs.startedBy', { app: appName(app) }),
-    t('programs.running', { time: duration(now - started) }),
-    ...(chatUsed === null ? [] : [t('programs.chatUsed', { time: duration(now - chatUsed) })]),
+    // The oldest of them, and the chat that was used last.
+    t('programs.running', { ...plural(count), time: duration(now - started) }),
+    ...(chatUsed === null ? [] : [t('programs.chatUsed', { ...plural(count), time: duration(now - chatUsed) })]),
   ];
 }
+
+/** What the Start menu calls it, because a person has to find it and quit it. */
+const OPEN_APPS: Partial<Record<App, string>> = { claude: 'Claude', codex: 'ChatGPT or Codex' };
+export const openAppName = (app: App) => OPEN_APPS[app] ?? appName(app);
 
 /** "8 claude and 19 node", as Task Manager names them. */
 export const appLine = ({ most }: OpenApp) =>

@@ -366,6 +366,39 @@ fn packages_that_changed_while_others_were_deleted_stay() {
 }
 
 #[test]
+fn sees_a_tracked_file_under_another_spelling_of_its_folder() {
+    let lab = Lab::new();
+    for folder in ["longdirectory", "a", "école"] {
+        lab.write(&format!("app/{folder}/package.json"), "{}");
+        lab.write(&format!("app/{folder}/node_modules/x"), "x");
+    }
+    // Windows can be told not to make short names.
+    let short = lab.path("app/LONGDI~1").exists();
+    if short {
+        lab.git("app", &["add", "-f", "LONGDI~1/node_modules/x"]);
+    }
+    let mut items = of(&lab.aged(), Kind::Packages);
+    items.retain(|item| !item.path.contains("longdirectory") || short);
+    assert_eq!(items.len(), 2);
+
+    // The accent only counts as the same letter when somebody looks at more than ASCII.
+    let first = Mutex::new(true);
+    let keeps = Mutex::new(Vec::new());
+    let (places, bin) = (lab.places(), FakeBin::new());
+    run_in(items, &places, &bin, &AtomicBool::new(false), &|event| {
+        if let CleanEvent::Cleaned { result } = event {
+            keeps.lock().unwrap().push(result.keep);
+            if std::mem::take(&mut *first.lock().unwrap()) {
+                lab.git("app", &["add", "-f", "École/node_modules/x"]);
+            }
+        }
+    });
+    assert_eq!(keeps.into_inner().unwrap(), [None, Some(Keep::Changed)]);
+    assert!(lab.path("app/longdirectory/node_modules/x").exists());
+    assert!(lab.path("app/école/node_modules/x").exists());
+}
+
+#[test]
 fn a_link_that_took_the_place_of_a_folder_is_not_followed() {
     let lab = Lab::new();
     lab.copy("copy");

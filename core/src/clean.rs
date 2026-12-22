@@ -177,11 +177,9 @@ impl<'a> Cleaner<'a> {
             return Ok(Gone::default());
         }
         check_in_place(folder)?;
-        if self
-            .checkout
-            .as_ref()
-            .is_none_or(|(last, _)| last != checkout)
-        {
+        // The quick question to Git below only knows that "A" and "a" are the same, not "É" and "é".
+        let is_judged = |(last, _): &(PathBuf, _)| last == checkout && item.name.is_ascii();
+        if !self.checkout.as_ref().is_some_and(is_judged) {
             let items = scan::again(checkout, &self.git, self.places);
             self.checkout = Some((checkout.to_path_buf(), items));
         }

@@ -1,5 +1,6 @@
 //! What Git knows about one checkout.
 
+use std::borrow::Cow;
 use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 
@@ -239,9 +240,20 @@ impl Repo<'_> {
                 // Lower case means Git was told to assume that it never changes.
                 _ => flag.starts_with(|flag: char| flag.is_ascii_lowercase()),
             };
-            tracked.push(path.to_lowercase());
+            tracked.push(self.long_name(path).to_lowercase());
         }
         Ok(tracked)
+    }
+
+    /// Git can know a file by a short name such as `LONGDI~1`, which means the same to Windows.
+    fn long_name<'a>(&self, path: &'a str) -> Cow<'a, str> {
+        let long = || {
+            let long = real_path(&self.folder.join(path))?;
+            let long = long.strip_prefix(real_path(&self.folder)?).ok()?;
+            Some(long.to_str()?.replace('\\', "/"))
+        };
+        let long = path.contains('~').then(long).flatten();
+        long.map_or(Cow::Borrowed(path), Cow::Owned)
     }
 
     /// Returns the changed files.

@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Barre la basura de desarrollo. Convierte los bytes desperdiciados en espacio libre."
+  },
+  "kind": {
+    "conversations": "Conversaciones de IA",
+    "worktrees": "Worktrees de Git",
+    "branches": "Ramas de Git",
+    "caches": "Cachés",
+    "files": "Archivos sobrantes"
+  },
+  "scan": {
+    "start": "Analizar",
+    "running": "Analizando…",
+    "empty": "No hay nada que limpiar",
+    "found": {
+      "one": "{count} elemento encontrado",
+      "other": "{count} elementos encontrados"
+    }
+  },
+  "review": {
+    "selected": {
+      "one": "{count} elemento seleccionado",
+      "other": "{count} elementos seleccionados"
+    },
+    "space": "Espacio por liberar: {size}",
+    "protected": "Protegido",
+    "unsure": "Se conserva porque ByteBroom no tiene la certeza de que sea seguro eliminarlo",
+    "askAi": "Pedir revisión a la IA"
+  },
+  "remove": {
+    "action": "Eliminar",
+    "confirm": {
+      "one": "¿Eliminar {count} elemento?",
+      "other": "¿Eliminar {count} elementos?"
+    },
+    "done": "Espacio liberado: {size}",
+    "failed": {
+      "one": "No se pudo eliminar {count} elemento",
+      "other": "No se pudieron eliminar {count} elementos"
+    }
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "settings": "Ajustes",
+    "language": "Idioma",
+    "automatic": "Automático"
+  }
+}

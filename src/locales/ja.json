@@ -1,0 +1,45 @@
+{
+  "app": {
+    "tagline": "開発のゴミを一掃。無駄なバイトを空き容量に。"
+  },
+  "kind": {
+    "conversations": "AIの会話",
+    "worktrees": "Gitワークツリー",
+    "branches": "Gitブランチ",
+    "caches": "キャッシュ",
+    "files": "残ったファイル"
+  },
+  "scan": {
+    "start": "スキャン",
+    "running": "スキャン中…",
+    "empty": "クリーンアップするものはありません",
+    "found": {
+      "other": "{count}件見つかりました"
+    }
+  },
+  "review": {
+    "selected": {
+      "other": "{count}件を選択中"
+    },
+    "space": "解放できる容量：{size}",
+    "protected": "保護中",
+    "unsure": "安全に削除できるか判断できないため、ByteBroomが残しました",
+    "askAi": "AIにレビューを依頼"
+  },
+  "remove": {
+    "action": "削除",
+    "confirm": {
+      "other": "{count}件を削除しますか？"
+    },
+    "done": "解放した容量：{size}",
+    "failed": {
+      "other": "{count}件を削除できませんでした"
+    }
+  },
+  "common": {
+    "cancel": "キャンセル",
+    "settings": "設定",
+    "language": "言語",
+    "automatic": "自動"
+  }
+}

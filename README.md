@@ -25,6 +25,9 @@ decide what goes.
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.
 Windows 11 comes first.
 
+The first interface text is ready in 10 languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese,
+German, French, Korean, Turkish, and Indonesian.
+
 ## How it works
 
 1. **Scan.** ByteBroom looks for leftovers without changing anything.

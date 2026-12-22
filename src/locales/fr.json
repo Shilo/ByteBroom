@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Balayez les déchets de développement. Transformez les octets gaspillés en espace libre."
+  },
+  "kind": {
+    "conversations": "Conversations IA",
+    "worktrees": "Worktrees Git",
+    "branches": "Branches Git",
+    "caches": "Caches",
+    "files": "Fichiers résiduels"
+  },
+  "scan": {
+    "start": "Analyser",
+    "running": "Analyse en cours…",
+    "empty": "Rien à nettoyer",
+    "found": {
+      "one": "{count} élément trouvé",
+      "other": "{count} éléments trouvés"
+    }
+  },
+  "review": {
+    "selected": {
+      "one": "{count} élément sélectionné",
+      "other": "{count} éléments sélectionnés"
+    },
+    "space": "Espace à libérer : {size}",
+    "protected": "Protégé",
+    "unsure": "Conservé, car ByteBroom n’est pas certain que la suppression soit sans risque",
+    "askAi": "Demander l’avis de l’IA"
+  },
+  "remove": {
+    "action": "Supprimer",
+    "confirm": {
+      "one": "Supprimer {count} élément ?",
+      "other": "Supprimer {count} éléments ?"
+    },
+    "done": "Espace libéré : {size}",
+    "failed": {
+      "one": "{count} élément n’a pas pu être supprimé",
+      "other": "{count} éléments n’ont pas pu être supprimés"
+    }
+  },
+  "common": {
+    "cancel": "Annuler",
+    "settings": "Paramètres",
+    "language": "Langue",
+    "automatic": "Automatique"
+  }
+}

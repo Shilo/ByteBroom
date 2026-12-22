@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Feg den Entwicklungsmüll weg. Mach aus verschwendeten Bytes freien Speicherplatz."
+  },
+  "kind": {
+    "conversations": "KI-Unterhaltungen",
+    "worktrees": "Git-Worktrees",
+    "branches": "Git-Branches",
+    "caches": "Caches",
+    "files": "Übrig gebliebene Dateien"
+  },
+  "scan": {
+    "start": "Scannen",
+    "running": "Wird gescannt…",
+    "empty": "Nichts zu bereinigen",
+    "found": {
+      "one": "{count} Element gefunden",
+      "other": "{count} Elemente gefunden"
+    }
+  },
+  "review": {
+    "selected": {
+      "one": "{count} Element ausgewählt",
+      "other": "{count} Elemente ausgewählt"
+    },
+    "space": "Freizugebender Speicherplatz: {size}",
+    "protected": "Geschützt",
+    "unsure": "Behalten, weil ByteBroom nicht sicher ist, ob es gefahrlos gelöscht werden kann",
+    "askAi": "Von KI prüfen lassen"
+  },
+  "remove": {
+    "action": "Löschen",
+    "confirm": {
+      "one": "{count} Element löschen?",
+      "other": "{count} Elemente löschen?"
+    },
+    "done": "Freigegebener Speicherplatz: {size}",
+    "failed": {
+      "one": "{count} Element konnte nicht gelöscht werden",
+      "other": "{count} Elemente konnten nicht gelöscht werden"
+    }
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "settings": "Einstellungen",
+    "language": "Sprache",
+    "automatic": "Automatisch"
+  }
+}

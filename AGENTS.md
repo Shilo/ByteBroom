@@ -43,6 +43,12 @@ Status: pre-code. Tech stack, UI, and deletion mode (Recycle Bin or permanent) a
 - Never weaken a test to make it pass.
 - Report what you verified, what failed, and what you skipped.
 
+## Localization
+
+- User-facing text comes from `src/locales/en.json` (whisper-i18n); never hard-code it.
+- After changing it, update the other languages with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
+- No UI exists yet: when it does, finish `node_modules/whisper-i18n/skills/whisper-setup/SKILL.md` sections 3 to 5 for its framework.
+
 ## Git
 
 - Use Conventional Commits: `type(scope): imperative summary`.

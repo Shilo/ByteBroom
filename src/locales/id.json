@@ -1,0 +1,45 @@
+{
+  "app": {
+    "tagline": "Sapu bersih sampah pengembangan. Ubah byte yang terbuang menjadi ruang kosong."
+  },
+  "kind": {
+    "conversations": "Percakapan AI",
+    "worktrees": "Worktree Git",
+    "branches": "Branch Git",
+    "caches": "Cache",
+    "files": "File sisa"
+  },
+  "scan": {
+    "start": "Pindai",
+    "running": "Memindai…",
+    "empty": "Tidak ada yang perlu dibersihkan",
+    "found": {
+      "other": "{count} item ditemukan"
+    }
+  },
+  "review": {
+    "selected": {
+      "other": "{count} item dipilih"
+    },
+    "space": "Ruang yang akan dikosongkan: {size}",
+    "protected": "Dilindungi",
+    "unsure": "Dipertahankan karena ByteBroom tidak yakin item ini aman dihapus",
+    "askAi": "Minta AI meninjau"
+  },
+  "remove": {
+    "action": "Hapus",
+    "confirm": {
+      "other": "Hapus {count} item?"
+    },
+    "done": "Ruang yang dikosongkan: {size}",
+    "failed": {
+      "other": "{count} item tidak dapat dihapus"
+    }
+  },
+  "common": {
+    "cancel": "Batal",
+    "settings": "Pengaturan",
+    "language": "Bahasa",
+    "automatic": "Otomatis"
+  }
+}

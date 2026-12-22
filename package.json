@@ -1,0 +1,19 @@
+{
+  "name": "bytebroom",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Find, review, and remove stale AI conversations, Git branches, worktrees, caches, and leftover files across your development environment.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check:locales": "whisper-i18n check"
+  },
+  "whisper-i18n": {
+    "locales": "src/locales",
+    "source": "en",
+    "usage": "src"
+  },
+  "dependencies": {
+    "whisper-i18n": "^3.1.1"
+  }
+}

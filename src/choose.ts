@@ -67,9 +67,9 @@ export function toggle(items: Item[], offer: Item[], ticks: Ticks, inside: Insid
 export const droppedCopies = (before: Ticks, after: Ticks, pressed: Item[], inside: Inside) =>
   [...before].filter((id) => inside.has(id) && !after.has(id) && !pressed.some((item) => item.id === id)).length;
 
-/** `allowed` is what the age filter leaves, never what a search shows. */
+/** `allowed` is what the age filter leaves, never what a search shows. What has to stay now cannot be chosen any more. */
 export const keepAllowed = (ticks: Ticks, allowed: Item[]): Ticks =>
-  new Set(allowed.filter(({ id }) => ticks.has(id)).map(({ id }) => id));
+  new Set(allowed.filter((item) => canTick(item) && ticks.has(item.id)).map(({ id }) => id));
 
 export const bytesOf = (items: Item[]) => items.reduce((sum, item) => sum + item.bytes, 0);
 

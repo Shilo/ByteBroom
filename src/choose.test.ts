@@ -125,6 +125,15 @@ test('the filter unticks what it hides, and hides a copy with newer packages', (
   expect(ids(keepAllowed(new Set([1, 6, 10]), shown))).toEqual([10]);
 });
 
+test('after Stop, a copy whose packages have to stay is not chosen any more', () => {
+  const list = [item(1), own(11, 1), item(10)];
+  const ticks = new Set([1, 10]);
+  const results = [{ id: 11, freed: 0, binned: 0, keep: 'changed', left: null } as Cleaned];
+  const after = afterCleaning(list, results, packagesInside(list));
+  const held = holdCopies(after, packagesInside(after));
+  expect(ids(keepAllowed(stillChosen(ticks, results), held))).toEqual([10]);
+});
+
 const result = (id: number, more: Partial<Cleaned> = {}): Cleaned => ({
   id, freed: 0, binned: 0, keep: null, left: null, ...more,
 });

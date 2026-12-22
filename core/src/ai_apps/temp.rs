@@ -70,9 +70,12 @@ fn browser_tool(folder: &Path) -> Option<&'static str> {
     } else if is_from("puppeteer_dev_") {
         Some("Puppeteer")
     } else {
-        // The browser writes this file only if it was told to take commands at any free port.
-        let is_controlled = folder.join("DevToolsActivePort").is_file();
-        is_controlled.then_some("Chromium")
+        // The browser writes this file if it was told to take commands at any free port.
+        let has = |name| folder.join(name);
+        let is_controlled = has("DevToolsActivePort").is_file();
+        // With a port that somebody chose it does not, but its data look the same.
+        let is_browser = has("Local State").is_file() && has("Default").is_dir();
+        (is_controlled || is_browser).then_some("Chromium")
     }
 }
 
@@ -331,11 +334,14 @@ mod tests {
         let home = Home::new();
         home.temp_file("playwright_chromiumdev_profile-a1B2c3/Local State", 10);
         home.temp_file("puppeteer_dev_chrome_profile-a1B2c3/Default/History", 20);
-        // An agent that starts Edge by itself chooses any name. Only with the port that a tool
-        // asks for does the browser write this file.
+        // An agent that starts Edge by itself chooses any name.
         home.temp_file("look-at-page/DevToolsActivePort", 1);
         home.temp_file("look-at-page/Default/History", 39);
-        home.temp_file("my-browser/Local State", 80);
+        // One that chooses the port too leaves this.
+        home.temp_file("edge-9222/Local State", 60);
+        home.temp_file("edge-9222/Default/History", 20);
+        home.temp_file("some-app/Local State", 80);
+        home.temp_file("other-app/Default/a.txt", 80);
         home.temp_file("playwright-report/index.html", 160);
 
         let items = temp(&home.places, &Known::default()).items;
@@ -344,7 +350,12 @@ mod tests {
         rows.sort_unstable();
         assert_eq!(
             rows,
-            [("Chromium", 40), ("Playwright", 10), ("Puppeteer", 20)]
+            [
+                ("Chromium", 40),
+                ("Chromium", 80),
+                ("Playwright", 10),
+                ("Puppeteer", 20)
+            ]
         );
         for item in items {
             assert!(item.app.is_none() && item.keep.is_none());

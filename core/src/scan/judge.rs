@@ -9,8 +9,8 @@ use crate::ai_apps::{self, Found, Known, Places};
 use crate::git::checkout::{Place, State, main_of_linked};
 use crate::git::{Answer, Failed, Git, Repo};
 use crate::model::{Item, Keep, Kind};
-use crate::walk::Size;
 use crate::walk::tree::{Id, Tree};
+use crate::walk::{self, Size};
 
 /// An agent may still be working where a file changed this recently.
 const BUSY: Duration = Duration::from_secs(10 * 60);
@@ -122,21 +122,19 @@ impl<'a> Judge<'a> {
             return found;
         }
         let facts = place.and_then(|place| facts(&repo, place, is_copy));
-        let packages = match &facts {
-            Ok(facts) => self.packages(id, Some(&facts.state)),
+        match &facts {
+            Ok(facts) => found.items.extend(self.packages(id, Some(&facts.state))),
             // The size of a copy that cannot be checked is shown as one piece.
-            Err(_) if is_copy => Vec::new(),
-            Err(_) => self.packages(id, None),
-        };
+            Err(_) if is_copy => {}
+            Err(_) => found.items.extend(self.packages(id, None)),
+        }
         if is_copy {
             if self.around_project.contains(&id) {
                 self.outer.lock().unwrap().push((id, facts));
             } else {
-                let copy = self.copy(id, &facts);
-                found.items.push(with_packages(copy, &packages));
+                found.items.push(self.copy(id, &facts));
             }
         }
-        found.items.extend(packages);
         found
     }
 
@@ -189,9 +187,12 @@ impl<'a> Judge<'a> {
                 continue;
             }
             accepted.insert(id);
-            let (own, mut extras) = self.tree.not_from_tools(id);
+            let path = self.tree.path(id);
+            let own = walk::own_files(&path);
+            let is_unread = !size.unreadable.is_empty() || own.is_none();
+            let mut extras = own.unwrap_or_default();
+            let new_files = extras.len() as u32;
             extras.truncate(EXTRAS_SHOWN);
-            let is_unread = !size.unreadable.is_empty() || !own.unreadable.is_empty();
             let keep = if state.is_none() || is_unread {
                 Some(Keep::Unchecked)
             } else if self.linked.contains(&id) {
@@ -204,9 +205,9 @@ impl<'a> Judge<'a> {
             let item = self.item(checkout, Kind::Packages, relative);
             items.push(Item {
                 copy: is_copy.then(|| self.copy_name(checkout, state)),
-                path: text(&self.tree.path(id)),
+                path: text(&path),
                 bytes: size.bytes,
-                new_files: own.files,
+                new_files,
                 extras,
                 last_changed: size.newest,
                 project_changed,
@@ -385,29 +386,6 @@ impl<'a> Judge<'a> {
             app: None,
             keep: None,
         }
-    }
-}
-
-/// The packages in a copy are deleted for good when the copy goes. So what is new in them is new
-/// in the copy too.
-pub fn with_packages(copy: Item, packages: &[Item]) -> Item {
-    let mut packages: Vec<_> = packages.iter().filter(|item| item.new_files > 0).collect();
-    // Every scan has to give the same answer.
-    packages.sort_by_key(|item| &item.name);
-    let new_files: u32 = packages.iter().map(|item| item.new_files).sum();
-    let names = packages.iter().flat_map(|item| {
-        let names = item.extras.iter();
-        names.map(|name| format!("{}/{name}", item.name))
-    });
-    let mut extras = copy.extras;
-    let end_of_new = extras.len().min(copy.new_files as usize);
-    extras.splice(end_of_new..end_of_new, names);
-    extras.truncate(EXTRAS_SHOWN);
-    Item {
-        count: copy.count + new_files,
-        new_files: copy.new_files + new_files,
-        extras,
-        ..copy
     }
 }
 

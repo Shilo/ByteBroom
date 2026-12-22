@@ -18,8 +18,6 @@ use crate::walk::drives;
 use crate::walk::tree::Tree;
 use judge::Judge;
 
-pub use judge::with_packages;
-
 /// How many checkouts are judged at once. Each one keeps one Git busy.
 const JUDGES: usize = 10;
 

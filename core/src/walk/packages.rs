@@ -16,18 +16,27 @@ const EXACT: [&str; 11] = [
     "pubspec.yaml",
     VENV_PROOF,
 ];
-/// Parts of a path in build output that lead to what no tool can make again, and whether that is
-/// everything there. In the others, test builds lie beside the finished releases.
-const OWN: [(&str, bool); 7] = [
-    ("/outputs/mapping/", true),
-    ("/outputs/apk/", false),
-    ("/outputs/bundle/", false),
-    ("/outputs/flutter-apk/", false),
+/// Parts of a path in build output that lead to what no tool can make again.
+const OWN: [&str; 4] = [
+    "/outputs/mapping/",
     // Flutter for Windows, and Tauri or Flutter for Linux.
-    ("/runner/release/", true),
-    ("/release/bundle/", true),
+    "/runner/release/",
+    "/release/bundle/",
     // Where a Flutter app keeps its database while somebody develops it.
-    ("/sqflite_common_ffi/databases/", true),
+    "/sqflite_common_ffi/databases/",
+];
+/// Finished apps, wherever a tool puts them. Test builds have "debug" in their path.
+const INSTALLERS: [&str; 10] = [
+    ".msi",
+    ".msix",
+    ".appx",
+    ".apk",
+    ".aab",
+    ".ipa",
+    ".dmg",
+    ".deb",
+    ".rpm",
+    ".appimage",
 ];
 const DOTNET: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
 /// Python writes this into every virtual environment it makes.
@@ -83,34 +92,32 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
     }
 }
 
-/// Whether a path in packages can lead to files that no tool can make again.
-pub fn may_hold_own(package: &OsStr, folder: &str) -> bool {
-    let folder = format!("/{}/", folder.to_ascii_lowercase());
-    is_build_output(package) && OWN.iter().any(|(part, _)| folder.contains(part))
+/// Whether a folder like this can hold files that no tool can make again.
+pub fn may_hold_own(package: &OsStr) -> bool {
+    is_environment(package)
+        || ["build", "target", ".dart_tool"]
+            .iter()
+            .any(|name| package.eq_ignore_ascii_case(name))
 }
 
-/// Whether a file in packages is one that no tool can make again. A tool can build again, but not
-/// the same: nobody can read crash reports of a published app without the mapping of that build.
+/// Whether a file in such a folder is one that no tool can make again. A tool can build again, but
+/// not the same: nobody can read crash reports of a published app without the mapping of that
+/// build. In a Python environment it is a file that somebody added.
 pub fn is_own(package: &OsStr, file: &str) -> bool {
-    let file = format!("/{}", file.to_ascii_lowercase());
-    let matches =
-        |(part, whole): &(&str, bool)| file.contains(part) && (*whole || file.contains("release"));
-    is_build_output(package) && OWN.iter().any(matches)
+    let file = file.to_ascii_lowercase();
+    if is_environment(package) {
+        let first = file.split('/').next().unwrap_or_default();
+        return !VENV.contains(&first);
+    }
+    let file = format!("/{file}");
+    let is_installer = INSTALLERS.iter().any(|end| file.ends_with(end));
+    OWN.iter().any(|part| file.contains(part)) || is_installer && !file.contains("debug")
 }
 
-fn is_build_output(package: &OsStr) -> bool {
-    ["build", "target", ".dart_tool"]
+fn is_environment(package: &OsStr) -> bool {
+    [".venv", "venv"]
         .iter()
         .any(|name| package.eq_ignore_ascii_case(name))
-}
-
-/// Whether a file or folder directly in a package folder is one that somebody added to a Python
-/// environment.
-pub fn is_added(package: &OsStr, name: &OsStr) -> bool {
-    let is_environment = [".venv", "venv"]
-        .iter()
-        .any(|venv| package.eq_ignore_ascii_case(venv));
-    is_environment && !VENV.iter().any(|known| name.eq_ignore_ascii_case(known))
 }
 
 /// Files that prove what the rest of a folder is: that Git ignores it, and that a tool made it.
@@ -161,9 +168,7 @@ mod tests {
     fn knows_what_no_tool_can_make_again() {
         let own = |package: &str, file: &str| {
             let package = OsStr::new(package);
-            let (folder, _) = file.rsplit_once('/').unwrap();
-            // The files are only looked at in folders that pass the first check.
-            may_hold_own(package, folder) && is_own(package, file)
+            may_hold_own(package) && is_own(package, file)
         };
         for file in [
             "outputs/mapping/release/mapping.txt",
@@ -179,6 +184,8 @@ mod tests {
             assert!(own("build", file), "{file}");
         }
         assert!(own("target", "release/bundle/nsis/setup.exe"));
+        assert!(own("target", "wix/app-1.0.0.msi"));
+        assert!(own("build", "outputs/apk/production/app-signed.apk"));
         assert!(own(
             "target",
             "aarch64-pc-windows-msvc/release/bundle/a.msi"

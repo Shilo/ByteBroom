@@ -84,8 +84,8 @@ pub struct Item {
     /// Files Git does not have (copies), conversations (chats), or files (temp).
     pub count: u32,
     /// Files that may exist nowhere else, so a person has to choose the item by itself. In a copy:
-    /// files that nobody added to Git or told it to ignore, and the new files of its packages. In
-    /// packages: what no tool can make again, such as finished releases.
+    /// files that nobody added to Git or told it to ignore. In packages: what no tool can make
+    /// again, such as finished releases.
     pub new_files: u32,
     /// For copies the files Git does not have, new ones first. For packages only the new ones. Never
     /// more than a person would read, relative to `path`. Names only, never contents.

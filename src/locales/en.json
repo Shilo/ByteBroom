@@ -72,8 +72,8 @@
     "nothingFound": "Nothing found",
     "nothingThatOld": "Nothing that old",
     "nothingToFree": "Nothing to free",
-    "biggest": "Biggest: {project}, {size}",
-    "onlyProject": "All in {project}",
+    "biggest": "Biggest: \"{project}\", {size}",
+    "onlyProject": "All in \"{project}\"",
     "keptSome": { "one": "{n} has to stay", "other": "{n} have to stay" },
     "keptAll": "Everything here has to stay",
     "stillLooking": "Still looking. The full list comes when the scan ends.",
@@ -95,8 +95,9 @@
   "item": {
     "changed": "Last changed {when}",
     "projectChanged": "Project last changed {when}",
-    "inCopy": "In the copy {copy}",
+    "inCopy": "In the copy \"{copy}\"",
     "madeBy": "Made by {app}",
+    "quoted": "\"{name}\"",
     "extras": {
       "one": "{n} file here is not in Git: {names}. It may be your only copy.",
       "other": "{n} files here are not in Git: {names}. They may be your only copies."
@@ -109,10 +110,10 @@
     "logs": "Logs",
     "archived": "{month}, archived",
     "openFolder": "Open folder",
-    "openFolderNamed": "Open folder: {name}",
+    "openFolderNamed": "Open folder: \"{name}\"",
     "openFailed": "This folder could not be opened. It may have been moved or deleted.",
     "copyQuestion": "Copy question for AI",
-    "copyQuestionNamed": "Copy question for AI: {name}",
+    "copyQuestionNamed": "Copy question for AI: \"{name}\"",
     "copied": "Copied. Now paste it",
     "copyFailed": "The question could not be copied. Try again.",
     "packagesToo": "Its packages go too: {size}",
@@ -205,7 +206,7 @@
       "one": "{n} copy is in the Recycle Bin, but Git still lists it. That does no harm.",
       "other": "{n} copies are in the Recycle Bin, but Git still lists them. That does no harm."
     },
-    "left": "The folder is now here: {path}",
+    "left": "The folder is now here: \"{path}\"",
     "back": "Back to the list",
     "failed": "The cleanup stopped early",
     "failedHint": "Scan again to see what is left."

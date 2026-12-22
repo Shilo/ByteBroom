@@ -118,7 +118,7 @@ export const NAMES_SHOWN = 3;
 export function extrasLine(item: Item): string | null {
   if (item.kind !== 'copies' || item.count === 0) return null;
   const names = item.extras.slice(0, NAMES_SHOWN);
-  const vars = { ...plural(item.count), names: list(names) };
+  const vars = { ...plural(item.count), names: list(names.map((name) => t('item.quoted', { name }))) };
   // A name can be a whole folder, so what is left cannot be counted from the names.
   return item.count > names.length ? t('item.someExtras', vars) : t('item.extras', vars);
 }

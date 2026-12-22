@@ -14,13 +14,9 @@ mod secrets;
 mod service;
 
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, BufReader, Read, Write};
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-use std::sync::mpsc::{self, RecvTimeoutError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,14 +25,12 @@ use self::inside::Inside;
 use self::names::Names;
 use self::service::{SERVICES, Service};
 use crate::at_once::at_once;
-use crate::job::Job;
 use crate::model::{Item, Kind};
 use crate::reach::on_path;
+use crate::run;
 
 const QUICK_LIMIT: Duration = Duration::from_secs(3 * 60);
 const FULL_LIMIT: Duration = Duration::from_secs(6 * 60);
-/// Far more than any real answer.
-const LONGEST: u64 = 4 << 20;
 /// More names than this say nothing new about an item.
 const NAMES: usize = 20;
 const LONGEST_REASON: usize = 300;
@@ -45,8 +39,6 @@ const LONGEST_REASON: usize = 300;
 const PART: usize = 300_000;
 /// How many parts are asked about at the same time.
 const AT_ONCE: usize = 3;
-/// How long an app that ended may still hold on to its output through a program that it left.
-const LEFT_OPEN: Duration = Duration::from_secs(2);
 
 /// Whom to ask.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,7 +90,7 @@ impl Adviser {
         match self {
             Adviser::Claude => on_path("claude.exe").or_else(|| on_path("claude.cmd")),
             Adviser::Codex => on_path("codex.exe").or_else(|| on_path("codex.cmd")),
-            _ => service::curl(),
+            _ => run::curl(),
         }
     }
 
@@ -259,7 +251,7 @@ fn arguments(adviser: Adviser) -> &'static [&'static str] {
             "--json",
             "-",
         ],
-        _ => &service::ARGUMENTS,
+        _ => &run::CURL_ARGUMENTS,
     }
 }
 
@@ -282,74 +274,12 @@ fn run(
     stop: &AtomicBool,
     limit: Duration,
 ) -> Result<String, String> {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    // Before the app gets anything.
-    if stop.load(SeqCst) {
-        return Err("stopped".into());
-    }
-    // Ends the app and all it started, however this function is left.
-    let job = Job::create(None).map_err(|error| error.to_string())?;
-    let mut child = Command::new(program)
-        .args(arguments(adviser))
-        .current_dir(folder)
-        // Otherwise a script such as `codex.cmd` would first look for `node` in `folder`.
-        .env("NoDefaultCurrentDirectoryInExePath", "1")
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        // Can hold private paths, and nothing reads it.
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| error.to_string())?;
-    if let Err(error) = job.add(&child) {
-        let _ = child.kill();
-        return Err(error.to_string());
-    }
-
-    let (mut input, output) = (child.stdin.take(), child.stdout.take());
-    std::thread::spawn(move || {
-        // An app that ends early does not read it all.
-        let _ = input.as_mut().map(|to| to.write_all(text.as_bytes()));
-    });
-    let output = output.ok_or("the app has no output")?;
-    let (send, lines) = mpsc::channel();
-    std::thread::spawn(move || {
-        for line in BufReader::new(output.take(LONGEST)).lines() {
-            // Nobody listens any more after a stop.
-            if send.send(line).is_err() {
-                return;
-            }
-        }
-    });
-
-    let end = Instant::now() + limit;
-    let mut text = String::new();
-    let mut ended = None;
-    loop {
-        if stop.load(SeqCst) {
-            return Err("stopped".into());
-        }
-        if Instant::now() > end {
-            return Err("the app took too long".into());
-        }
-        match lines.recv_timeout(Duration::from_millis(100)) {
-            Ok(Ok(line)) if is_only_talk(adviser, &line) => {
-                text.push_str(&line);
-                text.push('\n');
-            }
-            Ok(Ok(_)) => return Err("the app tried to use a tool".into()),
-            Ok(Err(error)) => return Err(error.to_string()),
-            Err(RecvTimeoutError::Timeout) => {
-                if ended.is_none() && child.try_wait().is_ok_and(|status| status.is_some()) {
-                    ended = Some(Instant::now());
-                }
-                if ended.is_some_and(|ended| ended.elapsed() > LEFT_OPEN) {
-                    return Ok(text);
-                }
-            }
-            Err(RecvTimeoutError::Disconnected) => return Ok(text),
-        }
-    }
+    let check = |line: &str| match is_only_talk(adviser, line) {
+        true => Ok(()),
+        false => Err("the app tried to use a tool".into()),
+    };
+    let arguments = arguments(adviser);
+    run::run(program, arguments, text, folder, stop, limit, check)
 }
 
 /// What the AI gets to know about an item.

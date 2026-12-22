@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use super::*;
 use crate::advice::{Adviser, run};
+use crate::run::curl;
 
 const LAB: &str = "lab-key-1";
 

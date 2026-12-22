@@ -2,11 +2,8 @@
 //! so that ByteBroom needs no network code of its own and can stop it like an AI app.
 
 use std::fmt::Write;
-use std::path::PathBuf;
 
 use serde_json::{Value, json};
-
-use crate::reach::windows_folder;
 
 pub struct Service {
     /// Also the name in Credential Manager.
@@ -34,16 +31,6 @@ pub const SERVICES: [Service; 3] = [
         model: "deepseek-flash",
     },
 ];
-
-/// Never a file of this name from another folder, because it gets the key.
-pub fn curl() -> Option<PathBuf> {
-    let curl = windows_folder()?.join("System32").join("curl.exe");
-    curl.is_file().then_some(curl)
-}
-
-/// Everything else comes through the input, because other programs can read a command line.
-/// `--disable` leaves out the person's own settings for `curl`.
-pub const ARGUMENTS: [&str; 3] = ["--disable", "--config", "-"];
 
 /// What `curl` reads from its input. It follows no redirect, so the key only gets to `url`.
 pub fn request(service: &Service, key: &str, question: &str) -> String {

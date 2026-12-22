@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest';
+import { filterByAge, groupItems, KINDS } from './groups';
+import type { Item } from './model';
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = 1_000 * DAY;
+
+const item = (more: Partial<Item>): Item => ({
+  kind: 'copies',
+  name: 'copy',
+  project: 'tidepool',
+  projectPath: 'C:\\Projects\\tidepool',
+  path: 'C:\\Projects\\tidepool\\copy',
+  bytes: 10,
+  count: 0,
+  extras: [],
+  lastChanged: NOW,
+  app: null,
+  keep: null,
+  ...more,
+});
+
+test('groups always come in the same order, also when empty', () => {
+  expect(groupItems([]).map((group) => group.kind)).toEqual(KINDS);
+  expect(groupItems([item({ kind: 'chats' })]).map((group) => group.items.length)).toEqual([0, 0, 0, 0, 1]);
+});
+
+test('an item that has to stay is counted but never as free space', () => {
+  const copies = groupItems([item({ bytes: 5 }), item({ bytes: 900, keep: 'edits' })])[1];
+  expect(copies).toMatchObject({ free: 5, freeCount: 1, keptCount: 1 });
+});
+
+test('projects are sorted by what they would free, and items with kept ones last', () => {
+  const copies = groupItems([
+    item({ project: 'kept', projectPath: 'k', bytes: 999, keep: 'busy' }),
+    item({ project: 'small', projectPath: 's', bytes: 1 }),
+    item({ project: 'big', projectPath: 'b', bytes: 50, name: 'less' }),
+    item({ project: 'big', projectPath: 'b', bytes: 800, name: 'stays', keep: 'locked' }),
+    item({ project: 'big', projectPath: 'b', bytes: 60, name: 'more' }),
+  ])[1];
+  expect(copies.projects.map((project) => project.name)).toEqual(['big', 'small', 'kept']);
+  expect(copies.projects[0].items.map(({ name }) => name)).toEqual(['more', 'less', 'stays']);
+});
+
+test('two projects with the same name stay apart and show where they are', () => {
+  const { projects } = groupItems([
+    item({ projectPath: 'C:\\a' }),
+    item({ projectPath: 'D:\\a' }),
+    item({ project: 'other', projectPath: 'C:\\b' }),
+  ])[1];
+  expect(projects.map(({ where }) => where).sort()).toEqual(['C:\\a', 'D:\\a', null]);
+});
+
+test('the age filter leaves out items whose age is not known', () => {
+  const items = [0, 8, 31].map((age) => item({ lastChanged: NOW - age * DAY })).concat(item({ lastChanged: null }));
+  expect([0, 7, 30].map((days) => filterByAge(items, days as 0 | 7 | 30, NOW).length)).toEqual([4, 2, 1]);
+});

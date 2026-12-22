@@ -1,0 +1,113 @@
+import { expect, test } from 'vitest';
+import { ago, roundSize, size } from './format';
+import { groupItems, type MinDays } from './groups';
+import en from './locales/en.json';
+import type { Item, Keep } from './model';
+import { amount, extrasLine, groupLine, headline, itemLine, projectLine, question, reason, type Phase, type View } from './text';
+
+const MB = 1024 ** 2;
+const GB = 1024 ** 3;
+
+const item = (more: Partial<Item> = {}): Item => ({
+  kind: 'copies',
+  name: 'fix-search',
+  project: 'tidepool',
+  projectPath: 'C:\\Projects\\tidepool',
+  path: 'C:\\Projects\\tidepool-copy',
+  bytes: 2 * GB,
+  count: 0,
+  extras: [],
+  lastChanged: null,
+  app: null,
+  keep: null,
+  ...more,
+});
+
+const view = (items: Item[], phase: Phase = 'done', days: MinDays = 0, found = items.length > 0): View => ({
+  phase,
+  days,
+  found,
+  groups: groupItems(items),
+});
+
+test('sizes are 1024-based and pick a readable unit', () => {
+  expect([0, 1, MB, 1023.4 * MB, 1023.6 * MB, 41.7 * GB, 122.4 * GB].map(size)).toEqual([
+    '0 kB', '1 kB', '1 MB', '1,023 MB', '1.0 GB', '41.7 GB', '122 GB',
+  ]);
+  expect([2.66 * GB, 75.4 * GB].map(roundSize)).toEqual(['2.7 GB', '75 GB']);
+});
+
+test('dates are relative and count calendar days', () => {
+  const now = new Date(2026, 5, 20, 1).getTime();
+  const at = (day: number, hour: number) => ago(new Date(2026, 5, day, hour).getTime(), now);
+  expect(at(20, 0)).toBe('today');
+  expect(at(19, 23)).toBe('yesterday');
+  expect(at(17, 12)).toBe('3 days ago');
+  expect(at(-1, 12)).toBe('3 weeks ago');
+  expect(at(-100, 12)).toBe('3 months ago');
+  expect(at(21, 12)).toBe('today');
+});
+
+test('the headline fits every state', () => {
+  expect(headline(view([], 'scanning'))).toBe('Looking for space');
+  expect(headline(view([item()], 'scanning'))).toBe('You could free up 2.0 GB');
+  expect(headline(view([item(), item({ keep: 'edits' })]))).toBe('You could free up 2.0 GB');
+  expect(headline(view([item({ keep: 'edits' })]))).toBe('Nothing to free up right now');
+  expect(headline(view([item({ kind: 'branches', bytes: 0 })]))).toBe('Almost no space to free up');
+  expect(headline(view([]))).toBe('Nothing to clean up');
+  expect(headline(view([], 'done', 30, true))).toBe('Nothing is that old');
+  expect(headline(view([item()], 'failed'))).toBe('The scan stopped early');
+});
+
+test('a group says where most of it is and how much has to stay', () => {
+  const line = (items: Item[], phase?: Phase, days?: MinDays, found?: boolean) => {
+    const shown = view(items, phase, days, found);
+    return groupLine(shown.groups[1], shown);
+  };
+  expect(line([item(), item({ project: 'b', projectPath: 'b', keep: 'busy' })])).toEqual([
+    'Biggest: tidepool, 2.0 GB',
+    '1 has to stay',
+  ]);
+  expect(line([item()])).toEqual(['All in tidepool']);
+  expect(line([item({ keep: 'busy' })])).toEqual(['Everything here has to stay']);
+  expect(line([], 'scanning')).toEqual(['Nothing yet']);
+  expect(line([])).toEqual(['Nothing found']);
+  expect(line([], 'done', 7, true)).toEqual(['Nothing that old']);
+});
+
+test('branches show their number, chats count conversations', () => {
+  const branches = groupItems([item({ kind: 'branches', bytes: 0 })])[3];
+  expect(amount('branches', branches)).toBe('1 branch');
+  expect(projectLine('branches', branches.projects[0])).toEqual([]);
+  const chats = groupItems([item({ kind: 'chats', count: 1200 }), item({ kind: 'chats', count: 34 })])[4];
+  expect(projectLine('chats', chats.projects[0])).toEqual(['1,234 chats']);
+  expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
+});
+
+test('files Git does not have are named, and the rest counted', () => {
+  expect(extrasLine(item({ count: 1, extras: ['.env'] }))).toBe('Git does not have 1 file in here: .env');
+  expect(extrasLine(item({ count: 12, extras: ['.env', 'notes.md'] }))).toBe(
+    'Git does not have 12 files in here: .env, notes.md, and 10 more',
+  );
+  expect(extrasLine(item())).toBeNull();
+});
+
+test('every reason to keep something has its own sentence', () => {
+  const reasons = Object.keys(en.keep).filter((key) => key !== 'onlyInSomeApp') as Keep[];
+  const sentences = reasons.map((keep) => reason(item({ keep, app: 't3' })));
+  expect(new Set(sentences).size).toBe(10);
+  expect(reason(item({ keep: 'onlyInApp', app: 't3' }))).toContain('Only T3 Code can');
+  expect(reason(item())).toBeNull();
+});
+
+test('the question for AI names the folder and the reason, and asks to change nothing', () => {
+  const text = question(item({ keep: 'edits' }));
+  expect(text).toContain('C:\\Projects\\tidepool-copy');
+  expect(text).toContain(en.keep.edits);
+  expect(text).toContain('Do not change anything');
+  expect(text).not.toContain('{');
+});
+
+test('the text avoids words that only Git experts know', () => {
+  expect(JSON.stringify(en)).not.toMatch(/stale|orphan|prune|detached|\u2014/i);
+});

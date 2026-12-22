@@ -123,7 +123,7 @@
     "unfinished": "Git was in the middle of combining work here and never finished. That work could be lost.",
     "innerProject": "Another Git project is mixed in with it, and its work could be lost.",
     "locked": "You or an app locked it in Git so that it would not be removed.",
-    "busy": "A file in it changed just before the scan, so something may still be using it.",
+    "busy": "A file in it changed a few minutes ago, so something may still be using it.",
     "unknown": "Git does not know this folder, so its work may not be saved anywhere else.",
     "onlyInApp": "Only {app} can delete these safely. Do that inside the app.",
     "onlyInSomeApp": "Only the app that made these can delete them safely.",

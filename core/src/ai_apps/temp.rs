@@ -1,4 +1,5 @@
-//! Scratch folders, screenshots, and logs. Only places where an app itself deletes old files.
+//! Scratch folders, screenshots, logs, and what test browsers left. Only places where an app itself
+//! deletes old files.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -36,7 +37,43 @@ pub fn temp(places: &Places, known: &Known) -> Found {
             });
         }
     }
+    browsers(&mut found, known, &home, &real(&places.temp));
     found
+}
+
+/// The data of test browsers. The tool that starts one deletes them when it closes the browser, so
+/// they stay if it was stopped before that.
+fn browsers(found: &mut Found, known: &Known, home: &Path, temp: &Path) {
+    let folders = found.folders(temp);
+    for part in for_each(&folders, |folder| {
+        let mut found = Found::default();
+        if let Some(tool) = browser_tool(folder)
+            && let Some(item) = temp_item(&mut found, known, home, App::Claude, folder)
+        {
+            found.items.push(Item {
+                project: tool.into(),
+                app: None,
+                ..item
+            });
+        }
+        found
+    }) {
+        found.add(part);
+    }
+}
+
+fn browser_tool(folder: &Path) -> Option<&'static str> {
+    let name = name(folder);
+    let is_from = |tool| name.starts_with(tool) && name.contains("profile-");
+    if is_from("playwright_") {
+        Some("Playwright")
+    } else if is_from("puppeteer_dev_") {
+        Some("Puppeteer")
+    } else {
+        // The browser writes this file only if it was told to take commands at any free port.
+        let is_controlled = folder.join("DevToolsActivePort").is_file();
+        is_controlled.then_some("Chromium")
+    }
 }
 
 /// Judges one of these folders again, right before it is cleaned.
@@ -287,6 +324,33 @@ mod tests {
         let rows: Vec<_> = items.iter().map(|i| (i.name.as_str(), i.bytes)).collect();
         assert_eq!(rows, [("browser-artifacts", 10), ("logs", 20)]);
         assert!(items.iter().all(|i| i.project == T3 && i.keep.is_none()));
+    }
+
+    #[test]
+    fn finds_what_test_browsers_left_and_no_other_browser() {
+        let home = Home::new();
+        home.temp_file("playwright_chromiumdev_profile-a1B2c3/Local State", 10);
+        home.temp_file("puppeteer_dev_chrome_profile-a1B2c3/Default/History", 20);
+        // An agent that starts Edge by itself chooses any name. Only with the port that a tool
+        // asks for does the browser write this file.
+        home.temp_file("look-at-page/DevToolsActivePort", 1);
+        home.temp_file("look-at-page/Default/History", 39);
+        home.temp_file("my-browser/Local State", 80);
+        home.temp_file("playwright-report/index.html", 160);
+
+        let items = temp(&home.places, &Known::default()).items;
+
+        let mut rows: Vec<_> = items.iter().map(|i| (&*i.project, i.bytes)).collect();
+        rows.sort_unstable();
+        assert_eq!(
+            rows,
+            [("Chromium", 40), ("Playwright", 10), ("Puppeteer", 20)]
+        );
+        for item in items {
+            assert!(item.app.is_none() && item.keep.is_none());
+            let again = temp_again(&home.places, Path::new(&item.path)).unwrap();
+            assert_eq!((again.bytes, again.keep), (item.bytes, None));
+        }
     }
 
     #[cfg(windows)]

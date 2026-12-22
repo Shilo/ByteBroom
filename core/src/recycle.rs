@@ -4,7 +4,7 @@
 mod room;
 mod shell;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;

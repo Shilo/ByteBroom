@@ -8,6 +8,7 @@ use tempfile::TempDir;
 use super::*;
 use crate::programs::chats::Open;
 use crate::programs::world::Connection;
+use crate::recycle::tests::junction;
 use crate::scan::tests::set_time;
 
 const CHAT: &str = "0a1b2c3d-0000-4000-8000-000000000001";
@@ -692,6 +693,17 @@ fn a_server_stays_while_another_chat_works_in_its_project() {
     assert_eq!(another("code/app-two", HOUR), Some(MayStop));
     // Above the home folder, so it says nothing about this project.
     assert_eq!(another("", HOUR), Some(MayStop));
+}
+
+#[test]
+fn a_server_stays_for_a_chat_whose_folder_is_gone() {
+    let case = with(|case| {
+        let link = case.folder.path().join("link");
+        junction(&link, &case.folder.path().join("code"));
+        case.transcript(OTHER, HOUR);
+        case.open(12, OTHER, link.join("app/deleted/folder"), HOUR);
+    });
+    assert_eq!(case.server(), Some(Stay(Stays::OtherChat)));
 }
 
 #[test]

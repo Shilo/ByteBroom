@@ -164,7 +164,11 @@ pub(crate) fn real(path: &Path) -> PathBuf {
         return path.to_path_buf();
     }
     let Ok(full) = path.canonicalize() else {
-        return path.to_path_buf();
+        // One that is gone was still in the folder around it.
+        return match (path.parent(), path.file_name()) {
+            (Some(around), Some(name)) => real(around).join(name),
+            _ => path.to_path_buf(),
+        };
     };
     match full.to_str().and_then(|full| full.strip_prefix(r"\\?\")) {
         Some(plain) if !plain.starts_with("UNC") => PathBuf::from(plain),

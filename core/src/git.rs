@@ -233,7 +233,9 @@ mod tests {
 
     #[test]
     fn takes_git_only_from_a_full_path() {
-        let folder = tempfile::tempdir().unwrap();
+        // On the drive of the current folder. TEMP can be on another one.
+        let program = std::env::current_exe().unwrap();
+        let folder = tempfile::tempdir_in(program.parent().unwrap()).unwrap();
         let program = folder.path().join("git.exe");
         std::fs::write(&program, "").unwrap();
         // The same folder, as seen from the current one.

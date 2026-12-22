@@ -209,7 +209,7 @@ fn long(path: &Path) -> PathBuf {
     format!(r"\\?\{}", path.display()).into()
 }
 
-fn junction(link: &Path, target: &Path) {
+pub(crate) fn junction(link: &Path, target: &Path) {
     let made = Command::new("cmd")
         .args(["/C", "mklink", "/J"])
         .args([link, target])

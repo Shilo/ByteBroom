@@ -14,24 +14,25 @@ pub struct Advisers {
 }
 
 impl Advisers {
+    /// `stop` comes from `begin`.
     pub fn ask(
-        &self,
+        stop: &AtomicBool,
         adviser: Adviser,
         items: &[Item],
         full: bool,
         language: &str,
         folder: &Path,
     ) -> Result<Review, String> {
-        let stop = self.begin();
         std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-        advice::ask(adviser, items, full, language, folder, &stop)
+        advice::ask(adviser, items, full, language, folder, stop)
     }
 
     pub fn stop(&self) {
         self.stop.lock().unwrap().store(true, SeqCst);
     }
 
-    fn begin(&self) -> Arc<AtomicBool> {
+    /// Before the work starts, so that a stop right after it is not missed.
+    pub fn begin(&self) -> Arc<AtomicBool> {
         let mut last = self.stop.lock().unwrap();
         last.store(true, SeqCst);
         *last = Arc::default();

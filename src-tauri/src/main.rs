@@ -85,11 +85,11 @@ async fn ask_adviser(
     handle: AppHandle,
 ) -> Result<Review, String> {
     let items = desk.items(&ids)?;
-    let advisers = advisers.inner().clone();
+    let stop = advisers.begin();
     // ByteBroom's own folder, because nobody puts instructions for an AI there.
     let folder = handle.path().app_local_data_dir();
     let folder = folder.map_err(|error| error.to_string())?;
-    in_background(move || advisers.ask(adviser, &items, full, &language, &folder)).await
+    in_background(move || Advisers::ask(&stop, adviser, &items, full, &language, &folder)).await
 }
 
 #[tauri::command]

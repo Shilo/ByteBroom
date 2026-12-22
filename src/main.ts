@@ -209,8 +209,8 @@ addEventListener('focus', () => {
   if (page.isConnected && isOld()) showList();
 });
 
-/** `stay` items were just taken off the list after a second opinion. */
-function review(stay = 0, scrolled = scrollY) {
+/** `before` is how many items were on the list until some were just taken off after a second opinion. */
+function review(before = 0, scrolled = scrollY) {
   if (isOld()) {
     showList();
     againButton.focus();
@@ -218,7 +218,9 @@ function review(stay = 0, scrolled = scrollY) {
     return;
   }
   const ticks = currentTicks();
-  startCleanup(planOf(allowed, shown, ticks, inside), {
+  const plan = planOf(allowed, shown, ticks, inside);
+  const count = plan.items.length;
+  startCleanup(plan, {
     drives: summary!.drives,
     isOld,
     goBack: () => {
@@ -226,11 +228,11 @@ function review(stay = 0, scrolled = scrollY) {
       scrollTo(0, scrolled);
       (isOld() ? againButton : reviewButton).focus({ preventScroll: true });
     },
-    stay,
+    stay: Math.max(0, before - count),
     keep: (own) => {
       leaveOut(own);
       dropped = '';
-      if (currentTicks().size > 0) return review(own.length, scrolled);
+      if (currentTicks().size > 0) return review(count, scrolled);
       showList();
       scrollTo(0, scrolled);
       focusTitle();

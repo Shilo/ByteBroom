@@ -7,6 +7,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+# Tauri already brings it.
+regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The version Tauri already brings.

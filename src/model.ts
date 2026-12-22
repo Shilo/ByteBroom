@@ -79,6 +79,8 @@ export interface Review {
   read: number;
   /** Files that would be lost too, but that it did not see. */
   unread: number;
+  /** Items in a part of the list for which there was no answer. */
+  unasked: number;
 }
 
 export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[] };

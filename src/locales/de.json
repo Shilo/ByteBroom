@@ -269,14 +269,15 @@
       "other": "{app} rät, {n} Elemente noch einmal anzusehen"
     },
     "nothing": "{app} ist nichts aufgefallen",
+    "partly": "{app} hat sich nicht alles angesehen",
     "caveat": "Die App hat nur Namen, Größen und Datumsangaben gesehen und kann sich irren. Du entscheidest.",
     "read": {
       "one": "Die App hat {n} Datei gelesen, bei einer langen nur den Anfang.",
       "other": "Die App hat {n} Dateien gelesen, von langen nur den Anfang."
     },
     "unread": {
-      "one": "In {n} weitere konnte sie nicht hineinsehen, zum Beispiel ein Bild oder eine Datei, die Passwörter enthalten könnte.",
-      "other": "In {n} weitere konnte sie nicht hineinsehen, zum Beispiel Bilder oder Dateien, die Passwörter enthalten könnten."
+      "one": "Sie weiß nicht, was in {n} weiteren Datei steht, zum Beispiel in einem Bild, einem Chat oder einer Datei, die Passwörter enthalten könnte.",
+      "other": "Sie weiß nicht, was in {n} weiteren Dateien steht, zum Beispiel in Bildern, Chats, Dateien, die Passwörter enthalten könnten, oder in dem, was zu viel war."
     },
     "silent": {
       "one": "Zu {n} Element hat sie nichts gesagt.",

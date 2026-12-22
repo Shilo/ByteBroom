@@ -3,6 +3,7 @@
 
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
 use std::fs::{File, Metadata};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -10,7 +11,8 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
 use serde::Serialize;
 
-use super::secrets;
+use super::names::Names;
+use super::{chats, secrets};
 use crate::at_once::at_once;
 use crate::git::Git;
 use crate::git::story::Story;
@@ -23,13 +25,15 @@ use crate::walk::{self, changed};
 const READERS: usize = 8;
 /// Files of one item that are named: notes first, then the newest.
 const FILES: usize = 30;
+/// About what naming one of them takes, in characters.
+const FILE_NAME: usize = 100;
 /// Characters of one file. The beginning says what it is.
 const TEXT: usize = 4_000;
 /// Characters of all items together, which is about 250,000 tokens.
 const ALL_TEXT: usize = 900_000;
 const ITEM_TEXT: usize = 40_000;
-/// Larger files are not compared with the project.
-const COMPARED: u64 = 50 << 20;
+/// How much of one item is compared with the project.
+const COMPARED: u64 = 200 << 20;
 
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +41,15 @@ pub struct Inside {
     #[serde(flatten)]
     pub story: Option<Story>,
     pub files: Vec<Found>,
+    /// Those that would be lost.
     pub files_in_total: usize,
+    /// The main folder of the project has the same files, so nothing of them is lost.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub files_also_in_project: usize,
+}
+
+fn is_zero(number: &usize) -> bool {
+    *number == 0
 }
 
 impl Inside {
@@ -48,8 +60,7 @@ impl Inside {
 
     /// Files that would be lost but whose text is not there.
     pub fn unread(&self) -> usize {
-        let is_same = |file: &&Found| file.in_project == Some(InProject::Same);
-        self.files_in_total - self.read() - self.files.iter().filter(is_same).count()
+        self.files_in_total - self.read()
     }
 }
 
@@ -58,7 +69,7 @@ impl Inside {
 pub struct Found {
     pub name: String,
     pub kilobytes: u64,
-    /// The same file in the main folder of the project. Only for copies.
+    /// About the main folder of the project. Only for copies, and only if it is clear.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub in_project: Option<InProject>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -70,8 +81,6 @@ pub struct Found {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum InProject {
-    /// So nothing is lost with it, and its text is not read.
-    Same,
     Different,
     Missing,
 }
@@ -81,7 +90,7 @@ pub enum InProject {
 #[serde(rename_all = "camelCase")]
 pub enum LeftOut {
     MayHoldSecrets,
-    /// What somebody wrote with an AI app.
+    /// What somebody wrote with an AI app, or its own files.
     Chat,
     NoText,
     NoRoom,
@@ -89,19 +98,31 @@ pub enum LeftOut {
 
 /// Reads all items, by their number. An item that cannot be read is missing, and the AI then only
 /// knows what a quick review tells. A stop leaves out the rest.
-pub fn read(items: &[Item], stop: &AtomicBool) -> HashMap<u32, Inside> {
+pub fn read(items: &[Item], names: &Names, stop: &AtomicBool) -> HashMap<u32, Inside> {
     let git = Git::find();
     let is_package = |item: &&Item| item.kind == Kind::Packages;
     let packages = items.iter().filter(is_package);
     let packages: HashSet<PathBuf> = packages.map(|item| PathBuf::from(&item.path)).collect();
     let with_text = items.iter().filter(|item| may_read(item)).count();
-    let room = (ALL_TEXT / with_text.max(1)).clamp(TEXT / 2, ITEM_TEXT);
-
-    let all = at_once(READERS, items, |item| {
-        let inside = (!stop.load(SeqCst)).then(|| read_one(item, &git, &packages, room));
-        inside.flatten().map(|inside| (item.id, inside))
-    });
+    let reader = Reader {
+        git,
+        packages,
+        names,
+        room: (ALL_TEXT / with_text.max(1)).min(ITEM_TEXT),
+        stop,
+    };
+    let all = at_once(READERS, items, |item| Some((item.id, reader.item(item)?)));
     all.into_iter().flatten().collect()
+}
+
+struct Reader<'a> {
+    git: Git,
+    /// Those that are items of their own.
+    packages: HashSet<PathBuf>,
+    names: &'a Names,
+    /// Characters of one item.
+    room: usize,
+    stop: &'a AtomicBool,
 }
 
 /// Logs of T3 Code can hold parts of chats, and the data of a test browser holds sign-ins.
@@ -109,124 +130,201 @@ fn may_read(item: &Item) -> bool {
     item.kind == Kind::Copies || item.kind == Kind::Temp && item.app == Some(App::Claude)
 }
 
-fn read_one(item: &Item, git: &Git, packages: &HashSet<PathBuf>, room: usize) -> Option<Inside> {
-    let folder = Path::new(&item.path);
-    if item.kind == Kind::Branches {
-        let commit = git.open(folder.into()).last_commit(&item.name).ok()??;
+impl Reader<'_> {
+    fn item(&self, item: &Item) -> Option<Inside> {
+        let folder = Path::new(&item.path);
+        // Something else can have taken its place since the scan.
+        let is_link = folder.symlink_metadata().ok()?.is_symlink();
+        if self.stop.load(SeqCst) || is_link {
+            return None;
+        }
+        match item.kind {
+            Kind::Branches => self.branch(item, folder),
+            Kind::Copies => self.copy(item, folder),
+            Kind::Temp if may_read(item) => self.scratch(folder),
+            _ => None,
+        }
+    }
+
+    fn branch(&self, item: &Item, folder: &Path) -> Option<Inside> {
+        let repo = self.git.open(folder.into());
+        let commit = repo.last_commit(&item.name).ok()??;
         let story = Story {
             work_is_in_main_branch: Some(true),
-            commits: vec![without_secrets(commit)],
+            commits: vec![commit],
             changed_files: Vec::new(),
         };
-        return Some(Inside {
-            story: Some(story),
+        Some(Inside {
+            story: Some(self.told(story)),
             ..Inside::default()
-        });
+        })
     }
-    if !may_read(item) {
-        return None;
-    }
-    let mut story = None;
-    let mut files = Vec::new();
-    if item.kind == Kind::Copies {
-        let repo = git.open(folder.into());
+
+    fn copy(&self, item: &Item, folder: &Path) -> Option<Inside> {
+        let repo = self.git.open(folder.into());
         let state = repo.state(&repo.place().ok()?).ok()?;
+        let mut files = Vec::new();
         for path in &state.extras {
             let is_new = state.untracked.has(&path.to_lowercase());
             let full: PathBuf = folder.join(path).components().collect();
             if !path.ends_with('/') {
                 files.push((is_new, full));
-            } else if !packages.contains(&full) {
-                walk::visit_files(&full, packages, |file| files.push((is_new, file.path())));
+            } else if !self.packages.contains(&full) {
+                walk::visit_files(&full, &self.packages, |file| {
+                    files.push((is_new, file.path()));
+                });
             }
         }
-        story = repo.story().ok().map(|story| Story {
-            commits: story.commits.into_iter().map(without_secrets).collect(),
-            ..story
+        let project = Path::new(&item.project_path);
+        Some(Inside {
+            story: repo.story().ok().map(|story| self.told(story)),
+            ..self.files(folder, files, Some(project))?
+        })
+    }
+
+    fn scratch(&self, folder: &Path) -> Option<Inside> {
+        let mut files = Vec::new();
+        walk::visit_files(folder, &self.packages, |file| {
+            files.push((true, file.path()));
         });
-    } else {
-        walk::visit_files(folder, packages, |file| files.push((true, file.path())));
+        self.files(folder, files, None)
     }
 
-    let files_in_total = files.len();
-    let when = |path: &Path| path.symlink_metadata().ok().and_then(|meta| changed(&meta));
-    // What a person wrote down says more than code and output.
-    let is_note = |path: &Path| {
-        path.extension()
-            .is_some_and(|end| end.eq_ignore_ascii_case("md"))
-    };
-    files.sort_by_cached_key(|(is_new, path)| Reverse((is_note(path), *is_new, when(path))));
-    let project = (item.kind == Kind::Copies).then(|| Path::new(&item.project_path));
-    let mut room = room;
-    let files = files.iter().take(FILES);
-    let files = files.filter_map(|(_, path)| read_file(folder, path, project, &mut room));
-    Some(Inside {
-        story,
-        files: files.collect(),
-        files_in_total,
-    })
-}
-
-fn without_secrets(commit: String) -> String {
-    if secrets::in_text(&commit) {
-        "(left out)".into()
-    } else {
-        commit
-    }
-}
-
-/// `None` for what is no file of this folder, such as a link that leads out of it.
-fn read_file(
-    folder: &Path,
-    path: &Path,
-    project: Option<&Path>,
-    room: &mut usize,
-) -> Option<Found> {
-    // Before anything opens it, because a link can lead to another computer.
-    if !stays_here(path) || !real_path(path)?.starts_with(real_path(folder)?) {
-        return None;
-    }
-    let meta = path.symlink_metadata().ok().filter(|meta| meta.is_file())?;
-    let inside = path.strip_prefix(folder).ok()?;
-    let name = inside.to_string_lossy().replace('\\', "/");
-    let in_project = project.map(|project| compare(path, &meta, &project.join(inside)));
-    let found = Found {
-        kilobytes: meta.len().div_ceil(1024),
-        in_project,
-        ..Found::default()
-    };
-    let (text, left_out) = if in_project == Some(InProject::Same) {
-        (None, None)
-    } else {
-        match text_of(&name, path, &meta, project.is_none(), *room) {
-            Ok(text) => {
-                *room -= text.len().min(*room);
-                (Some(text), None)
-            }
-            Err(why) => (None, Some(why)),
+    fn told(&self, story: Story) -> Story {
+        let names = |all: Vec<String>| all.iter().map(|name| self.names.name(name)).collect();
+        Story {
+            commits: names(story.commits),
+            changed_files: names(story.changed_files),
+            ..story
         }
-    };
-    Some(Found {
-        name,
-        text,
-        left_out,
-        ..found
-    })
+    }
+
+    /// `files` say whether they are new, so that nobody told Git to leave them out. `None` after a
+    /// stop.
+    fn files(
+        &self,
+        folder: &Path,
+        mut files: Vec<(bool, PathBuf)>,
+        project: Option<&Path>,
+    ) -> Option<Inside> {
+        let files_in_total = files.len();
+        // What a browser keeps there says nothing about the work, and holds sign-ins.
+        let browser = |path: &Path| {
+            let name = path.file_name().and_then(OsStr::to_str)?;
+            let is_browser = ["Local State", "DevToolsActivePort"].contains(&name);
+            is_browser.then(|| path.parent().map(Path::to_path_buf))?
+        };
+        let browsers: Vec<_> = files.iter().filter_map(|(_, path)| browser(path)).collect();
+        files.retain(|(_, path)| !browsers.iter().any(|browser| path.starts_with(browser)));
+
+        let when = |path: &Path| path.symlink_metadata().ok().and_then(|meta| changed(&meta));
+        // What a person wrote down says more than code and output.
+        let is_note = |path: &Path| {
+            path.extension()
+                .is_some_and(|end| end.eq_ignore_ascii_case("md"))
+        };
+        files.sort_by_cached_key(|(is_new, path)| Reverse((is_note(path), *is_new, when(path))));
+
+        // Names first. They take little room, and each can be the one that matters.
+        let most = FILES.min(self.room / FILE_NAME / 4).max(1);
+        let mut room = self.room.saturating_sub(most * FILE_NAME);
+        let mut compared = COMPARED;
+        let mut found = Vec::new();
+        let mut files_also_in_project = 0;
+        for (_, path) in files {
+            if self.stop.load(SeqCst) {
+                return None;
+            }
+            if found.len() == most {
+                break;
+            }
+            match self.file(folder, &path, project, &mut compared, &mut room) {
+                Look::Lost(file) => found.push(file),
+                Look::Same => files_also_in_project += 1,
+                Look::NoFile => {}
+            }
+        }
+        Some(Inside {
+            story: None,
+            files: found,
+            files_in_total: files_in_total - files_also_in_project,
+            files_also_in_project,
+        })
+    }
+
+    fn file(
+        &self,
+        folder: &Path,
+        path: &Path,
+        project: Option<&Path>,
+        compared: &mut u64,
+        room: &mut usize,
+    ) -> Look {
+        // Before anything opens it, because a link can lead to another computer.
+        let is_inside = || Some(real_path(path)?.starts_with(real_path(folder)?));
+        if !stays_here(path) || is_inside() != Some(true) {
+            return Look::NoFile;
+        }
+        let meta = path.symlink_metadata().ok().filter(Metadata::is_file);
+        let (Some(meta), Ok(inside)) = (meta, path.strip_prefix(folder)) else {
+            return Look::NoFile;
+        };
+        let name = inside.to_string_lossy().replace('\\', "/");
+        let in_project = match project {
+            Some(project) => match compare(path, &meta, &project.join(inside), compared) {
+                Compared::Same => return Look::Same,
+                Compared::Different => Some(InProject::Different),
+                Compared::Missing => Some(InProject::Missing),
+                Compared::Unclear => None,
+            },
+            None => None,
+        };
+        let text = text_of(&name, path, &meta, project.is_none(), *room);
+        let text = text.map(|text| self.names.text(&text).into_owned());
+        *room -= text.as_ref().map_or(0, String::len).min(*room);
+        Look::Lost(Found {
+            name: self.names.name(&name),
+            kilobytes: meta.len().div_ceil(1024),
+            in_project,
+            left_out: text.as_ref().err().copied(),
+            text: text.ok(),
+        })
+    }
 }
 
-fn compare(path: &Path, own: &Metadata, other: &Path) -> InProject {
+#[derive(Debug, PartialEq, Eq)]
+enum Look {
+    Lost(Found),
+    Same,
+    /// Such as a link that leads out of the folder.
+    NoFile,
+}
+
+enum Compared {
+    Same,
+    Different,
+    Missing,
+    /// Too much to read.
+    Unclear,
+}
+
+/// `room` is how much may still be read.
+fn compare(path: &Path, own: &Metadata, other: &Path, room: &mut u64) -> Compared {
     let there = stays_here(other).then(|| other.symlink_metadata().ok());
     let Some(its) = there.flatten().filter(Metadata::is_file) else {
-        return InProject::Missing;
+        return Compared::Missing;
     };
-    let is_same = own.len() == its.len()
-        && its.len() <= COMPARED
-        && ![own, &its].into_iter().any(walk::is_only_online)
-        && std::fs::read(path).is_ok_and(|own| std::fs::read(other).is_ok_and(|its| own == its));
-    if is_same {
-        InProject::Same
-    } else {
-        InProject::Different
+    if own.len() != its.len() {
+        return Compared::Different;
+    }
+    if own.len() > *room || [own, &its].into_iter().any(walk::is_only_online) {
+        return Compared::Unclear;
+    }
+    *room -= own.len();
+    match (std::fs::read(path), std::fs::read(other)) {
+        (Ok(own), Ok(its)) if own == its => Compared::Same,
+        (Ok(_), Ok(_)) => Compared::Different,
+        _ => Compared::Unclear,
     }
 }
 
@@ -241,10 +339,7 @@ fn text_of(
     if secrets::in_name(name) {
         return Err(LeftOut::MayHoldSecrets);
     }
-    // Claude Code keeps the output of its helpers, which are chats too, in `tasks`.
-    let is_chat = name.to_lowercase().ends_with(".jsonl")
-        || is_scratch && name.split('/').any(|part| part == "tasks");
-    if is_chat {
+    if chats::in_name(name, is_scratch) {
         return Err(LeftOut::Chat);
     }
     if walk::is_only_online(meta) {
@@ -259,28 +354,47 @@ fn text_of(
     let read = file.take(limit as u64 + 1).read_to_end(&mut bytes);
     read.map_err(|_| LeftOut::NoText)?;
     let is_cut = bytes.len() > limit;
-    let text = match std::str::from_utf8(&bytes) {
-        Ok(text) => text,
-        // The end can be in the middle of a character.
-        Err(error) if is_cut && error.error_len().is_none() => {
-            std::str::from_utf8(&bytes[..error.valid_up_to()]).map_err(|_| LeftOut::NoText)?
-        }
-        Err(_) => return Err(LeftOut::NoText),
-    };
-    if text.contains('\0') {
-        return Err(LeftOut::NoText);
-    }
-    // Half of a key at the end would not look like one.
-    let text = match text.rfind(char::is_whitespace) {
-        Some(end) if is_cut => &text[..end],
+    let text = decode(&bytes, is_cut).filter(|text| !text.contains('\0'));
+    let text = text.ok_or(LeftOut::NoText)?;
+    // Half of a key at the end would not look like one. Some languages have no spaces.
+    let end = |(at, c): (usize, char)| (!c.is_ascii_graphic()).then_some(at + c.len_utf8());
+    let text = match text.char_indices().rev().find_map(end) {
+        Some(end) if is_cut => text[..end].trim_end(),
         _ if is_cut => return Err(LeftOut::NoText),
-        _ => text,
+        _ => &text,
     };
     if secrets::in_text(text) {
         return Err(LeftOut::MayHoldSecrets);
     }
+    if chats::in_text(text) {
+        return Err(LeftOut::Chat);
+    }
     let more = if is_cut { "\n(goes on)" } else { "" };
     Ok(format!("{text}{more}"))
+}
+
+/// `None` for what is no text.
+fn decode(bytes: &[u8], is_cut: bool) -> Option<String> {
+    // PowerShell writes these.
+    let wide = |from: fn([u8; 2]) -> u16| {
+        let (units, _) = bytes[2..].as_chunks();
+        let units: Vec<_> = units.iter().copied().map(from).collect();
+        String::from_utf16_lossy(&units)
+    };
+    if bytes.starts_with(&[0xff, 0xfe]) {
+        return Some(wide(u16::from_le_bytes));
+    }
+    if bytes.starts_with(&[0xfe, 0xff]) {
+        return Some(wide(u16::from_be_bytes));
+    }
+    let text = match std::str::from_utf8(bytes) {
+        // The end can be in the middle of a character.
+        Err(error) if is_cut && error.error_len().is_none() => {
+            std::str::from_utf8(&bytes[..error.valid_up_to()])
+        }
+        text => text,
+    };
+    text.ok().map(str::to_owned)
 }
 
 #[cfg(test)]

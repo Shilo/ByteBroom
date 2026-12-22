@@ -241,12 +241,13 @@
       "other": "{app} menyarankan {n} item dilihat lagi"
     },
     "nothing": "{app} tidak menemukan hal yang mencolok",
+    "partly": "{app} tidak melihat semuanya",
     "caveat": "Aplikasi itu hanya melihat nama, ukuran, dan tanggal, jadi bisa saja keliru. Anda yang memutuskan.",
     "read": {
       "other": "Aplikasi itu membaca {n} file, tetapi hanya bagian awal dari file yang panjang."
     },
     "unread": {
-      "other": "Isi {n} file lain tidak bisa dilihatnya, misalnya gambar atau file yang mungkin berisi kata sandi."
+      "other": "AI ini tidak tahu isi {n} file lainnya, seperti gambar, chat, file yang mungkin berisi kata sandi, atau yang terlalu banyak."
     },
     "silent": {
       "other": "Aplikasi itu tidak mengatakan apa pun tentang {n} item."

@@ -41,7 +41,7 @@ fn unreadable() -> Result<Vec<Advice>, String> {
 
 /// The only part of a short list.
 fn question(items: &[Item], inside: Option<&HashMap<u32, Inside>>, language: &str) -> String {
-    let mut parts = questions(items, inside, language, PART);
+    let mut parts = questions(items, inside, &Names::of("ada"), language, PART);
     assert_eq!(parts.len(), 1);
     parts.remove(0).1
 }
@@ -127,6 +127,19 @@ fn a_stop_or_the_time_limit_ends_the_app_and_what_it_started() {
 }
 
 #[test]
+fn a_program_that_the_app_left_does_not_hold_up_the_answer() {
+    let folder = TempDir::new().unwrap();
+    // It keeps the output of the app open.
+    let app = app(&folder, "start /b ping -n 60 127.0.0.1\necho answer");
+    let go = AtomicBool::new(false);
+    let started = Instant::now();
+    let text = String::new();
+    let output = run(Adviser::Claude, &app, text, folder.path(), &go, SOON);
+    assert!(output.unwrap().contains("answer"));
+    assert!(started.elapsed() < SOON / 2);
+}
+
+#[test]
 fn codex_is_cut_off_when_it_uses_a_tool() {
     let folder = TempDir::new().unwrap();
     let step = |kind: &str| format!(r#"echo {{"type":"item.started","item":{{"type":"{kind}"}}}}"#);
@@ -163,6 +176,17 @@ fn the_question_holds_no_path_and_only_some_names() {
     assert!(!text.contains("ada") && !text.contains(r"C:\"));
     assert!(text.contains("note-19.md") && !text.contains("note-20.md"));
     assert!(text.contains(r#""filesInTotal":900"#) && text.contains(r#"the code "de""#));
+}
+
+#[test]
+fn the_question_does_not_say_who_the_person_is() {
+    let home = Item {
+        project: "Ada".into(),
+        ..item(1, Kind::Temp, "C--Users-ada-boat")
+    };
+    let text = question(&[home], None, "en");
+    assert!(!text.to_lowercase().contains("ada"), "{text}");
+    assert!(text.contains(r#""project":"home folder","name":"C--Users-me-boat""#));
 }
 
 #[test]
@@ -207,7 +231,7 @@ fn a_long_list_is_asked_about_in_parts() {
     let items: Vec<_> = (0..10).map(|id| item(id, Kind::Temp, "logs")).collect();
     let row = question(&items[..1], None, "en").len() - question(&[], None, "en").len();
     let ids = |most| {
-        let parts = questions(&items, None, "en", most);
+        let parts = questions(&items, None, &Names::of("ada"), "en", most);
         let ids = parts.iter().map(|(part, text)| {
             let list: Value =
                 serde_json::from_str(text.split("The list:\n").nth(1).unwrap()).unwrap();
@@ -254,13 +278,45 @@ fn files_that_nobody_read_are_counted() {
     let inside = Inside {
         files: vec![
             found(Some("Notes"), None),
-            found(None, None),
-            found(None, Some(inside::InProject::Same)),
+            found(None, Some(inside::InProject::Missing)),
         ],
-        files_in_total: 3,
+        files_in_total: 2,
+        files_also_in_project: 1,
         ..Inside::default()
     };
     assert_eq!(files(&items, &HashMap::from([(1, inside)])), (1, 901));
+}
+
+#[test]
+fn what_some_parts_said_is_kept_when_another_fails() {
+    let items: Vec<_> = (0..5).map(|id| item(id, Kind::Temp, "logs")).collect();
+    let (one, two) = items.split_at(2);
+    let good = vec![advice(1, "A plan.")];
+    let answers = [(one, Ok(good.clone())), (two, unreadable())];
+    let review = put_together(answers.into_iter(), None).unwrap();
+    assert_eq!((review.advice, review.unasked), (good, 3));
+    let answers = [
+        (one, unreadable()),
+        (two, Err("another part failed".into())),
+    ];
+    assert_eq!(
+        put_together(answers.into_iter(), None).unwrap_err(),
+        "the answer could not be read"
+    );
+}
+
+#[test]
+fn one_bad_entry_does_not_spoil_the_answer() {
+    let items: Vec<_> = (1..5).map(|id| item(id, Kind::Temp, "logs")).collect();
+    let answer = r#"I looked at {all}. {"keep":[{"id":"2","why":"Notes."},{"id":3},{"why":"?"},7],"fine":[{"id":1,"why":"Logs."}]} }"#;
+    let fine = Advice {
+        keep: false,
+        ..advice(1, "Logs.")
+    };
+    assert_eq!(
+        read(Adviser::Claude, answer, &items),
+        Ok(vec![advice(2, "Notes."), advice(3, ""), fine])
+    );
 }
 
 #[test]

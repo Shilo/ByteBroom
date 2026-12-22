@@ -9,6 +9,8 @@ use super::{Answer, Repo};
 /// Enough to see what somebody worked on.
 const COMMITS: &str = "--max-count=15";
 const FILES: usize = 30;
+/// Characters of one commit message.
+const MESSAGE: usize = 300;
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -31,17 +33,16 @@ impl Repo<'_> {
             range.push("--not");
             range.extend(main.iter().map(String::as_str));
         }
-        let commits = self.log(&[&[COMMITS, "--format=%s"], &range[..]].concat())?;
+        let commits = self.messages(COMMITS, &range)?;
         if commits.is_empty() {
             return Ok(Story {
                 work_is_in_main_branch: Some(true),
-                commits: self.last_commit("HEAD")?.into_iter().collect(),
+                commits: self.messages("--max-count=1", &["HEAD"])?,
                 changed_files: Vec::new(),
             });
         }
         let files = [COMMITS, "--format=", "--name-only", "--no-renames"];
-        let files = self.log(&[&files, &range[..]].concat())?;
-        let files: BTreeSet<_> = files.into_iter().collect();
+        let files: BTreeSet<_> = self.log(&files, &range)?.into_iter().collect();
         Ok(Story {
             work_is_in_main_branch: (!main.is_empty()).then_some(false),
             commits,
@@ -51,14 +52,31 @@ impl Repo<'_> {
 
     /// What the last commit of a branch says.
     pub fn last_commit(&self, branch: &str) -> Answer<Option<String>> {
-        let lines = self.log(&["--max-count=1", "--format=%s", branch])?;
-        Ok(lines.into_iter().next())
+        // With its full name. A repository from somebody else can have a branch that is called
+        // like an option of Git, and one of those overwrites a file.
+        let branch = format!("refs/heads/{branch}");
+        let messages = self.messages("--max-count=1", &[&branch])?;
+        Ok(messages.into_iter().next())
     }
 
-    fn log(&self, args: &[&str]) -> Answer<Vec<String>> {
-        // Checking a signature would start another program.
-        let text = self.ask(&[&["log", "--no-show-signature"], args, &["--"]].concat())?;
-        let lines = text.lines().filter(|line| !line.is_empty());
-        Ok(lines.map(str::to_owned).collect())
+    fn messages(&self, most: &str, range: &[&str]) -> Answer<Vec<String>> {
+        let messages = self.log(&[most, "--format=%s"], range)?;
+        let short = |message: String| message.chars().take(MESSAGE).collect();
+        Ok(messages.into_iter().map(short).collect())
+    }
+
+    fn log(&self, options: &[&str], range: &[&str]) -> Answer<Vec<String>> {
+        let fixed = [
+            "log",
+            // Checking a signature would start another program.
+            "--no-show-signature",
+            // A setting can choose another one.
+            "--encoding=UTF-8",
+            // Otherwise Git writes "\303\244" for a letter that is not English.
+            "-z",
+        ];
+        let text = self.ask(&[&fixed, options, range, &["--"]].concat())?;
+        let parts = text.split(['\0', '\n']).filter(|part| !part.is_empty());
+        Ok(parts.map(str::to_owned).collect())
     }
 }

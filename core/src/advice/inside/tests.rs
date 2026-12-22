@@ -4,7 +4,17 @@ use super::*;
 use crate::scan::tests::{Lab, of};
 
 fn look(items: &[Item]) -> HashMap<u32, Inside> {
-    read(items, &AtomicBool::new(false))
+    read(items, &Names::of("ada"), &AtomicBool::new(false))
+}
+
+fn with_reader<T>(room: usize, job: impl FnOnce(&Reader) -> T) -> T {
+    job(&Reader {
+        git: Git::find(),
+        packages: HashSet::new(),
+        names: &Names::of("ada"),
+        room,
+        stop: &AtomicBool::new(false),
+    })
 }
 
 /// What a full review gets to read of the one copy.
@@ -47,9 +57,9 @@ fn reads_what_a_copy_would_lose_and_compares_it_with_the_project() {
     let log = file(&inside, "scratch/log.txt");
     assert_eq!(log.in_project, Some(InProject::Different));
     assert_eq!(log.text.as_deref(), Some("one"));
-    let env = file(&inside, ".env");
-    assert_eq!(env.in_project, Some(InProject::Same));
-    assert_eq!((&env.text, env.left_out), (&None, None));
+    // Nothing of it is lost.
+    assert!(inside.files.iter().all(|file| file.name != ".env"));
+    assert_eq!(inside.files_also_in_project, 1);
     // Files that are in Git are safe there.
     assert!(inside.files.iter().all(|file| file.name != "package.json"));
     assert_eq!((inside.read(), inside.unread()), (2, 0));
@@ -119,19 +129,101 @@ fn never_follows_a_link_out_of_the_folder() {
     assert!(!sent.contains("diary"), "{sent}");
 
     // Also not one that comes from Git's list.
-    let found = read_file(
-        &lab.path("copy"),
-        &lab.path("copy/scratch/diary.md"),
-        None,
-        &mut 100,
-    );
-    assert_eq!(found, None);
+    let (folder, diary) = (lab.path("copy"), lab.path("copy/scratch/diary.md"));
+    let found = with_reader(1000, |reader| {
+        reader.file(&folder, &diary, None, &mut COMPARED.clone(), &mut 1000)
+    });
+    assert_eq!(found, Look::NoFile);
     // Nor on the side of the project.
     lab.write("copy/other/diary.md", "Dear diary");
     lab.junction("app/other", "private");
+    assert_eq!(look_at_copy(&lab).files_also_in_project, 1);
+}
+
+#[test]
+fn a_folder_that_became_a_link_is_not_read() {
+    let lab = Lab::new();
+    lab.write("private/diary.md", "Dear diary");
+    lab.junction("scratch", "private");
+    assert!(look(&[scratch(&lab)]).is_empty());
+}
+
+#[test]
+fn the_one_file_that_is_lost_is_not_hidden_by_those_that_are_not() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/only.txt", "x");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    for number in 0..FILES + 10 {
+        for folder in ["app", "copy"] {
+            lab.write(&format!("{folder}/{number}.md"), "same");
+        }
+    }
     let inside = look_at_copy(&lab);
-    let diary = file(&inside, "other/diary.md");
-    assert_eq!(diary.in_project, Some(InProject::Same));
+    assert_eq!(file(&inside, "only.txt").text.as_deref(), Some("x"));
+    assert_eq!((inside.files_in_total, inside.unread()), (1, 0));
+    assert_eq!(inside.files_also_in_project, FILES + 10);
+}
+
+#[test]
+fn a_branch_that_is_called_like_an_option_changes_no_file() {
+    let lab = Lab::new();
+    lab.write("app/notes.txt", "Three months of work");
+    lab.git(
+        "app",
+        &["update-ref", "refs/heads/--output=notes.txt", "HEAD"],
+    );
+    let branch = Item {
+        kind: Kind::Branches,
+        name: "--output=notes.txt".into(),
+        path: lab.path("app").to_str().unwrap().into(),
+        ..scratch(&lab)
+    };
+    let story = look(&[branch]).into_values().next().unwrap().story.unwrap();
+    assert_eq!(story.commits, ["work"]);
+    let notes = fs::read_to_string(lab.path("app/notes.txt")).unwrap();
+    assert_eq!(notes, "Three months of work");
+}
+
+#[test]
+fn what_a_browser_keeps_does_not_take_the_place_of_other_files() {
+    let lab = Lab::new();
+    lab.write("scratch/profile/Local State", "{}");
+    for number in 0..FILES + 10 {
+        lab.write(&format!("scratch/profile/Default/{number}.md"), "x");
+    }
+    lab.write("scratch/plan.txt", "Step one");
+    let item = scratch(&lab);
+    let inside = look(std::slice::from_ref(&item)).remove(&item.id).unwrap();
+    assert_eq!(inside.files.len(), 1);
+    assert_eq!(inside.files[0].text.as_deref(), Some("Step one"));
+    assert_eq!(inside.unread(), FILES + 11);
+}
+
+#[test]
+fn text_of_other_kinds_is_read_too() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    let wide: Vec<u8> = "\u{feff}Paper boat"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    fs::write(lab.path("copy/powershell.txt"), wide).unwrap();
+    lab.write("copy/japanese.txt", &"\u{7d19}".repeat(TEXT));
+    let inside = look_at_copy(&lab);
+    let text = |name| file(&inside, name).text.as_deref().unwrap();
+    assert!(text("powershell.txt").contains("Paper boat"));
+    assert!(text("japanese.txt").starts_with("\u{7d19}\u{7d19}"));
+}
+
+#[test]
+fn nothing_says_who_the_person_is() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/log.txt", r"Saved C:\Users\ada\boat.png");
+    let inside = look_at_copy(&lab);
+    let log = file(&inside, "log.txt").text.as_deref();
+    assert_eq!(log, Some(r"Saved C:\Users\me\boat.png"));
 }
 
 #[test]
@@ -140,6 +232,10 @@ fn reads_scratch_files_but_no_chats() {
     lab.write("scratch/1a/scratchpad/plan.md", "Step one");
     lab.write("scratch/1a/scratchpad/picture.png", "\0\u{1}");
     lab.write("scratch/1a/scratchpad/chat.jsonl", "{}");
+    lab.write(
+        "scratch/1a/scratchpad/export.md",
+        "## User\nHi\n## Assistant\nHello",
+    );
     lab.write("scratch/1a/tasks/helper.output", "{}");
     let item = scratch(&lab);
     let inside = look(std::slice::from_ref(&item)).remove(&item.id).unwrap();
@@ -149,6 +245,7 @@ fn reads_scratch_files_but_no_chats() {
     assert_eq!(plan.in_project, None);
     assert_eq!(left_out("scratchpad/picture.png"), Some(LeftOut::NoText));
     assert_eq!(left_out("scratchpad/chat.jsonl"), Some(LeftOut::Chat));
+    assert_eq!(left_out("scratchpad/export.md"), Some(LeftOut::Chat));
     assert_eq!(left_out("tasks/helper.output"), Some(LeftOut::Chat));
 }
 
@@ -187,10 +284,29 @@ fn many_files_share_the_room() {
 }
 
 #[test]
+fn a_very_long_list_leaves_little_room_for_each_item() {
+    let lab = Lab::new();
+    for number in 0..FILES {
+        lab.write(&format!("scratch/{number}.log"), &"word ".repeat(TEXT));
+    }
+    let item = scratch(&lab);
+    // As with 1,100 items.
+    let room = ALL_TEXT / 1100;
+    let inside = with_reader(room, |reader| reader.item(&item)).unwrap();
+    let sent = serde_json::to_string(&inside).unwrap();
+    assert!(
+        inside.read() > 0 && sent.len() < room + 200,
+        "{}",
+        sent.len()
+    );
+}
+
+#[test]
 fn a_stop_reads_nothing_more() {
     let lab = Lab::new();
     lab.copy("copy");
-    assert!(read(&[lab.scan_copy()], &AtomicBool::new(true)).is_empty());
+    let stop = AtomicBool::new(true);
+    assert!(read(&[lab.scan_copy()], &Names::of("ada"), &stop).is_empty());
 }
 
 #[test]

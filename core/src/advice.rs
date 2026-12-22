@@ -6,8 +6,10 @@
 //! can hold orders for it. Its answer can only say something about chosen items, so the worst
 //! wrong answer is one that misses something.
 
+mod chats;
 mod inside;
 mod keys;
+mod names;
 mod secrets;
 mod service;
 
@@ -24,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use self::inside::Inside;
+use self::names::Names;
 use self::service::{SERVICES, Service};
 use crate::at_once::at_once;
 use crate::job::Job;
@@ -42,6 +45,8 @@ const LONGEST_REASON: usize = 300;
 const PART: usize = 300_000;
 /// How many parts are asked about at the same time.
 const AT_ONCE: usize = 3;
+/// How long an app that ended may still hold on to its output through a program that it left.
+const LEFT_OPEN: Duration = Duration::from_secs(2);
 
 /// Whom to ask.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +119,8 @@ pub struct Review {
     pub read: usize,
     /// Files that a delete would lose too, but that the AI knows at most by name.
     pub unread: usize,
+    /// Items in a part of the list for which there was no answer.
+    pub unasked: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -143,22 +150,56 @@ pub fn ask(
     stop: &AtomicBool,
 ) -> Result<Review, String> {
     let program = adviser.program().ok_or("the app is not installed")?;
-    let inside = full.then(|| inside::read(items, stop));
+    let names = Names::find();
+    let inside = full.then(|| inside::read(items, &names, stop));
     let limit = if full { FULL_LIMIT } else { QUICK_LIMIT };
-    let parts = questions(items, inside.as_ref(), language, PART);
+    let parts = questions(items, inside.as_ref(), &names, language, PART);
+    let failed = AtomicBool::new(false);
     let answers = at_once(AT_ONCE, &parts, |(part, question)| {
-        let input = adviser.input(question)?;
-        let output = run(adviser, &program, input, folder, stop, limit)?;
-        read(adviser, &output, part)
+        // Such as a plan that is used up. The next one would only end the same way.
+        if failed.load(SeqCst) {
+            return Err("another part failed".into());
+        }
+        let input = adviser.input(question);
+        let output = input.and_then(|input| run(adviser, &program, input, folder, stop, limit));
+        let advice = output.and_then(|output| read(adviser, &output, part));
+        failed.fetch_or(advice.is_err(), SeqCst);
+        advice
     });
-    let advice: Result<Vec<_>, String> = answers.into_iter().collect();
-    let advice = advice?.concat();
-    let (read, unread) = inside.map_or((0, 0), |inside| files(items, &inside));
-    Ok(Review {
-        advice,
-        read,
-        unread,
-    })
+    if stop.load(SeqCst) {
+        return Err("stopped".into());
+    }
+    let parts = parts.iter().map(|(part, _)| *part);
+    put_together(parts.zip(answers), inside.as_ref())
+}
+
+/// What some parts said is still worth something if others failed.
+fn put_together<'a>(
+    answers: impl Iterator<Item = (&'a [Item], Result<Vec<Advice>, String>)>,
+    inside: Option<&HashMap<u32, Inside>>,
+) -> Result<Review, String> {
+    let mut review = Review::default();
+    let mut problem = None;
+    let mut has_answer = false;
+    for (part, answer) in answers {
+        match answer {
+            Ok(advice) => {
+                has_answer = true;
+                review.advice.extend(advice);
+                let (read, unread) = inside.map_or((0, 0), |inside| files(part, inside));
+                review.read += read;
+                review.unread += unread;
+            }
+            Err(error) => {
+                review.unasked += part.len();
+                problem = problem.or(Some(error));
+            }
+        }
+    }
+    match problem {
+        Some(problem) if !has_answer => Err(problem),
+        _ => Ok(review),
+    }
 }
 
 /// How many files the AI got to read, and how many others would be lost.
@@ -283,6 +324,7 @@ fn run(
 
     let end = Instant::now() + limit;
     let mut text = String::new();
+    let mut ended = None;
     loop {
         if stop.load(SeqCst) {
             return Err("stopped".into());
@@ -297,7 +339,14 @@ fn run(
             }
             Ok(Ok(_)) => return Err("the app tried to use a tool".into()),
             Ok(Err(error)) => return Err(error.to_string()),
-            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                if ended.is_none() && child.try_wait().is_ok_and(|status| status.is_some()) {
+                    ended = Some(Instant::now());
+                }
+                if ended.is_some_and(|ended| ended.elapsed() > LEFT_OPEN) {
+                    return Ok(text);
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => return Ok(text),
         }
     }
@@ -309,10 +358,10 @@ fn run(
 struct Row<'a> {
     id: u32,
     kind: Kind,
-    project: &'a str,
-    name: &'a str,
+    project: String,
+    name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    copy: Option<&'a str>,
+    copy: Option<String>,
     megabytes: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     days_since_change: Option<u64>,
@@ -326,8 +375,8 @@ enum Files<'a> {
     Read(&'a Inside),
     #[serde(rename_all = "camelCase")]
     Named {
-        #[serde(skip_serializing_if = "<[_]>::is_empty")]
-        files: &'a [String],
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        files: Vec<String>,
         #[serde(skip_serializing_if = "is_zero")]
         files_in_total: u32,
     },
@@ -341,6 +390,7 @@ fn is_zero(number: &u32) -> bool {
 fn questions<'a>(
     items: &'a [Item],
     inside: Option<&HashMap<u32, Inside>>,
+    names: &Names,
     language: &str,
     most: usize,
 ) -> Vec<(&'a [Item], String)> {
@@ -354,9 +404,9 @@ fn questions<'a>(
         let row = Row {
             id: item.id,
             kind: item.kind,
-            project: &item.project,
-            name: &item.name,
-            copy: item.copy.as_deref(),
+            project: names.name(&item.project),
+            name: names.name(&item.name),
+            copy: item.copy.as_deref().map(|copy| names.name(copy)),
             megabytes: item.bytes >> 20,
             days_since_change: item
                 .project_changed
@@ -365,7 +415,12 @@ fn questions<'a>(
             files: match inside.and_then(|all| all.get(&item.id)) {
                 Some(inside) => Files::Read(inside),
                 None => Files::Named {
-                    files: &item.extras[..item.extras.len().min(NAMES)],
+                    files: item
+                        .extras
+                        .iter()
+                        .take(NAMES)
+                        .map(|name| names.name(name))
+                        .collect(),
                     files_in_total: item.count.max(item.new_files),
                 },
             },
@@ -420,11 +475,12 @@ Answer only with JSON: {"keep":[{"id":1,"why":"..."}]}, or {"keep":[]} if nothin
 
 const FULL: &str = r#"Review each item in depth, from what is in it. Some items have more than names:
 - "commits" and "changedFiles" tell what the work was about. "workIsInMainBranch" is false if the commits are only in a branch. The branch stays, so this alone is no reason to keep a copy, but say it if the work looks unfinished.
-- "files" can be the files that are lost with the item, the newest first, with "text", which is the beginning of what is in them. "filesInTotal" is higher if not all are listed.
-- "inProject" compares a file with the one in the main folder of the project: "same" means that nothing is lost, "different" that this version is lost, and "missing" that the only one is lost.
-- "leftOut" is why a text is not there: "mayHoldSecrets" (it was held back and may be a password or key), "chat", "noText" (such as a picture or a program), or "noRoom".
+- "files" can be the files that are lost with the item, the newest first, with "text", which is the beginning of what is in them. "filesInTotal" is higher if not all are listed. "filesAlsoInProject" counts others that are the same in the main folder of the project, so nothing of them is lost.
+- "inProject" compares a file with the one in the main folder of the project: "different" means that this version is lost, and "missing" that the only one is lost. It is not there if nobody compared them.
+- "leftOut" is why a text is not there: "mayHoldSecrets" (it was held back and may be a password or key), "chat" (from an AI app), "noText" (such as a picture or a program), or "noRoom".
+- "(left out)" stands for a name that may hold a key.
 
-Decide for each item from its texts and its story. Worth keeping is what a person made or cannot get back: notes, plans, decisions, data, designs, test results that nobody wrote down, a fix that is nowhere else, settings, or a file with "mayHoldSecrets" that is not the "same" in the project. Not worth keeping is what a tool makes again, a script for one test, output, logs, and what is also in the project. If you cannot tell because a text is not there, and the name does not make it clear, it is worth keeping.
+Decide for each item from its texts and its story. Worth keeping is what a person made or cannot get back: notes, plans, decisions, data, designs, test results that nobody wrote down, a fix that is nowhere else, settings, or a file with "mayHoldSecrets". Not worth keeping is what a tool makes again, a script for one test, output, logs, and what is also in the project. If you cannot tell because a text is not there, and the name does not make it clear, it is worth keeping.
 
 Answer only with JSON: {"keep":[{"id":1,"why":"..."}],"fine":[{"id":2,"why":"..."}]}. Put each item of the kinds "copies" and "temp" into one of the two lists: "keep" if a person should look at it again, or "fine" if nothing in it is worth keeping. Name "packages" and "branches" only if something about them stands out, and then in "keep". "why" is one or two sentences that say what it is and what would be lost, and name the file that matters. Never repeat a password, a key, or personal data from a text."#;
 
@@ -450,31 +506,34 @@ fn read(adviser: Adviser, output: &str, items: &[Item]) -> Result<Vec<Advice>, S
 
 /// `None` if this is no answer to the question.
 fn advice_in(text: &str, items: &[Item]) -> Option<Vec<Advice>> {
-    #[derive(Deserialize)]
-    struct Said {
-        id: u32,
-        why: String,
-    }
-    #[derive(Deserialize)]
-    struct Answer {
-        keep: Vec<Said>,
-        #[serde(default)]
-        fine: Vec<Said>,
-    }
-    // Some models put the JSON in a code block.
-    let json = text.get(text.find('{')?..=text.rfind('}')?)?;
-    let answer: Answer = serde_json::from_str(json).ok()?;
+    // Some models put the JSON in a code block, or say something around it.
+    let starts = text.match_indices('{').take(100);
+    let answer = starts.into_iter().find_map(|(start, _)| {
+        let mut values = serde_json::Deserializer::from_str(&text[start..]).into_iter::<Value>();
+        let answer = values.next()?.ok()?;
+        answer.get("keep")?.is_array().then_some(answer)
+    })?;
     let mut asked: HashSet<u32> = items.iter().map(|item| item.id).collect();
+    // Some models write a number as text. One bad entry does not make the others wrong.
+    let mut read = |keep: bool, said: &Value| {
+        let id = said.get("id")?;
+        let id = id.as_u64().or_else(|| id.as_str()?.parse().ok())?;
+        let id = u32::try_from(id).ok().filter(|id| asked.remove(id))?;
+        let why = said.get("why").and_then(Value::as_str).unwrap_or_default();
+        let why = why.trim().chars().take(LONGEST_REASON).collect();
+        Some(Advice { id, keep, why })
+    };
+    let mut all = Vec::new();
     // An item that is in both lists is worth a look.
-    let keep = answer.keep.into_iter().map(|said| (true, said));
-    let all = keep.chain(answer.fine.into_iter().map(|said| (false, said)));
-    let all = all.filter(|(_, said)| asked.remove(&said.id));
-    let all = all.map(|(keep, said)| Advice {
-        id: said.id,
-        keep,
-        why: said.why.trim().chars().take(LONGEST_REASON).collect(),
-    });
-    Some(all.collect())
+    for (keep, list) in [(true, "keep"), (false, "fine")] {
+        let list = answer.get(list).and_then(Value::as_array);
+        all.extend(
+            list.into_iter()
+                .flatten()
+                .filter_map(|said| read(keep, said)),
+        );
+    }
+    Some(all)
 }
 
 #[cfg(test)]

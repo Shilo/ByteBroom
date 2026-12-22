@@ -269,14 +269,15 @@
       "other": "{app} sugiere volver a mirar {n} elementos"
     },
     "nothing": "{app} no vio nada que llame la atención",
+    "partly": "{app} no lo ha mirado todo",
     "caveat": "Solo vio nombres, tamaños y fechas, así que puede equivocarse. Tú decides.",
     "read": {
       "one": "Leyó {n} archivo, o solo el principio si es largo.",
       "other": "Leyó {n} archivos, pero solo el principio de los largos."
     },
     "unread": {
-      "one": "No pudo ver el contenido de {n} más, como una imagen o un archivo que puede contener contraseñas.",
-      "other": "No pudo ver el contenido de otros {n}, como imágenes o archivos que pueden contener contraseñas."
+      "one": "No sabe qué hay en {n} archivo más, como una imagen, un chat o un archivo que podría contener contraseñas.",
+      "other": "No sabe qué hay en otros {n}, como imágenes, chats, archivos que podrían contener contraseñas o lo que era demasiado."
     },
     "silent": {
       "one": "No dijo nada sobre {n} elemento.",

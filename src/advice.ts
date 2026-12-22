@@ -30,6 +30,9 @@ interface Answer {
 /** Shown again as long as it is about all that is chosen. A new scan makes new items, which it is not about. */
 let last: Answer | null = null;
 
+// After a reload, nobody listens to the question any more that the page before asked.
+void stopAsking();
+
 const look = () =>
   findAdvisers().catch((error): Adviser[] => {
     console.error(error);
@@ -159,6 +162,8 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
   };
 
   async function ask(own: Adviser) {
+    // This press left the page, because the list is too old.
+    if (left.aborted) return;
     const turn = ++asking;
     const app = { app: adviserName(own) };
     const reads = full && toRead.length > 0;
@@ -195,11 +200,11 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
 
   function show(answer: Answer) {
     const { app, reads } = answer;
-    const { advice, read, unread } = answer.review;
+    const { advice, read, unread, unasked } = answer.review;
     const said = new Map(advice.map((one) => [one.id, one]));
     const named = items.filter(({ id }) => said.get(id)?.keep);
     const fine = items.filter(({ id }) => said.get(id)?.keep === false);
-    const silent = reads ? toRead.filter(({ id }) => !said.has(id)).length : 0;
+    const silent = Math.max(unasked, reads ? toRead.filter(({ id }) => !said.has(id)).length : 0);
     const why = (item: Item) => line(said.get(item.id)!.why);
     const suggestion = (item: Item) => {
       const problem = el('p', { class: 'problem', role: 'alert' });
@@ -213,17 +218,19 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     const kept = named.length === 0 && stay > 0;
     draw(
       true,
-      named.length > 0 ? t('advice.found', { ...app, ...count }) : kept ? t('advice.kept', plural(stay)) : t('advice.nothing', app),
+      named.length > 0
+        ? t('advice.found', { ...app, ...count })
+        : kept
+          ? t('advice.kept', plural(stay))
+          : t(silent > 0 ? 'advice.partly' : 'advice.nothing', app),
       kept ? line(t('advice.keptHint')) : null,
       line(
-        reads
-          ? sentences(
-              t('advice.read', plural(read)),
-              unread > 0 ? t('advice.unread', plural(unread)) : null,
-              silent > 0 ? t('advice.silent', plural(silent)) : null,
-              t('advice.canBeWrong'),
-            )
-          : t('advice.caveat'),
+        sentences(
+          reads ? t('advice.read', plural(read)) : null,
+          reads && unread > 0 ? t('advice.unread', plural(unread)) : null,
+          silent > 0 ? t('advice.silent', plural(silent)) : null,
+          t(reads ? 'advice.canBeWrong' : 'advice.caveat'),
+        ),
       ),
       ...longList(named, suggestion),
       el(

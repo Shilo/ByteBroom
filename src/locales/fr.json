@@ -269,14 +269,15 @@
       "other": "{app} suggère de revoir {n} éléments"
     },
     "nothing": "{app} n’a rien remarqué de particulier",
+    "partly": "{app} n’a pas tout regardé",
     "caveat": "L’appli n’a vu que des noms, des tailles et des dates, elle peut donc se tromper. C’est vous qui décidez.",
     "read": {
       "one": "L’appli a lu {n} fichier, ou seulement le début s’il est long.",
       "other": "L’appli a lu {n} fichiers, mais seulement le début des plus longs."
     },
     "unread": {
-      "one": "Elle n’a pas pu voir le contenu de {n} autre, par exemple une image ou un fichier qui contient peut-être des mots de passe.",
-      "other": "Elle n’a pas pu voir le contenu de {n} autres, par exemple des images ou des fichiers qui contiennent peut-être des mots de passe."
+      "one": "L’IA ne sait pas ce que contient {n} autre fichier, comme une image, une discussion ou un fichier qui pourrait contenir des mots de passe.",
+      "other": "L’IA ne sait pas ce que contiennent {n} autres fichiers, comme des images, des discussions, des fichiers qui pourraient contenir des mots de passe, ou ce qui était en trop."
     },
     "silent": {
       "one": "Elle n’a rien dit sur {n} élément.",

@@ -269,14 +269,15 @@
       "other": "O {app} sugere olhar {n} itens de novo"
     },
     "nothing": "O {app} não viu nada que chame a atenção",
+    "partly": "O {app} não olhou tudo",
     "caveat": "Ele só viu nomes, tamanhos e datas, então pode errar. Você decide.",
     "read": {
       "one": "Ele leu {n} arquivo, ou só o começo se for longo.",
       "other": "Ele leu {n} arquivos, mas só o começo dos longos."
     },
     "unread": {
-      "one": "Ele não conseguiu ver o conteúdo de mais {n}, como uma imagem ou um arquivo que pode conter senhas.",
-      "other": "Ele não conseguiu ver o conteúdo de outros {n}, como imagens ou arquivos que podem conter senhas."
+      "one": "A IA não sabe o que há em {n} outro arquivo, como uma imagem, um chat ou um arquivo que pode conter senhas.",
+      "other": "A IA não sabe o que há em outros {n}, como imagens, chats, arquivos que podem conter senhas ou o que era demais."
     },
     "silent": {
       "one": "Ele não disse nada sobre {n} item.",

@@ -269,14 +269,15 @@
       "other": "{app}, {n} öğeye bir daha bakmanızı öneriyor"
     },
     "nothing": "{app} dikkat çeken bir şey bulmadı",
+    "partly": "{app} her şeye bakmadı",
     "caveat": "Uygulama yalnızca adları, boyutları ve tarihleri gördü, bu yüzden yanılabilir. Karar sizin.",
     "read": {
       "one": "Uygulama {n} dosya okudu, uzunsa yalnızca başını.",
       "other": "Uygulama {n} dosya okudu, uzun olanların yalnızca başını."
     },
     "unread": {
-      "one": "{n} dosyanın daha içini göremedi, örneğin bir resmin ya da parola içerebilecek bir dosyanın.",
-      "other": "{n} dosyanın daha içini göremedi, örneğin resimlerin ya da parola içerebilecek dosyaların."
+      "one": "{n} dosyanın daha içeriğini bilmiyor; örneğin bir resim, bir sohbet veya parola içerebilecek bir dosya.",
+      "other": "{n} dosyanın daha içeriğini bilmiyor; örneğin resimler, sohbetler, parola içerebilecek dosyalar veya fazla gelenler."
     },
     "silent": {
       "one": "{n} öğe hakkında bir şey söylemedi.",

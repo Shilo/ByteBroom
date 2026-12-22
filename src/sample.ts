@@ -259,7 +259,8 @@ export async function askAdviser(adviser: Adviser, ids: number[], full: boolean)
       : { id, keep: false, why: 'Only test output and logs, which the next test makes again.' },
   );
   asked = true;
-  return full ? { advice, read: 24, unread: 3 } : { advice: advice.filter(({ keep }) => keep), read: 0, unread: 0 };
+  const seen = full ? { advice, read: 24, unread: 3 } : { advice: advice.filter(({ keep }) => keep), read: 0, unread: 0 };
+  return { ...seen, unasked: 0 };
 }
 
 export async function openFolder(path: string): Promise<void> {

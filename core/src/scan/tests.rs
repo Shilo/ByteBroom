@@ -1,5 +1,6 @@
 //! Scans real throwaway repositories.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -213,9 +214,13 @@ fn gives_every_item_its_own_number() {
     lab.copy("copy");
     lab.write("app/node_modules/x", "x");
     lab.write("copy/node_modules/x", "x");
-    let mut ids: Vec<_> = lab.scan().iter().map(|item| item.id).collect();
-    ids.sort_unstable();
-    assert_eq!(ids, [0, 1, 2]);
+    // Also across scans, so that a number from an old list never means another item.
+    let ids: BTreeSet<_> = [lab.scan(), lab.scan()]
+        .iter()
+        .flatten()
+        .map(|item| item.id)
+        .collect();
+    assert_eq!(ids.len(), 6);
 }
 
 #[test]

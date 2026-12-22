@@ -47,10 +47,9 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
             .map(|path| path.to_string_lossy().into_owned());
         unreadable.lock().unwrap().extend(names);
     };
-    let ids = AtomicU32::new(0);
     let add = |found: Found| {
         skipped(found.unreadable);
-        report_items(report, &ids, found.items);
+        report_items(report, found.items);
     };
 
     std::thread::scope(|scope| {
@@ -104,9 +103,11 @@ pub fn again(checkout: &Path, git: &Git, places: &Places) -> Vec<Item> {
     items
 }
 
-fn report_items(report: Report, ids: &AtomicU32, mut items: Vec<Item>) {
+fn report_items(report: Report, mut items: Vec<Item>) {
+    // Goes on in the next scan, so a number from an old list never means another item.
+    static NEXT: AtomicU32 = AtomicU32::new(0);
     for item in &mut items {
-        item.id = ids.fetch_add(1, Relaxed);
+        item.id = NEXT.fetch_add(1, Relaxed);
     }
     if !items.is_empty() {
         report(Event::Items { items });

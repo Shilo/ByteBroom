@@ -327,6 +327,7 @@ impl<'a> Judge<'a> {
             .into_iter()
             .map(|branch| Item {
                 path: text(&project),
+                bytes: branch.bytes,
                 last_changed: branch.changed,
                 ..self.item(checkout, Kind::Branches, branch.name)
             })

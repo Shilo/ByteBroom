@@ -16,6 +16,8 @@ pub struct Branch {
     pub name: String,
     /// The last commit, in milliseconds since 1970.
     pub changed: Option<u64>,
+    /// What Git keeps for it alone. Its commits are in the main branch, so they stay.
+    pub bytes: u64,
 }
 
 /// A local or remote branch.
@@ -68,6 +70,7 @@ impl Repo<'_> {
             .filter(|(_, branch)| merged.contains(branch.name))
             .map(|(name, branch)| Branch {
                 name: name.to_owned(),
+                bytes: bytes(shared, name),
                 changed: branch
                     .seconds
                     .parse()
@@ -76,6 +79,17 @@ impl Repo<'_> {
             })
             .collect())
     }
+}
+
+/// The file with the name of a branch, and its history log. Git deletes both with the branch.
+fn bytes(shared: &Path, name: &str) -> u64 {
+    let files = [LOCAL, "logs/refs/heads/"]
+        .iter()
+        .filter_map(|part| std::fs::symlink_metadata(shared.join(part).join(name)).ok());
+    files
+        .filter(|file| file.is_file())
+        .map(|file| file.len())
+        .sum()
 }
 
 impl Ref<'_> {

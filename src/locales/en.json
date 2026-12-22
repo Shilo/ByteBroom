@@ -189,7 +189,6 @@
     "goBack": "Go back",
     "confirm": "Delete selected items",
     "finished": "These folders hold finished files that a new build does not bring back exactly:",
-    "names": "Show names",
     "titleBin": "Move {size} to the Recycle Bin?",
     "titleBinCount": { "one": "Move {n} item to the Recycle Bin?", "other": "Move {n} items to the Recycle Bin?" },
     "confirmBin": "Move to the Recycle Bin",

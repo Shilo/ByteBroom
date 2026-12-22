@@ -788,9 +788,26 @@ fn reports_finished_branches_once_for_a_shared_repository() {
     let branches = of(&lab.scan(), Kind::Branches);
     assert_eq!(names(&branches, Kind::Branches), ["done"]);
     let done = &branches[0];
-    assert_eq!((done.project.as_str(), done.bytes), ("app", 0));
+    assert_eq!(done.project, "app");
     assert_eq!(done.path, text(&lab.path("app")));
     assert!(done.last_changed.is_some());
+}
+
+#[test]
+fn a_branch_is_as_big_as_what_git_keeps_for_it_alone() {
+    let lab = Lab::new();
+    lab.git("app", &["branch", "agent/done"]);
+    let bytes = |file: &str| fs::metadata(lab.path("app/.git").join(file)).unwrap().len();
+    let log = bytes("logs/refs/heads/agent/done");
+    let size = || of(&lab.scan(), Kind::Branches)[0].bytes;
+    assert!(log > 0);
+    assert_eq!(size(), log + bytes("refs/heads/agent/done"));
+
+    // Git moves the names of many branches into one file.
+    lab.git("app", &["pack-refs", "--all"]);
+    assert_eq!(size(), log);
+    fs::remove_file(lab.path("app/.git/logs/refs/heads/agent/done")).unwrap();
+    assert_eq!(size(), 0);
 }
 
 #[test]

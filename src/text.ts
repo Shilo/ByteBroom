@@ -62,12 +62,15 @@ const driveName = ({ name }: Drive) => name.replace(/\\$/, '');
 export const driveLines = (drives: Drive[]) =>
   drives.map((drive) => t('header.drive', { drive: driveName(drive), size: roundSize(drive.free) }));
 
-/** What a tick on the row chooses. Branches take almost no space, so their number says more. Chats cannot go, so this is all of them. */
+/** What a tick on the row chooses. Chats cannot go, so this is all of them. */
 export function amount(kind: Kind, { bytes, freeCount, items }: Group | Project): string {
   if (kind === 'chats') return size(bytesOf(items));
-  if (freeCount === 0) return '';
-  return kind === 'branches' ? t('counts.branches', plural(freeCount)) : size(bytes);
+  return freeCount === 0 ? '' : size(bytes);
 }
+
+/** Even hundreds of branches take almost no space, so their number helps too. */
+const branchCount = (kind: Kind, { freeCount }: Group | Project) =>
+  kind === 'branches' && freeCount > 0 ? [t('counts.branches', plural(freeCount))] : [];
 
 /** Chats cannot go anyway, so none of them "has to stay". */
 const allKept = (kind: Kind, { keptCount, items }: Group | Project) => kind !== 'chats' && keptCount === items.length;
@@ -81,6 +84,7 @@ const notFree = (kind: Kind, own: Group | Project) => [
 /** What happens to a group, and what needs attention. */
 export const groupLine = (group: Group): string[] => [
   ...(allKept(group.kind, group) ? [] : [t(`groups.${group.kind}.happens`)]),
+  ...branchCount(group.kind, group),
   ...notFree(group.kind, group),
 ];
 
@@ -91,6 +95,7 @@ export function emptyLine(kind: Kind, { phase, found }: View): string {
 }
 
 export const projectLine = (kind: Kind, project: Project): string[] => [
+  ...branchCount(kind, project),
   ...notFree(kind, project),
   ...(project.where ? [project.where] : []),
 ];

@@ -44,7 +44,8 @@ Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB
  |  |  | [ ] export-pdf        20 MB of it is packages    Made by Codex        246 MB   |
  +--------------------------------------------------------------------------------------+
 [ ] Temporary files            Go to the Recycle Bin.                          105 MB  v
-[ ] Finished branches          Their work stays in the main branch.       95 branches  v
+[ ] Finished branches          Their work stays in the main branch.            137 kB  v
+                               95 branches
     Chats                      Only shown. ByteBroom cannot delete them yet.   1.7 GB  v
 
 533 MB chosen                                                                 [ Review ]

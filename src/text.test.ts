@@ -115,10 +115,16 @@ test('an empty group says whether the age filter emptied it', () => {
   expect([line({}), line({ found })]).toEqual(['Nothing found', 'Nothing that old']);
 });
 
-test('branches show their number, and chats their full size', () => {
-  const branches = groupItems([item({ kind: 'branches', bytes: 0 })])[3];
-  expect(amount('branches', branches)).toBe('1 branch');
-  expect(projectLine('branches', branches.projects[0])).toEqual([]);
+test('branches show their size and their number', () => {
+  const branch = (more: Partial<Item> = {}) => item({ kind: 'branches', bytes: 400, ...more });
+  const branches = groupItems([branch(), branch({ id: 1 }), branch({ id: 2, bytes: 2000 }), branch({ id: 3, keep: 'busy' })])[3];
+  expect(amount('branches', branches)).toBe('3 kB');
+  expect(groupLine(branches)).toEqual(['Deleted for good. Their work stays in the main branch.', '3 branches']);
+  expect(projectLine('branches', branches.projects[0])).toEqual(['3 branches']);
+  expect(groupLine(groupItems([branch({ keep: 'busy' })])[3])).toEqual(['Everything here has to stay']);
+});
+
+test('chats show their full size', () => {
   const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[4];
   expect(amount('chats', chats)).toBe('4.0 GB');
   expect(projectLine('chats', chats.projects[0])).toEqual([]);

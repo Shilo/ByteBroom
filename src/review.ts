@@ -81,9 +81,9 @@ export function reviewPage(plan: Plan): HTMLElement {
       : part(
           'merged',
           t('groups.branches.name'),
-          t('counts.branches', plural(branches.length)),
+          size(bytesOf(branches)),
           line(t('review.branches')),
-          names(t('review.names'), branches),
+          names(t('counts.branches', plural(branches.length)), branches),
         ),
   );
 }

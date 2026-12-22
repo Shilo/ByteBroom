@@ -1035,6 +1035,9 @@ fn only_a_branch_that_is_still_finished_goes() {
     let results = lab.clean(&items, &FakeBin::new());
     let keeps: Vec<_> = results.iter().map(|result| result.keep).collect();
     assert_eq!(keeps, [None, Some(Keep::Changed), Some(Keep::Changed)]);
+    let freed: Vec<_> = results.iter().map(|result| result.freed).collect();
+    assert!(items[0].bytes > 0);
+    assert_eq!(freed, [items[0].bytes, 0, 0]);
     assert!(!lab.has_branch("done"));
     assert!(lab.has_branch("grown") && lab.has_branch("used"));
 }
@@ -1090,7 +1093,9 @@ fn cleans_a_whole_project_in_one_run() {
     // The same number twice is one item.
     assert_eq!(results.len(), 7);
     assert!(results.iter().all(|result| result.keep.is_none()));
-    assert_eq!(results.iter().map(|result| result.freed).sum::<u64>(), 20);
+    let branch = find(&items, Kind::Branches, "done").bytes;
+    let freed: u64 = results.iter().map(|result| result.freed).sum();
+    assert_eq!(freed, 20 + branch);
     assert_eq!(bin.taken.lock().unwrap().len(), 2);
     // The copies' branches stay, and now nothing uses them.
     let after = lab.look();

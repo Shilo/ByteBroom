@@ -73,8 +73,7 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
       names?.more || copy ? el('div', { class: 'links' }, names?.more ?? null, copy) : null,
       problem,
     ),
-    // A branch frees nothing worth showing.
-    el('span', { class: isBig(bytes) ? 'size big' : 'size', id: `${id}-size` }, item.kind === 'branches' ? '' : size(bytes)),
+    el('span', { class: isBig(bytes) ? 'size big' : 'size', id: `${id}-size` }, size(bytes)),
     folder,
   );
   if (tick) wholeRow(row, tick.input);

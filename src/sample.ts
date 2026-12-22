@@ -106,9 +106,9 @@ export function busyPc(): Item[] {
     const bytes = random() ** 4 * 130 * MB;
     items.push(random() < 0.4 ? inCopy(pick(copies), `app-${i}/${folder}`, bytes) : item('packages', folder, project(), bytes));
   }
-  for (let i = 0; i < 240; i++) items.push(item('branches', `agent/${pick(TASKS)}-${i}`, project(), 0));
+  for (let i = 0; i < 240; i++) items.push(item('branches', `agent/${pick(TASKS)}-${i}`, project(), 400));
   items.push(
-    item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 0),
+    item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 400),
     // Two projects with the same name.
     item('packages', 'node_modules', 'inkwell', 410 * MB, { projectPath: 'D:\\Archive\\inkwell' }),
   );
@@ -149,8 +149,8 @@ const few = () => [
 /** Each group has one project, and Git has 98 finished branches in it. */
 const one = () => [
   ...few().map((own) => ({ ...own, project: 'tidepool', projectPath: 'C:\\Projects\\tidepool' })),
-  ...Array.from({ length: 97 }, (_, i) => item('branches', `agent/${TASKS[i % 7]}-${i}`, 'tidepool', 0, recent)),
-  item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 0, recent),
+  ...Array.from({ length: 97 }, (_, i) => item('branches', `agent/${TASKS[i % 7]}-${i}`, 'tidepool', 400, recent)),
+  item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 400, recent),
 ];
 
 const many = () => [

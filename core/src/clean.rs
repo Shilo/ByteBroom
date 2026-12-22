@@ -277,14 +277,17 @@ impl<'a> Cleaner<'a> {
                     .insert((folder.to_path_buf(), shared, finished))
             }
         };
-        let is_same = finished
+        let same = finished
             .iter()
-            .any(|now| now.name == item.name && now.changed == item.last_changed);
-        if !is_same {
+            .find(|now| now.name == item.name && now.changed == item.last_changed);
+        let Some(branch) = same else {
             return Err(Keep::Changed.into());
-        }
+        };
         match self.git.open(shared.clone()).delete_branch(&item.name) {
-            Ok(()) => Ok(Gone::default()),
+            Ok(()) => Ok(Gone {
+                freed: branch.bytes,
+                ..Gone::default()
+            }),
             Err(Failed) => Err(Keep::Refused.into()),
         }
     }

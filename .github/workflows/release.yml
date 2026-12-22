@@ -62,7 +62,28 @@ jobs:
         run: |
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+
+      # GitHub runs everything as administrator, and ByteBroom offers nothing that runs like that.
+      - name: Test the app as a normal user
+        shell: pwsh
+        run: |
+          $built = cargo test --workspace --locked --no-run --message-format json | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'The tests do not build.' }
+          $tests = $built | Where-Object { $_.profile.test -and $_.executable }
+          $password = ConvertTo-SecureString "aA1!$(New-Guid)" -AsPlainText -Force
+          New-LocalUser tester -Password $password | Out-Null
+          $login = [pscredential]::new('tester', $password)
+          $folder = (New-Item -ItemType Directory "$env:SystemDrive/tester").FullName
+          icacls $folder /grant 'tester:(OI)(CI)F' | Out-Null
+          icacls target /grant 'tester:(OI)(CI)M' | Out-Null
+          $own = @{ TEMP = $folder; TMP = $folder; USERPROFILE = $folder; HOME = $folder }
+          foreach ($test in $tests) {
+            $run = Start-Process $test.executable -Credential $login -Environment $own -Wait -PassThru `
+              -WorkingDirectory (Split-Path $test.manifest_path) `
+              -RedirectStandardOutput "$folder/out.txt" -RedirectStandardError "$folder/errors.txt"
+            Get-Content "$folder/out.txt", "$folder/errors.txt"
+            if ($run.ExitCode) { throw "Tests failed with code $($run.ExitCode)." }
+          }
 
       - name: Build the installer
         run: npm run tauri -- build --ci -- --locked

@@ -70,6 +70,9 @@ fn add(totals: &mut Totals, event: Event, start: Instant) {
             totals.folders = folders;
             totals.seconds.insert("foldersRead".into(), now);
         }
+        Event::Checking { total, .. } => {
+            totals.seconds.insert(format!("checked {total}"), now);
+        }
         Event::Items { items } => {
             for item in items {
                 let bytes = item.bytes;

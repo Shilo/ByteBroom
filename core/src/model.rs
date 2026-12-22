@@ -91,6 +91,11 @@ pub enum Event {
     Progress {
         folders: u64,
     },
+    /// Sent after the folders, while Git checks one project after another.
+    Checking {
+        done: u32,
+        total: u32,
+    },
     Items {
         items: Vec<Item>,
     },

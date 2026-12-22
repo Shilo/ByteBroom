@@ -106,7 +106,8 @@ export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
   const batch = Math.ceil(items.length / 60) || 1;
   for (let step = 1; step <= 60; step++) {
     await wait();
-    onEvent({ type: 'progress', folders: step * 5321 });
+    if (step <= 30) onEvent({ type: 'progress', folders: step * 5321 });
+    else onEvent({ type: 'checking', done: (step - 30) * 14, total: 420 });
     const found = items.slice((step - 1) * batch, step * batch);
     if (found.length) onEvent({ type: 'items', items: found });
     if (name === 'fail' && step === 30) throw 'the disk was removed';

@@ -1,4 +1,4 @@
-import { ago, list, number, roundSize, plural, size } from './format';
+import { ago, list, monthName, plural, roundSize, size } from './format';
 import type { Group, MinDays, Project } from './groups';
 import { t } from './i18n';
 import type { App, Item, Kind, Summary } from './model';
@@ -20,16 +20,23 @@ const APPS: Record<App, string> = { t3: 'T3 Code', claude: 'Claude Code', codex:
 
 export const isHidden = (view: View) => view.found && view.groups.every((group) => group.items.length === 0);
 
+/** Chats are gone for good, so they are never part of the promise in the headline. */
 export function headline(view: View): string {
-  const free = view.groups.reduce((sum, group) => sum + group.free, 0);
+  const groups = view.groups.filter((group) => group.kind !== 'chats');
+  const free = groups.reduce((sum, group) => sum + group.free, 0);
   if (view.phase === 'failed') return t('header.failed');
   // Only the number changes during and after a scan, so the line never wraps differently.
   if (free >= MB) return t('header.total', { size: roundSize(free) });
   if (view.phase === 'scanning') return t('header.looking');
   if (!view.found) return t('header.nothing');
   if (isHidden(view)) return t('header.noneThatOld');
-  if (view.groups.every((group) => group.freeCount === 0)) return t('header.onlyKept');
+  if (groups.every((group) => group.freeCount === 0)) return t('header.onlyKept');
   return t('header.almostNone');
+}
+
+export function chatsLine(view: View): string[] {
+  const chats = view.groups.find((group) => group.kind === 'chats');
+  return chats && chats.free >= MB ? [t('header.chats', { size: roundSize(chats.free) })] : [];
 }
 
 export const drives = (summary: Summary) =>
@@ -72,21 +79,32 @@ export function projectLine(kind: Kind, project: Project): string[] {
   return [...counted, ...kept(project), ...(project.where ? [project.where] : [])];
 }
 
-export function itemLine(item: Item, now: number): string[] {
+/** Some apps name folders for themselves, not for people. */
+export function itemName({ kind, app, name }: Item): string {
+  if (kind === 'temp' && app === 't3') return name === 'logs' ? t('item.logs') : t('item.captures');
+  const [, archived, year, month] = (kind === 'chats' && name.match(/^(archived_sessions )?(\d{4})-(\d\d)$/)) || [];
+  if (!year) return name;
+  const text = monthName(Number(year), Number(month));
+  return archived ? t('item.archived', { month: text }) : text;
+}
+
+/** `where` tells apart rows with the same name. */
+export function itemLine(item: Item, now: number, where = false): string[] {
   const parts: string[] = [];
   if (item.copy) parts.push(t('item.inCopy', { copy: item.copy }));
   if (item.kind === 'copies' && item.app) parts.push(t('item.madeBy', { app: APPS[item.app] }));
   if (item.kind === 'chats' && item.count > 0) parts.push(t('counts.chats', plural(item.count)));
   if (item.kind === 'temp' && item.count > 0) parts.push(t('counts.files', plural(item.count)));
   if (item.lastChanged !== null) parts.push(t('item.changed', { when: ago(item.lastChanged, now) }));
+  if (where) parts.push(item.path);
   return parts;
 }
 
 export function extrasLine(item: Item): string | null {
   if (item.kind !== 'copies' || item.count === 0) return null;
-  const more = item.count - item.extras.length;
-  const names = more > 0 ? [...item.extras, t('item.moreExtras', { n: number(more) })] : item.extras;
-  return t('item.extras', { ...plural(item.count), names: list(names) });
+  const vars = { ...plural(item.count), names: list(item.extras) };
+  // A name can be a whole folder, so what is left cannot be counted from the names.
+  return item.count > item.extras.length ? t('item.someExtras', vars) : t('item.extras', vars);
 }
 
 export function reason({ keep, app }: Item): string | null {

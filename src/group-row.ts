@@ -1,12 +1,12 @@
 import { button, el, setFacts, setText } from './dom';
-import type { Group, Project } from './groups';
+import { sameNames, type Group, type Project } from './groups';
 import { number } from './format';
 import { t } from './i18n';
 import { itemRow } from './item-row';
-import type { Kind } from './model';
+import type { Item, Kind } from './model';
 import { amount, groupLine, projectLine, type View } from './text';
 
-const FIRST = 20;
+const FIRST = 10;
 
 /** The biggest come first and are most of the space, so a long rest waits behind a button. */
 function longList<T>(values: T[], row: (value: T, index: number) => HTMLElement): Node[] {
@@ -58,12 +58,14 @@ function projectRow(kind: Kind, id: string, first: Project) {
   let project = first;
   const row = expander(id, project.name, null, () => {
     const now = Date.now();
+    const alike = kind === 'branches' ? new Set() : sameNames(project.items);
+    const draw = (item: Item) => itemRow(item, now, alike.has(item));
     const free = project.items.filter((item) => item.keep === null);
     const kept = project.items.filter((item) => item.keep !== null);
     return [
-      ...longList(free, (item) => itemRow(item, now)),
+      ...longList(free, draw),
       ...(kept.length
-        ? [el('h4', {}, t('list.keptHeading')), ...longList(kept, (item) => itemRow(item, now))]
+        ? [el('h4', {}, t('list.keptHeading')), ...longList(kept, draw)]
         : []),
     ];
   });

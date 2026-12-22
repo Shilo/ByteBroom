@@ -1,16 +1,18 @@
 import { scan } from './backend';
 import { button, el, setFacts, setText } from './dom';
-import { plural } from './format';
+import { number, plural } from './format';
 import { groupRow } from './group-row';
 import { filterByAge, groupItems, KINDS, type MinDays } from './groups';
 import { t } from './i18n';
 import type { Item, ScanEvent, Summary } from './model';
-import { drives, headline, isHidden, type Phase, type View } from './text';
+import { chatsLine, drives, headline, isHidden, type Phase, type View } from './text';
 
 let phase: Phase = 'scanning';
 let days: MinDays = 0;
 let items: Item[] = [];
 let folders = 0;
+/** Set once Git has started to check the projects. */
+let checking: { done: number; total: number } | null = null;
 let summary: Summary | null = null;
 let failure = '';
 let redraw: ReturnType<typeof setTimeout> | undefined;
@@ -69,7 +71,7 @@ function draw() {
 
   document.body.classList.toggle('scanning', !ended);
   setText(title, headline(view));
-  setFacts(status, statusLine());
+  setFacts(status, statusLine(view));
   scanButton.setAttribute('aria-disabled', String(!ended));
   setText(scanButton, phase === 'scanning' ? t('header.scanning') : phase === 'failed' ? t('header.tryAgain') : t('header.scanAgain'));
 
@@ -80,9 +82,10 @@ function draw() {
   rows.forEach((row, index) => row.update(view.groups[index], view));
 }
 
-function statusLine(): string[] {
+function statusLine(view: View): string[] {
   if (phase === 'failed') return [t('failed.details', { error: failure })];
-  if (summary) return drives(summary);
+  if (summary) return [...chatsLine(view), ...drives(summary)];
+  if (checking) return [t('header.checking', { ...plural(checking.total), done: number(checking.done) })];
   return [folders === 0 ? t('header.starting') : t('header.folders', plural(folders))];
 }
 
@@ -106,6 +109,7 @@ function drawUnreadable(paths: string[]) {
 
 function receive(event: ScanEvent) {
   if (event.type === 'progress') folders = event.folders;
+  else if (event.type === 'checking') checking = event;
   else if (event.type === 'items') items.push(...event.items);
   else {
     summary = event.summary;
@@ -120,13 +124,14 @@ function receive(event: ScanEvent) {
 function end(next: Phase) {
   phase = next;
   draw();
-  setText(announcer, [title.textContent, ...statusLine()].join('. '));
+  setText(announcer, [title.textContent, ...[...status.children].map((fact) => fact.textContent)].join('. '));
 }
 
 async function start() {
   phase = 'scanning';
   items = [];
   folders = 0;
+  checking = null;
   summary = null;
   setText(announcer, '');
   drawUnreadable([]);

@@ -3,12 +3,13 @@
 use std::path::{Path, PathBuf};
 
 use super::{CODEX, Found, Known, Places, below, inside, item, name, real, same, text};
+use crate::git::checkout::main_of_linked;
 use crate::model::{App, Item, Keep, Kind};
 use crate::walk::{self, Size};
 
 /// Codex leaves this empty file behind when it removes a copy.
 const CODEX_MARKER: &str = ".codex-worktree-name";
-const EXTRAS: usize = 5;
+const EXTRAS: usize = 3;
 
 /// The app that made the copy at this path, judged by where it is.
 pub fn maker(places: &Places, copy: &Path) -> Option<App> {
@@ -31,8 +32,15 @@ pub fn forgotten(places: &Places, known: &Known) -> Found {
     let mut found = Found::default();
 
     let root = t3_root(&home);
-    for project in found.folders(&root) {
-        for copy in found.folders(&project) {
+    for folder in found.folders(&root) {
+        // The other copies in this folder still know where their project is.
+        let project = known
+            .checkouts
+            .iter()
+            .filter(|checkout| is_below(checkout, &folder))
+            .find_map(|checkout| main_of_linked(checkout))
+            .unwrap_or_else(|| folder.clone());
+        for copy in found.folders(&folder) {
             if let Some(size) = without_git(&mut found, known, &root, &copy) {
                 let item = Item {
                     project: name(&project),
@@ -273,6 +281,24 @@ mod tests {
         let found = forgotten(&home.places, &known);
         assert_eq!(found.items.len(), 1);
         assert_eq!(found.items[0].name, "lost");
+    }
+
+    #[test]
+    fn a_lost_copy_joins_the_project_of_the_copies_beside_it() {
+        let home = Home::new();
+        let main = home.places.home.join("code").join("App");
+        fs::create_dir_all(&main).unwrap();
+        let copy = home.file(".t3/worktrees/app/copy/.git", 0);
+        let pointer = main.join(".git").join("worktrees").join("copy");
+        fs::write(&copy, format!("gitdir: {}", text(&pointer))).unwrap();
+        home.file(".t3/worktrees/app/lost/a", 1);
+        let known = Known {
+            checkouts: vec![copy.parent().unwrap().to_path_buf()],
+            ..Known::default()
+        };
+        let found = forgotten(&home.places, &known);
+        assert_eq!(found.items[0].project, "App");
+        assert_eq!(found.items[0].project_path, text(&main));
     }
 
     #[test]

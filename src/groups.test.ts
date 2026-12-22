@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { filterByAge, groupItems, KINDS } from './groups';
+import { filterByAge, groupItems, KINDS, sameNames } from './groups';
 import type { Item } from './model';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,6 +50,12 @@ test('two projects with the same name stay apart and show where they are', () =>
     item({ project: 'other', projectPath: 'C:\\b' }),
   ])[1];
   expect(projects.map(({ where }) => where).sort()).toEqual(['C:\\a', 'D:\\a', null]);
+});
+
+test('only rows with the same name need their folder', () => {
+  const [a, b, c] = [item({ path: 'a' }), item({ path: 'b' }), item({ name: 'other' })];
+  expect([...sameNames([a, b, c])]).toEqual([a, b]);
+  expect(sameNames([item({ copy: 'one' }), item({ copy: 'two' })]).size).toBe(0);
 });
 
 test('the age filter leaves out items whose age is not known', () => {

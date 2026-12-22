@@ -71,6 +71,10 @@ function projectsOf(items: Item[]): Project[] {
   return projects.sort(compareProjects);
 }
 
+/** Rows that nobody could tell apart by name. */
+export const sameNames = (items: Item[]) =>
+  new Set([...groupBy(items, (item) => `${item.name}\n${item.copy ?? ''}`).values()].filter((own) => own.length > 1).flat());
+
 export function groupItems(items: Item[]): Group[] {
   const byKind = groupBy(items, (item) => item.kind);
   return KINDS.map((kind) => {

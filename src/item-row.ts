@@ -3,17 +3,18 @@ import { button, el, setFacts, setText } from './dom';
 import { fullDate, size } from './format';
 import { t } from './i18n';
 import type { Item } from './model';
-import { extrasLine, itemLine, question, reason } from './text';
+import { extrasLine, itemLine, itemName, question, reason } from './text';
 
-export function itemRow(item: Item, now: number): HTMLLIElement {
+export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement {
+  const name = itemName(item);
   const why = reason(item);
   const extras = extrasLine(item);
   const problem = el('p', { class: 'problem', role: 'alert' });
   const facts = el('p', { class: 'facts' });
-  setFacts(facts, itemLine(item, now));
+  setFacts(facts, itemLine(item, now, where));
   if (item.lastChanged !== null) facts.title = fullDate(item.lastChanged);
 
-  const open = button({ class: 'link', 'aria-label': t('item.openFolderNamed', { name: item.name }) }, async () => {
+  const open = button({ class: 'link', 'aria-label': t('item.openFolderNamed', { name }) }, async () => {
     try {
       await openFolder(item.path);
       setText(problem, '');
@@ -26,7 +27,7 @@ export function itemRow(item: Item, now: number): HTMLLIElement {
   return el(
     'li',
     { class: why ? 'item kept' : 'item' },
-    el('span', { class: 'name', title: item.path }, item.name),
+    el('span', { class: 'name', title: item.path }, name),
     // A branch frees nothing worth showing.
     item.kind === 'branches' ? null : el('span', { class: 'size' }, size(item.bytes)),
     why ? el('p', { class: 'why' }, why) : null,

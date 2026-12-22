@@ -13,6 +13,11 @@
       "one": "Looked in {n} folder so far",
       "other": "Looked in {n} folders so far"
     },
+    "checking": {
+      "one": "Checked {done} of {n} project for unsaved work",
+      "other": "Checked {done} of {n} projects for unsaved work"
+    },
+    "chats": "Chats take up another {size}",
     "drive": "{drive} has {size} free",
     "scanning": "Scanning",
     "scanAgain": "Scan again",
@@ -89,7 +94,13 @@
       "one": "Git does not have {n} file in here: {names}",
       "other": "Git does not have {n} files in here: {names}"
     },
-    "moreExtras": "{n} more",
+    "someExtras": {
+      "one": "Git does not have {n} file in here, for example {names}",
+      "other": "Git does not have {n} files in here, for example {names}"
+    },
+    "captures": "Browser captures",
+    "logs": "Logs",
+    "archived": "{month}, archived",
     "openFolder": "Open folder",
     "openFolderNamed": "Open folder: {name}",
     "openFailed": "This folder could not be opened. It may have been moved or deleted.",
@@ -106,7 +117,7 @@
     "unfinished": "Git was in the middle of combining work here and never finished. That work could be lost.",
     "innerProject": "Another Git project is mixed in with it, and its work could be lost.",
     "locked": "You or an app locked it in Git so that it would not be removed.",
-    "busy": "A file in it changed just before the scan. An AI agent may still be working here.",
+    "busy": "A file in it changed just before the scan, so something may still be using it.",
     "unknown": "Git does not know this folder, so its work may not be saved anywhere else.",
     "onlyInApp": "Only {app} can delete these safely. Do that inside the app.",
     "onlyInSomeApp": "Only the app that made these can delete them safely.",

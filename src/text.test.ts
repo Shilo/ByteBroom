@@ -3,7 +3,7 @@ import { ago, roundSize, size } from './format';
 import { groupItems, type MinDays } from './groups';
 import en from './locales/en.json';
 import type { Item, Keep } from './model';
-import { amount, extrasLine, groupLine, headline, itemLine, projectLine, question, reason, type Phase, type View } from './text';
+import { amount, chatsLine, extrasLine, groupLine, headline, itemLine, itemName, projectLine, question, reason, type Phase, type View } from './text';
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
@@ -60,6 +60,14 @@ test('the headline fits every state', () => {
   expect(headline(view([item()], 'failed'))).toBe('The scan stopped early');
 });
 
+test('chats are never part of the headline, but the header shows them', () => {
+  const both = view([item(), item({ kind: 'chats', bytes: 18 * GB })]);
+  expect(headline(both)).toBe('You could free up 2.0 GB');
+  expect(chatsLine(both)).toEqual(['Chats take up another 18 GB']);
+  expect(headline(view([item({ kind: 'chats' })], 'scanning'))).toBe('Looking for space');
+  expect(chatsLine(view([item()]))).toEqual([]);
+});
+
 test('a group says where most of it is and how much has to stay', () => {
   const line = (items: Item[], phase?: Phase, days?: MinDays, found?: boolean) => {
     const shown = view(items, phase, days, found);
@@ -85,6 +93,14 @@ test('branches show their number, chats count conversations', () => {
   expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
 });
 
+test('folders that apps name for themselves get everyday names', () => {
+  const chats = (name: string) => itemName(item({ kind: 'chats', app: 'codex', name }));
+  expect(chats('2026-11')).toBe('November 2026');
+  expect(chats('archived_sessions 2026-01')).toBe('January 2026, archived');
+  expect(chats('my-project')).toBe('my-project');
+  expect(itemName(item({ kind: 'temp', app: 't3', name: 'browser-artifacts' }))).toBe('Browser captures');
+});
+
 test('packages in a copy say which copy', () => {
   expect(itemLine(item({ kind: 'packages', copy: 'fix/search' }), 0)).toEqual(['In the copy fix/search']);
 });
@@ -92,7 +108,7 @@ test('packages in a copy say which copy', () => {
 test('files Git does not have are named, and the rest counted', () => {
   expect(extrasLine(item({ count: 1, extras: ['.env'] }))).toBe('Git does not have 1 file in here: .env');
   expect(extrasLine(item({ count: 12, extras: ['.env', 'notes.md'] }))).toBe(
-    'Git does not have 12 files in here: .env, notes.md, and 10 more',
+    'Git does not have 12 files in here, for example .env and notes.md',
   );
   expect(extrasLine(item())).toBeNull();
 });

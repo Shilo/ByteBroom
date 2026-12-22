@@ -40,4 +40,7 @@ export function ago(time: number, now: number): string {
 
 export const fullDate = (time: number) => formatDate(time, { dateStyle: 'long', timeStyle: 'short' }, getLocale());
 
+export const monthName = (year: number, month: number) =>
+  formatDate(new Date(year, month - 1), { month: 'long', year: 'numeric' }, getLocale());
+
 export const list = (names: string[]) => intl('ListFormat', { type: 'conjunction' }, getLocale()).format(names);

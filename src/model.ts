@@ -42,5 +42,6 @@ export interface Summary {
 
 export type ScanEvent =
   | { type: 'progress'; folders: number }
+  | { type: 'checking'; done: number; total: number }
   | { type: 'items'; items: Item[] }
   | { type: 'done'; summary: Summary };

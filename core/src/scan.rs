@@ -7,7 +7,7 @@ mod tests;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, SystemTime};
 
@@ -65,12 +65,15 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
         }
         let git = Git::find();
         let judge = Judge::new(&tree, &git, places, now);
-        let next = AtomicUsize::new(0);
+        let (next, done) = (AtomicUsize::new(0), AtomicU32::new(0));
+        let total = judge.order.len() as u32;
         std::thread::scope(|scope| {
             for _ in 0..JUDGES {
                 scope.spawn(|| {
                     while let Some(checkout) = judge.order.get(next.fetch_add(1, Relaxed)) {
                         add(judge.checkout(*checkout));
+                        let done = done.fetch_add(1, Relaxed) + 1;
+                        report(Event::Checking { done, total });
                     }
                 });
             }

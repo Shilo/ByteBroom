@@ -48,6 +48,12 @@ export function show(screen: Screen) {
 
 export const announce = (text: string) => setText(announcer, text);
 export const announceHeader = () =>
-  announce([title, hint, ...facts.children].map((part) => part.textContent).filter(Boolean).join('. '));
+  announce(
+    [title, hint, ...facts.children]
+      .map(({ textContent }) => textContent)
+      .filter(Boolean)
+      .map((text) => (/[.?!]$/.test(text) ? text : `${text}.`))
+      .join(' '),
+  );
 
 export const focusTitle = () => title.focus({ preventScroll: true });

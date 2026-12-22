@@ -10,8 +10,11 @@ interface Totals {
   items: Item[];
   /** What cleaning up would free. Items that have to stay or need a look first never count. */
   free: number;
-  /** The packages in these copies, which go along. They count in their own group, so never add both. */
-  packages: number;
+  /**
+   * What a tick on the row chooses: `free`, and for copies also the packages inside, which go along. Those count in
+   * their own group too, so never add the groups up.
+   */
+  bytes: number;
   freeCount: number;
   /** Items to look at first. */
   lookCount: number;
@@ -70,8 +73,10 @@ function groupBy<T, Key>(values: T[], keyOf: (value: T) => Key): Map<Key, T[]> {
   return groups;
 }
 
-const packagesIn = (items: Item[], inside: Inside) =>
-  items.reduce((sum, { id }) => sum + bytesOf(inside.get(id) ?? []), 0);
+/** What goes with these items, or stays with them: a copy goes whole or not at all. Each item counts once. */
+export function bytesWithPackages(items: Item[], inside: Inside): number {
+  return bytesOf([...new Set(items.flatMap((item) => [item, ...(inside.get(item.id) ?? [])]))]);
+}
 
 function totals(items: Item[], inside: Inside): Totals {
   const lookCount = items.filter(looksFirst).length;
@@ -79,7 +84,7 @@ function totals(items: Item[], inside: Inside): Totals {
   return {
     items,
     free: bytesOf(free),
-    packages: packagesIn(free, inside),
+    bytes: bytesWithPackages(free, inside),
     freeCount: free.length,
     lookCount,
     keptCount: items.length - free.length - lookCount,
@@ -88,14 +93,13 @@ function totals(items: Item[], inside: Inside): Totals {
 
 const rank = (item: Item) => (item.keep !== null ? 2 : looksFirst(item) ? 1 : 0);
 
-/** A copy counts with its packages here, because ticking it frees both. */
 const compareItems = (inside: Inside) => {
-  const all = (item: Item) => item.bytes + packagesIn([item], inside);
+  const all = (item: Item) => bytesWithPackages([item], inside);
   return (a: Item, b: Item) => rank(a) - rank(b) || all(b) - all(a) || a.name.localeCompare(b.name);
 };
 
 const compareProjects = (a: Project, b: Project) =>
-  b.free + b.packages - a.free - a.packages || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
+  b.bytes - a.bytes || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
 
 const keyOf = (item: Item) => item.projectPath || item.project;
 

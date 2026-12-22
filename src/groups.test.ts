@@ -89,11 +89,11 @@ test('a project keeps its place when the search hides the one with the same name
   expect(groupItems([a], [a, { ...b, kind: 'temp' }])[1].projects[0].where).toBeNull();
 });
 
-test('copies are sorted with their packages, which count apart', () => {
+test('copies are sorted by the size with their packages', () => {
   const [big, small] = [item({ id: 1, bytes: 50, name: 'big' }), item({ id: 2, bytes: 5, name: 'small', project: 'p', projectPath: 'p' })];
   const packages = item({ kind: 'packages', bytes: 100 });
   const [, copies] = groupItems([big, small], [big, small], new Map([[1, []], [2, [packages]]]));
-  expect(copies).toMatchObject({ free: 55, packages: 100 });
+  expect(copies).toMatchObject({ free: 55, bytes: 155 });
   expect(copies.projects.map(({ name }) => name)).toEqual(['p', 'tidepool']);
   const [, one] = groupItems([big, { ...small, project: big.project, projectPath: big.projectPath }], undefined, new Map([[2, [packages]]]));
   expect(one.projects[0].items.map(({ name }) => name)).toEqual(['small', 'big']);

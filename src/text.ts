@@ -62,24 +62,25 @@ const driveName = ({ name }: Drive) => name.replace(/\\$/, '');
 export const driveLines = (drives: Drive[]) =>
   drives.map((drive) => t('header.drive', { drive: driveName(drive), size: roundSize(drive.free) }));
 
-/** How much can go. Branches take almost no space, so their number says more. Chats cannot go, so this is all of them. */
-export function amount(kind: Kind, { free, freeCount, items }: Group | Project): string {
+/** What a tick on the row chooses. Branches take almost no space, so their number says more. Chats cannot go, so this is all of them. */
+export function amount(kind: Kind, { bytes, freeCount, items }: Group | Project): string {
   if (kind === 'chats') return size(bytesOf(items));
   if (freeCount === 0) return '';
-  return kind === 'branches' ? t('counts.branches', plural(freeCount)) : size(free);
+  return kind === 'branches' ? t('counts.branches', plural(freeCount)) : size(bytes);
 }
 
+/** Chats cannot go anyway, so none of them "has to stay". */
+const allKept = (kind: Kind, { keptCount, items }: Group | Project) => kind !== 'chats' && keptCount === items.length;
+
 /** Why a closed row says less than what is in it. */
-const notFree = (kind: Kind, { keptCount, lookCount, items }: Group | Project) => [
-  ...(lookCount === 0 ? [] : [t('list.look', plural(lookCount))]),
-  ...(kind !== 'chats' && keptCount === items.length ? [t('list.keptAll')] : []),
+const notFree = (kind: Kind, own: Group | Project) => [
+  ...(own.lookCount === 0 ? [] : [t('list.look', plural(own.lookCount))]),
+  ...(allKept(kind, own) ? [t('list.keptAll')] : []),
 ];
 
 /** What happens to a group, and what needs attention. */
 export const groupLine = (group: Group): string[] => [
-  group.packages >= MB
-    ? t('groups.copies.happensWithPackages', { size: size(group.packages) })
-    : t(`groups.${group.kind}.happens`),
+  ...(allKept(group.kind, group) ? [] : [t(`groups.${group.kind}.happens`)]),
   ...notFree(group.kind, group),
 ];
 
@@ -90,7 +91,6 @@ export function emptyLine(kind: Kind, { phase, found }: View): string {
 }
 
 export const projectLine = (kind: Kind, project: Project): string[] => [
-  ...(project.packages >= MB ? [t('list.packagesToo', { size: size(project.packages) })] : []),
   ...notFree(kind, project),
   ...(project.where ? [project.where] : []),
 ];
@@ -158,9 +158,11 @@ export function question(item: Item): string {
   return `${ask}\n\n${t('question.rules')}`;
 }
 
-/** Says it before a person ticks the copy. */
-export const packagesLine = (copy: Item, packages: Item[]): string[] =>
-  copy.keep === null && packages.length > 0 ? [t('item.packagesToo', { size: size(bytesOf(packages)) })] : [];
+/** The size of a copy is the whole folder. Its packages are listed in their own group too, so this says how much they are. */
+export function packagesLine(packages: Item[]): string[] {
+  const bytes = bytesOf(packages);
+  return bytes > 0 ? [t('item.packagesInside', { size: size(bytes) })] : [];
+}
 
 /** What tells a name apart when it is not under its project. */
 export const whereLine = (item: Item): string[] => [

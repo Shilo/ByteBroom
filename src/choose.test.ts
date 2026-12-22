@@ -3,7 +3,7 @@ import {
   afterCleaning, bytesOf, covered, droppedCopies, holdCopies, keepAllowed, offered, outcomeOf, packagesInside, planOf, stillChosen, tickState, toggle,
   type Ticks,
 } from './choose';
-import { filterByAge, looksFirst } from './groups';
+import { filterByAge, freeBytes, groupItems, looksFirst } from './groups';
 import type { Cleaned, Item } from './model';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -91,6 +91,20 @@ test('no byte counts twice when a copy and its packages are both ticked', () => 
   const alone = planOf(items, items, new Set([1]), inside);
   expect(alone.items).toEqual(both.items);
   expect(alone.along).toBe(2);
+});
+
+test('a tick on a row chooses exactly the size on that row', () => {
+  const inner = item(7, { path: 'C:\\copies\\1\\inner', project: 'kettle-api', projectPath: 'C:\\kettle-api' });
+  const list = [...items, inner, own(71, 1, { path: 'C:\\copies\\1\\inner\\target' }), item(4), own(41, 4, { keep: 'linked' }), item(5), own(51, 5, { newFiles: 1 })];
+  const nested = packagesInside(list);
+  const held = holdCopies(list, nested);
+  const group = groupItems(held, held, nested)[1];
+  const chosen = (own: Item[]) => bytesOf(planOf(held, held, toggle(own, offered(own, false, false), new Set(), nested), nested).items);
+  // Copies 1, 7, and 10 with three packages. Copies 2 and 5 need a look first, and copy 4 has to stay.
+  expect([group.bytes, chosen(group.items)]).toEqual([330, 330]);
+  for (const project of group.projects) expect(chosen(project.items)).toBe(project.bytes);
+  // The headline still counts each byte once.
+  expect(freeBytes(held)).toBe(bytesOf(held.filter((own) => own.keep === null && !looksFirst(own))));
 });
 
 test('the review counts only projects that stay as needing a new install', () => {

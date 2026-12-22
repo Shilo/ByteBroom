@@ -113,7 +113,7 @@ function projectRow(kind: Kind, project: Project, view: View) {
     itemsOf(kind, key, project, 'h4', view),
   );
   setText(row.size, amount(kind, project));
-  row.size.classList.toggle('big', isBig(project.free) && kind !== 'chats');
+  row.size.classList.toggle('big', isBig(project.bytes) && kind !== 'chats');
   setFacts(row.facts, projectLine(kind, project));
   const element = el('li', { class: 'project' }, row.row, row.body);
   row.draw(isOpen(key));
@@ -154,7 +154,7 @@ export function groupRow(kind: Kind) {
     row.row.classList.toggle('press', !still);
     row.toggle.setAttribute('aria-disabled', String(still));
     setText(row.size, empty ? emptyLine(kind, view) : amount(kind, group));
-    row.size.classList.toggle('big', isBig(group.free) && kind !== 'chats');
+    row.size.classList.toggle('big', isBig(group.bytes) && kind !== 'chats');
     setFacts(row.facts, empty ? [] : groupLine(group));
     row.draw(!still && isOpen(kind));
   }

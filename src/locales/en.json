@@ -59,9 +59,8 @@
     },
     "copies": {
       "name": "Extra project copies",
-      "happens": "Go to the Recycle Bin.",
-      "about": "Second copies of your projects, mostly made by AI apps to work in.",
-      "happensWithPackages": "Go to the Recycle Bin. Their packages go for good: {size}"
+      "happens": "Go to the Recycle Bin. Their packages are deleted for good.",
+      "about": "Second copies of your projects, mostly made by AI apps to work in. Their packages are also listed in the group above."
     },
     "temp": {
       "name": "Temporary files",
@@ -90,8 +89,7 @@
     "look": { "one": "{n} to look at first", "other": "{n} to look at first" },
     "kept": { "one": "{n} has to stay", "other": "{n} have to stay" },
     "lookHint": "Tick these one by one. They may hold your only copy of something.",
-    "nothingThatOldYet": "Nothing that old yet",
-    "packagesToo": "Their packages go too: {size}"
+    "nothingThatOldYet": "Nothing that old yet"
   },
   "counts": {
     "branches": { "one": "{n} branch", "other": "{n} branches" },
@@ -120,7 +118,7 @@
     "copyQuestionNamed": "Copy question for AI: \"{name}\"",
     "copied": "Copied. Now paste it",
     "copyFailed": "The question could not be copied. Try again.",
-    "packagesToo": "Its packages go too: {size}",
+    "packagesInside": "{size} of it is packages",
     "newFiles": {
       "one": "{n} new file was never saved in Git. It may exist only here.",
       "other": "{n} new files were never saved in Git. They may exist only here."

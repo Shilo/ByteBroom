@@ -100,11 +100,11 @@ test('chats are never part of the headline, but the header counts all of them', 
 });
 
 test('a group says what happens to it and what needs attention', () => {
-  const line = (...items: Item[]) => groupLine(groupItems(items, items, new Map([[1, [item({ kind: 'packages', bytes: 3 * GB })]]]))[1]);
-  expect(line(item())).toEqual(['Go to the Recycle Bin.']);
-  expect(line(item({ id: 1 }))).toEqual(['Go to the Recycle Bin. Their packages go for good: 3.0 GB']);
-  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual(['Go to the Recycle Bin.', '1 to look at first']);
-  expect(line(item({ keep: 'busy' }))).toEqual(['Go to the Recycle Bin.', 'Everything here has to stay']);
+  const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
+  const happens = 'Go to the Recycle Bin. Their packages are deleted for good.';
+  expect(line(item())).toEqual([happens]);
+  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([happens, '1 to look at first']);
+  expect(line(item({ keep: 'busy' }))).toEqual(['Everything here has to stay']);
 });
 
 test('an empty group says whether the age filter emptied it', () => {
@@ -207,11 +207,10 @@ test('another age says how much is not chosen any more', () => {
   expect(droppedLine([item({ bytes: 0 })])).toBe('1 item is no longer chosen.');
 });
 
-test('a copy says that its packages go too, unless it has to stay', () => {
+test('a copy says how much of it is packages', () => {
   const packages = [item({ kind: 'packages', bytes: GB }), item({ kind: 'packages', bytes: GB })];
-  expect(packagesLine(item(), packages)).toEqual(['Its packages go too: 2.0 GB']);
-  expect(packagesLine(item({ keep: 'edits' }), packages)).toEqual([]);
-  expect(packagesLine(item(), [])).toEqual([]);
+  expect(packagesLine(packages)).toEqual(['2.0 GB of it is packages']);
+  expect(packagesLine([])).toEqual([]);
 });
 
 test('the end never calls space free that is still in the Recycle Bin', () => {

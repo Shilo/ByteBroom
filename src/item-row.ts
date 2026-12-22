@@ -2,7 +2,7 @@ import { openFolder } from './backend';
 import { canTick } from './choose';
 import { button, el, marked, setText } from './dom';
 import { fullDate, isBig, size } from './format';
-import { changedAt, looksFirst, type Listed } from './groups';
+import { bytesWithPackages, changedAt, looksFirst, type Listed } from './groups';
 import { t } from './i18n';
 import { icon } from './icons';
 import type { Item } from './model';
@@ -21,12 +21,13 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
   const problem = el('p', { class: 'problem', role: 'alert' });
   // Where nothing is decided by group, a person has to go and look. The review shows all other paths.
   const place = alike || look || !canTick(item) ? [item.path] : [];
+  const bytes = bytesWithPackages([item], new Map([[item.id, packagesOf(item)]]));
   const paths = [...new Set([...place, ...(found?.paths(item) ?? [])])];
   const mark = (text: string) => marked(text, found?.marks(text));
   const facts = el(
     'p',
     { class: 'facts', id: `${id}-facts` },
-    ...[...packagesLine(item, packagesOf(item)), ...itemLine(item, now, paths)].map((fact) => el('span', {}, ...mark(fact))),
+    ...[...packagesLine(packagesOf(item)), ...itemLine(item, now, paths)].map((fact) => el('span', {}, ...mark(fact))),
   );
   const changed = changedAt(item);
   if (changed !== null) facts.title = fullDate(changed);
@@ -76,7 +77,7 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
       problem,
     ),
     // A branch frees nothing worth showing.
-    el('span', { class: isBig(item.bytes) ? 'size big' : 'size', id: `${id}-size` }, item.kind === 'branches' ? '' : size(item.bytes)),
+    el('span', { class: isBig(bytes) ? 'size big' : 'size', id: `${id}-size` }, item.kind === 'branches' ? '' : size(bytes)),
     folder,
   );
   if (tick) wholeRow(row, tick.input);

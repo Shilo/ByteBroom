@@ -351,6 +351,35 @@ fn a_browser_can_have_helpers_from_its_own_folder() {
     assert_eq!(case.browser(), Some(MayStop));
 }
 
+/// Git Bash waits for every program of Windows that it started, also after its own starter ended.
+#[test]
+fn finds_a_browser_below_the_shells_that_wait_for_it() {
+    const TOP: u32 = 80;
+    let shells = |case: &mut Case| {
+        case.start(TOP, 4, "bash.exe", &["-c", "msedge &"]);
+        case.start(TOP + 1, TOP, "conhost.exe", &[]);
+        case.program(TOP).created = ago(HOUR * 3);
+        case.program(BROWSER).parent = TOP;
+    };
+    let case = with(shells);
+    assert_eq!(case.verdict(TOP), Some(MayStop));
+    let case = with(|case| {
+        shells(case);
+        case.program(BROWSER).created = ago(Duration::from_secs(14 * 60));
+    });
+    assert_eq!(case.verdict(TOP), Some(Stay(Stays::New)));
+    let case = with(|case| {
+        shells(case);
+        case.start(TOP + 2, TOP, "node.exe", &["test.js"]);
+    });
+    assert_eq!(case.verdict(TOP), None);
+    let case = with(|case| {
+        shells(case);
+        case.details(TOP).arguments = vec!["bash".into(), "-i".into()];
+    });
+    assert_eq!(case.verdict(TOP), None);
+}
+
 #[test]
 fn a_new_browser_stays() {
     let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(14 * 60)));

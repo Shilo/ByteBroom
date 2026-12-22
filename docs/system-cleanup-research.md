@@ -45,16 +45,18 @@ No single sign is enough. A program is offered only if **all** signs for its kin
 |---|---|
 | The program that started it is gone | Often. 35 of 226 programs in use looked like this. (P) Git Bash does it from birth, and so does Edge below T3 Code |
 | It has the mark of a chat, which [Claude Code](https://code.claude.com/docs/en/env-vars), T3 Code, Codex, and OpenCode put on what they start | Also on programs that a chat opened for a person. So only two exact kinds count, and nothing with a window |
-| Servers, and the last browser of a chat: the chat was quiet for 8 hours | People went on with 2% of 1,974 chats after 8 quiet hours, and with 6% after one hour (P) |
+| Servers, and the last 5 browsers of a chat: the chat was quiet for 8 hours | People went on with 2% of 1,974 chats after 8 quiet hours, and with 6% after one hour (P) |
 | Nobody is connected to it, now or in the last 2 minutes | Blind for a script that ends abruptly: Windows forgets it at once (P) |
 | Servers: it does nothing, so it uses under 5% of a processor core, writes almost nothing, and has no connection to another computer | Idle Vite, Next.js, and Astro write nothing in tiny projects, Storybook a little (P) |
 | Servers: no other chat works in the same folder or in the same Claude Code | Other apps do not say which chats are open |
 
-**Hidden test browser:** Chrome or Edge, started hidden and with its data in TEMP, or the headless browser that Playwright and Puppeteer use. It is ready for commands from a script, nobody is connected, and it has run for 15 minutes or longer. Its chat may still be in use, because the worst day came from a chat at work. Only the last browser that a chat started stays until the chat was quiet for 8 hours: if an agent comes back to one, it comes back to that. (G)
+**Hidden test browser:** Chrome, Edge, or the headless browser of Playwright and Puppeteer, started hidden and with its data in TEMP. It is ready for commands from a script, nobody is connected, and it has run for 15 minutes or longer. Its chat may still be in use, because the worst day came from a chat at work. The last 5 browsers of a chat stay until that chat was quiet for 8 hours: an agent can come back to its last one, and helpers of one chat can each have their own. (G)
 
-**Server:** `node` or `bun` with an address on this PC, alone or below the shells that started it, with no debugger and no process manager. If one server or script of a chat (`node`, `bun`, `deno`, `python`) has to stay, all of its servers stay.
+**Server:** `node` or `bun` with an address on this PC, with no debugger and no process manager. If one server, script (`node`, `bun`, `deno`, `python`), or tunnel of a chat has to stay, all of its servers stay. A chat that waits for a permission is in use, however long it waits.
 
-Everything that ByteBroom cannot read or does not know stays, and mostly is not listed at all. If Claude Code's list of open chats is missing or lacks a chat that runs, all of its servers stay. Codex, OpenCode, and T3 Code do not say when a chat was used, so with only their marks no server is offered, and the last browser of a chat always stays.
+Both can be below the shells that started them and wait, such as those of Git Bash, but never below a shell that a person types in.
+
+Everything that ByteBroom cannot read or does not know stays, and mostly is not listed at all. If Claude Code's list of open chats is missing or lacks a chat that runs, all of its servers stay. Codex, OpenCode, and T3 Code do not say when a chat was used, so with only their marks no server is offered, and the last 5 browsers of a chat always stay.
 
 ## What could go wrong, and what prevents it
 
@@ -91,10 +93,10 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 
 ## Where the agents disagreed
 
-- **Offer anything of a chat that is still open?** One reviewer said never, one said that this hides the worst days. Decision: its older test browsers yes, everything else only after 8 quiet hours.
+- **Offer anything of a chat that is still open?** One reviewer said never, one said that this hides the worst days. Decision: its test browsers except for the last 5 yes, everything else only after 8 quiet hours.
 - **Allow shells in a server's family?** The first plan said no. A reviewer started servers in six ordinary ways and showed that this hides most of them. Decision: yes, if each shell has only one child.
 - **One quiet hour for a chat that has ended?** Rejected: apps end the program of a quiet chat and go on with it later.
-- **How old must a hidden browser be?** We first chose an hour. An examiner showed from the log that this hides most of the worst day, because 60 browsers came within 20 minutes. Decision: 15 minutes, and the last browser of a chat stays.
+- **How old must a hidden browser be?** We first chose an hour. An examiner showed from the log that this hides most of the worst day, because 60 browsers came within 20 minutes. Another one showed that 15 minutes can hit two helpers that work side by side. Decision: 15 minutes, and the last 5 browsers of a chat stay.
 - **Is it worth building?** On a normal day no, on the bad days yes. The strongest argument against it: the largest pile probably has one cause that T3 Code can fix, newer versions of Claude Code and T3 Code already leave fewer servers, and the log has no new case since December 6. For it: a wrong stop costs a restart and not a file, [people ask for it](https://github.com/openai/codex/issues/42244), and it costs one line in the window. If a few months bring no leftover, take it out again.
 
 ## One cause to report
@@ -111,9 +113,11 @@ The two worst piles very likely had one cause. (G) Windows puts the setting `__C
 
 ## Known risks
 
-- An agent can use several hidden browsers in turn, with short scripts and pauses. If a person stops an older one in between, that test has to run again.
+- An agent can use more than 5 hidden browsers in turn, with short scripts and pauses. If a person stops an older one in between, that test has to run again.
 - A hidden browser that works by itself for a long time, such as a long game test, looks left over.
 - A server can be used by something that connects rarely, such as a phone or another project. The page shows its address.
-- `node` can also run a bot or a small database that looks idle. The page says that what is only in memory is gone.
+- `node` can also run a bot or a small database that looks idle, for example a bot that reaches the internet only through another program on this PC. The page says that what is only in memory is gone.
+- A shell can run a loop beside the server that it started. Windows does not show that. (P)
+- A person can keep a browser profile in TEMP on purpose. It goes to the Recycle Bin like other temporary files.
 - Claude Code before 2.1.214 does not say which program it is, so none of its servers are offered.
 - No app promises to keep the marks or the list of open chats. If they change, ByteBroom should offer less, not more. (G)

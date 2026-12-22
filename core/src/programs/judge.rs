@@ -121,36 +121,37 @@ pub fn families(case: &Case) -> Vec<Family> {
 }
 
 fn browser(case: &Case, top: &Running) -> Option<Family> {
-    if !BROWSERS.contains(&&*top.name) {
+    let family = members(case, top);
+    let browser = below_shells(case, &family)?;
+    if !BROWSERS.contains(&&*browser.name) {
         return None;
     }
-    let details = (case.read)(top)?;
-    let members = members(case, top);
+    let details = (case.read)(browser)?;
     // Edge starts some helpers with other names.
     let from_same_folder = |member: &Running| {
         let path = (case.read)(member).map(|details| details.path);
         path.is_some_and(|path| ai_apps::inside(&path, details.path.parent().unwrap_or(&path)))
     };
     let is_part = |member: &Running| {
-        [&*top.name, "conhost.exe"].contains(&&*member.name) || from_same_folder(member)
+        [&*browser.name, "conhost.exe"].contains(&&*member.name) || from_same_folder(member)
     };
-    if !members.iter().all(is_part) {
+    if !members(case, browser).iter().all(is_part) {
         return None;
     }
     let is_hidden = details.has_argument("--headless") && is_throwaway(case, &details);
-    let ports = case.now.ports(top.id);
+    let ports = case.now.ports(browser.id);
     // Without a port only the program that started it could use it, and that one is gone.
     if !is_hidden || ports.is_empty() || !details.is_ordinary() {
         return None;
     }
     let (app, chat) = details.app()?;
     let used = last_used(case, &details);
-    let stays = if is_connected(case, &members, &[]) {
+    let stays = if is_connected(case, &family, &[]) {
         Some(Stays::Connected)
-    } else if age(top, case.time)? < BROWSER_IS_NEW {
+    } else if age(browser, case.time)? < BROWSER_IS_NEW {
         Some(Stays::New)
     } else {
-        has_window(case, &members).then_some(Stays::Window)
+        has_window(case, &family).then_some(Stays::Window)
     };
     Some(Family {
         what: What::Browser,
@@ -161,7 +162,7 @@ fn browser(case: &Case, top: &Running) -> Option<Family> {
         used,
         stays,
         chat: chat.to_owned(),
-        members,
+        members: family,
     })
 }
 
@@ -182,8 +183,7 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         let details = (case.read)(member)?;
         let name = &*member.name;
         let allowed = if SHELLS.contains(&name) {
-            // With more than one child it does something else too.
-            has_one_child(case, member, &members) && details.is_command(name)
+            only_child(case, member, &members).is_some() && details.is_command(name)
         } else if SERVERS.contains(&name) {
             // With a debugger, any script listens.
             let options = details.variable(NODE_OPTIONS).unwrap_or_default();
@@ -242,12 +242,27 @@ fn members(case: &Case, top: &Running) -> Vec<Running> {
     [top].into_iter().chain(below).cloned().collect()
 }
 
-fn has_one_child(case: &Case, shell: &Running, members: &[Running]) -> bool {
-    let is_child = |member: &&Running| {
+/// The first program of a family that is no shell, if all that the shells above it do is wait.
+fn below_shells<'a>(case: &Case, members: &'a [Running]) -> Option<&'a Running> {
+    let mut first = &members[0];
+    while SHELLS.contains(&&*first.name) {
+        let details = (case.read)(first)?;
+        if !details.is_ordinary() || !details.is_command(&first.name) {
+            return None;
+        }
+        first = only_child(case, first, members)?;
+    }
+    Some(first)
+}
+
+/// What a shell waits for. With more than one child it does something else too.
+fn only_child<'a>(case: &Case, shell: &Running, members: &'a [Running]) -> Option<&'a Running> {
+    let mut children = members.iter().filter(|member| {
         let parent = case.now.parent_of(member);
         member.name != "conhost.exe" && parent.is_some_and(|parent| parent.is(shell))
-    };
-    members.iter().filter(is_child).count() == 1
+    });
+    let child = children.next()?;
+    children.next().is_none().then_some(child)
 }
 
 fn age(program: &Running, time: SystemTime) -> Option<Duration> {

@@ -7,9 +7,8 @@ your development environment.
 
 > [!NOTE]
 > ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches,
-> and stops programs that AI apps left running. Chats are only shown for now. When a version is ready, its installer is
-> on the [Releases page](https://github.com/Shilo/ByteBroom/releases). Until then, you can [build it yourself](#try-it)
-> on Windows 11.
+> and stops programs that AI apps left running. Chats are only shown for now.
+> [Download it for Windows 11](https://github.com/Shilo/ByteBroom/releases/latest), or [build it yourself](#try-it).
 
 AI coding tools leave a lot behind. Each session can add a worktree, a branch, a transcript, and caches, often in
 folders you never open. ByteBroom brings those leftovers into one place, so you can see what is using your disk and

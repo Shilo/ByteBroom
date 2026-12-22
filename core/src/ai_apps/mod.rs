@@ -158,8 +158,11 @@ fn busy_or_unchecked(size: &Size) -> Option<Keep> {
 }
 
 /// The path as a folder walk from the drive root spells it. TEMP is often a short `NAME~1` path,
-/// which would match nothing in `Known`.
+/// which would match nothing in `Known`. A path to another computer stays as it is.
 pub(crate) fn real(path: &Path) -> PathBuf {
+    if !stays_here(path) {
+        return path.to_path_buf();
+    }
     let Ok(full) = path.canonicalize() else {
         return path.to_path_buf();
     };

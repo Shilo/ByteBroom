@@ -516,6 +516,9 @@ fn names_the_tool_or_the_file_and_never_another_argument() {
         runs(&["--no-warnings", "server.js"]).as_deref(),
         Some("server.js")
     );
+    // Not a file on this PC. Asking another computer for it would show that one a password hash.
+    let far = r"\\localhost\C$\Windows\win.ini";
+    assert_eq!(runs(&[far]), None);
     assert_eq!(runs(&["--token", "secret"]), None);
     assert_eq!(runs(&["-e", "secret()"]), None);
 }

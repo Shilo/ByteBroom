@@ -15,6 +15,7 @@ use super::shown::{Stays, What};
 use super::world::{Running, World};
 use crate::ai_apps::{self, Places};
 use crate::model::App;
+use crate::reach::stays_here;
 
 /// A test that is still being set up can have a browser without a client for a while.
 const BROWSER_IS_NEW: Duration = Duration::from_secs(15 * 60);
@@ -389,7 +390,8 @@ impl Details {
             Some([scope, name, ..]) if scope.starts_with('@') => Some(format!("{scope}/{name}")),
             Some([name, _, ..]) => Some(name.to_string()),
             _ => {
-                let is_file = self.folder.join(script).is_file();
+                let file = self.folder.join(script);
+                let is_file = stays_here(&file) && file.is_file();
                 is_file.then(|| parts.last().map(ToString::to_string))?
             }
         }

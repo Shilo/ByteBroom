@@ -5,6 +5,7 @@ pub mod ai_apps;
 pub mod clean;
 pub mod git;
 pub mod model;
+pub mod reach;
 pub mod recycle;
 pub mod scan;
 pub mod walk;

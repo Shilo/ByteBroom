@@ -6,6 +6,7 @@
 pub mod branches;
 pub mod change;
 pub mod checkout;
+pub mod reach;
 
 use std::collections::BTreeSet;
 use std::io::Read;
@@ -28,10 +29,12 @@ pub struct Git {
     limit: Duration,
 }
 
-/// One checkout.
+/// One checkout, or Git's own folder.
 pub struct Repo<'a> {
     git: &'a Git,
     folder: PathBuf,
+    /// Whether Git stays on this PC when it runs here.
+    here: bool,
 }
 
 type Setting = (String, &'static str);
@@ -57,13 +60,21 @@ impl Git {
     }
 
     pub fn open(&self, folder: PathBuf) -> Repo<'_> {
-        Repo { git: self, folder }
+        Repo {
+            git: self,
+            here: reach::check(&folder).is_ok(),
+            folder,
+        }
     }
 
     /// Returns the exit code and what Git printed.
     fn run(&self, folder: &Path, config: &[Setting], args: &[&str]) -> Answer<(i32, Vec<u8>)> {
         let mut command = Command::new(&self.program);
         isolate(&mut command, config);
+        // With a broken `.git`, Git would go on to the repository around it, which nobody checked.
+        if let Some(around) = folder.parent() {
+            command.env("GIT_CEILING_DIRECTORIES", around);
+        }
         let mut child = command
             .args(args)
             .current_dir(folder)
@@ -105,13 +116,21 @@ impl Git {
 }
 
 impl Repo<'_> {
+    fn run(&self, config: &[Setting], args: &[&str]) -> Answer<(i32, Vec<u8>)> {
+        if self.here {
+            self.git.run(&self.folder, config, args)
+        } else {
+            Err(Failed)
+        }
+    }
+
     /// Returns what Git printed, if it succeeded.
     fn ask(&self, args: &[&str]) -> Answer<String> {
         self.ask_with(&[], args)
     }
 
     fn ask_with(&self, config: &[Setting], args: &[&str]) -> Answer<String> {
-        let (code, text) = self.git.run(&self.folder, config, args)?;
+        let (code, text) = self.run(config, args)?;
         if code == 0 {
             String::from_utf8(text).map_err(|_| Failed)
         } else {
@@ -137,7 +156,7 @@ impl Repo<'_> {
     /// The sections with a setting that matches, such as `filter.lfs`.
     fn configured(&self, pattern: &str) -> Answer<BTreeSet<String>> {
         let find = ["config", "--name-only", "-z", "--get-regexp", pattern];
-        let (code, names) = self.git.run(&self.folder, &[], &find)?;
+        let (code, names) = self.run(&[], &find)?;
         // Git answers 1 when nothing is configured.
         if code > 1 {
             return Err(Failed);

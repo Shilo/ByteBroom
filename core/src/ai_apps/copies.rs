@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use super::{CODEX, Found, Known, Places, below, inside, item, name, real, same, text};
 use crate::git::checkout::main_of_linked;
 use crate::model::{App, Item, Keep, Kind};
+use crate::reach::stays_here;
 use crate::walk::{self, Size};
 
 /// Codex leaves this empty file behind when it removes a copy.
@@ -122,10 +123,11 @@ pub(super) fn project_of(home: &Path, folder: &Path) -> (String, PathBuf) {
         return (project, codex.join(id));
     }
     // A `.git` in the home folder, or above it, does not make everything inside one project.
+    let is_here = folder.is_absolute() && stays_here(folder);
     let repository = folder
         .ancestors()
-        .take_while(|a| is_local(a) && !inside(home, a))
-        .find(|a| a.join(".git").exists())
+        .take_while(|a| is_here && !inside(home, a))
+        .find(|a| a.join(".git").symlink_metadata().is_ok())
         .unwrap_or(folder);
     (name(repository), repository.to_path_buf())
 }
@@ -153,11 +155,6 @@ pub(super) fn join_headings(home: &Path, items: &mut [Item]) {
             }
         }
     }
-}
-
-/// Asking a network drive that is gone can take a long time.
-fn is_local(path: &Path) -> bool {
-    path.is_absolute() && !path.to_string_lossy().starts_with(r"\\")
 }
 
 fn part(path: &Path, index: usize) -> Option<String> {

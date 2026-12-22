@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::ai_apps::{self, Found, Known, Places};
 use crate::git::checkout::{Place, State, main_of_linked};
-use crate::git::{Answer, Git, Repo};
+use crate::git::{Answer, Failed, Git, Repo};
 use crate::model::{Item, Keep, Kind};
 use crate::walk::Size;
 use crate::walk::tree::{Id, Tree};
@@ -95,7 +95,11 @@ impl<'a> Judge<'a> {
         let mut found = Found::default();
         let folder = self.tree.path(id);
         let repo = self.git.open(folder.clone());
-        let place = repo.place();
+        let place = if self.tree.leaves(&folder) || self.tree.leaves(&self.project(id)) {
+            Err(Failed)
+        } else {
+            repo.place()
+        };
 
         if let Ok(place) = &place
             && self

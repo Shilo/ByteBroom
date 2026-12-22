@@ -18,6 +18,14 @@ unsafe extern "system" {
     ) -> i32;
 }
 
+/// Whether a drive letter stands for a folder on another computer. Does not ask that computer.
+pub fn is_network(letter: char) -> bool {
+    const DRIVE_REMOTE: u32 = 4;
+    let root = wide(format!("{letter}:\\").as_ref());
+    // SAFETY: the text ends with a zero and outlives the call.
+    unsafe { GetDriveTypeW(root.as_ptr()) == DRIVE_REMOTE }
+}
+
 /// The roots of all built-in drives, such as `C:\`.
 pub fn fixed() -> Vec<PathBuf> {
     const DRIVE_FIXED: u32 = 3;

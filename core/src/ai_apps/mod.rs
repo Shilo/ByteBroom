@@ -13,6 +13,7 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::model::{App, Item, Keep, Kind};
+use crate::reach::stays_here;
 use crate::walk::Size;
 
 pub use chats::chats;
@@ -85,7 +86,7 @@ impl Found {
 
     fn list(&mut self, folder: &Path) -> Vec<std::fs::DirEntry> {
         // A link in place of an app's folder could lead to somebody's own files.
-        if !same(real(folder).as_os_str(), folder.as_os_str()) {
+        if !stays_here(folder) || !same(real(folder).as_os_str(), folder.as_os_str()) {
             self.unreadable.push(folder.to_path_buf());
             return Vec::new();
         }

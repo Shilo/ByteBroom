@@ -5,19 +5,19 @@
  */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f0f3f1, #141716);
-  --sheet: light-dark(#ffffff, #1e2321);
-  --hover: light-dark(#e6ebe8, #2a312e);
-  --press: light-dark(#dae1dd, #353d39);
-  --line: light-dark(#d3dad6, #353d39);
-  --guide: light-dark(#a3afa9, #5b6762);
-  --edge: light-dark(#7f8b85, #75817b);
-  --text: light-dark(#181c1a, #eceeed);
-  --quiet: light-dark(#54605a, #a6b1ab);
-  --accent: light-dark(#17604e, #7fd0b6);
-  --accent-press: light-dark(#0f4739, #a3e0cc);
-  --on-accent: light-dark(#ffffff, #10211b);
-  --tint: light-dark(#d8eae3, #23463b);
+  --page: light-dark(#f3f2f9, #151419);
+  --sheet: light-dark(#ffffff, #201e27);
+  --hover: light-dark(#eae8f3, #2c2a36);
+  --press: light-dark(#dfdcec, #383545);
+  --line: light-dark(#d9d6e6, #383545);
+  --guide: light-dark(#aaa6bb, #605c71);
+  --edge: light-dark(#868199, #7a758c);
+  --text: light-dark(#1c1830, #eeecf5);
+  --quiet: light-dark(#5a5670, #aba6bc);
+  --accent: light-dark(#5f41d6, #b3a2fb);
+  --accent-press: light-dark(#4a2fb5, #cec3ff);
+  --on-accent: light-dark(#ffffff, #1c1433);
+  --tint: light-dark(#e6e0fc, #372b69);
   --warn: light-dark(#8a4b00, #f0b95c);
   --problem: light-dark(#a8321c, #ff9d87);
   --danger: #a8321c;

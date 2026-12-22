@@ -121,6 +121,7 @@ Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code 
 
 - A package edited by hand, or a file saved by hand inside a build folder, would be lost. The review step says so.
 - A program could start using a folder in the moment between the last check and the delete.
+- Links between projects are only looked for during a scan. A link made in the up to 30 minutes after it can break when its packages go, and installing again fixes that.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - The Recycle Bin has a size limit, and its files still use space until it is emptied. ByteBroom must never fall back to deleting for good.
 - **Test before building release 2:** deleting a chat that T3 Code started.
@@ -148,7 +149,8 @@ December 22, 2026. The scan-only version follows the plan above, with these diff
 - **Git never deletes a copy.** It deleted a `.env` that appeared after the check, without a warning. So the whole folder goes to the Recycle Bin, and Git only forgets it.
 - **ByteBroom asks Windows to recycle and nothing else.** The usual way of deleting on Windows removes files for good when they do not fit in the bin, and the `trash` library does not check the bin's size.
 - **A folder in the Recycle Bin is called `name (ByteBroom)`.** Restoring it puts it beside the old place, so it can never replace something newer. Git no longer knows a restored copy, but all its files are there.
-- **Git is asked once per project.** Asking for each package folder took half a second, or 15 minutes for 1,700 folders.
+- **Git's answer about a project counts for 10 seconds.** Asking for each package folder took half a second, or 15 minutes for 1,700 folders. Each folder is still measured again right before it goes.
+- **A copy never takes packages along that nobody chose.** Packages are items of their own. If new ones appear after the scan, the copy stays.
 - **A list older than 30 minutes cannot be cleaned.** Links between projects are only looked for during a scan.
 
 ## Main sources

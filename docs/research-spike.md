@@ -27,7 +27,7 @@ Two AI models (Claude Opus 5.6 and GPT 6.3 Astra) challenged the idea separately
 
 ## The product
 
-One window and one list. No settings page, no dashboard.
+One window and one list. No settings page, no dashboard. Programs left running have their own page behind one line, because memory is not disk space.
 
 ```text
 You could free up 7.1 GB                                          [ Scan again ]
@@ -69,6 +69,8 @@ There is no deletion mode setting. The kind of item decides.
 | **Project copy** | No uncommitted or hidden edits, no commit that is on no branch (also none that only the copy's own history log remembers), no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git, or with packages to look at first, waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
+| **Data of a test browser** | It is in the TEMP folder, has the shape and name that test tools give it, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
+| **Program left running** | It is a hidden test browser or a server that a chat started, nobody uses it, and its chat is over by every sign. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
 
 For every item, right before deleting:
@@ -90,14 +92,13 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 | Release | Contents |
 |---|---|
-| **1** | Scan, packages and build files, project copies, temporary files, finished branches. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button. Windows, English. |
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button. Windows, English. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
-| **3** | Stale processes that AI development left running, such as `node` servers and test browsers. Only processes linked to a project or an AI app, never system programs or normal apps. |
-| **4, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
+| **3, if wanted** | macOS and Linux. More languages. AI answers inside ByteBroom. |
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
 
-Stale processes wait for a read-only test on real workdays: ByteBroom must first tell a stale process from one an agent still uses.
+Programs left running came forward from release 3, because they are the only leftover that can stop work at once. Release 1 finds two exact kinds, not everything "linked to a project or an AI app": such a link does not show that something is unneeded. A log of 9 weeks and a look at a busy PC replaced the planned read-only test on real workdays. The reasons are in [system-cleanup-research.md](system-cleanup-research.md).
 
 **Never:** general CPU, GPU, or RAM optimizing, automatic cleaning, editing app databases, forced removal, squash or pull request detection, backup refs, quarantine folders, treemaps, plugins, accounts, telemetry.
 
@@ -147,7 +148,7 @@ Stale processes wait for a read-only test on real workdays: ByteBroom must first
 2. **Stack:** Tauri 2, as recommended.
 3. **Deletion:** the kind of item decides, with no setting, as recommended.
 4. **Screen:** the single list above. Simplicity and ease of use come first.
-5. **Stale processes:** added as release 3, after chats. Nothing is ticked in advance, and each one is checked again before it is stopped.
+5. **Stale processes:** added as release 3, after chats. Nothing is ticked in advance, and each one is checked again before it is stopped. The same day the owner opened this decision again, and the research moved it into release 1.
 
 ## What building the scan changed
 

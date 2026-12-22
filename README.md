@@ -6,8 +6,9 @@ Find, review, and remove stale AI conversations, Git branches, worktrees, proces
 your development environment.
 
 > [!NOTE]
-> ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches.
-> Chats are only shown for now, and there is no installer. You can [build it yourself](#try-it) on Windows 11.
+> ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches,
+> and stops programs that AI apps left running. Chats are only shown for now, and there is no installer. You can
+> [build it yourself](#try-it) on Windows 11.
 
 AI coding tools leave a lot behind. Each session can add a worktree, a branch, a transcript, and caches, often in
 folders you never open. ByteBroom brings those leftovers into one place, so you can see what is using your disk and
@@ -20,12 +21,12 @@ decide what goes.
 | **Packages**         | Installed packages and build files your tools can make again     |
 | **Git worktrees**    | Extra project copies left after an agent finishes                |
 | **Git branches**     | Branches whose work is already merged                            |
-| **Temporary files**  | Scratch folders, screenshots, and logs from AI apps              |
+| **Temporary files**  | Scratch folders, screenshots, logs, and data of test browsers    |
+| **Programs**         | Hidden test browsers and servers that a chat left running        |
 | **AI conversations** | Old sessions, threads, and transcripts (planned)                 |
 
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.
-Windows 11 comes first. Cleaning up stale processes, such as `node` servers an agent left running, is planned for a
-later release.
+Windows 11 comes first.
 
 The interface is planned in 10 languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese,
 German, French, Korean, Turkish, and Indonesian.

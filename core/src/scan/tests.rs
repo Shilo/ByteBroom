@@ -1,0 +1,624 @@
+//! Scans real throwaway repositories.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Mutex;
+use std::time::{Duration, SystemTime};
+
+use tempfile::TempDir;
+
+use super::scan;
+use crate::ai_apps::Places;
+use crate::model::{Event, Item, Keep, Kind};
+use crate::walk::drives::real_path;
+
+/// A folder with one project, `app`, that has a commit and ignores packages and `.env`.
+struct Lab {
+    _folder: TempDir,
+    root: PathBuf,
+}
+
+impl Lab {
+    fn new() -> Lab {
+        let folder = tempfile::tempdir().unwrap();
+        let root = real_path(folder.path()).unwrap();
+        let lab = Lab {
+            _folder: folder,
+            root,
+        };
+        lab.project("app");
+        lab
+    }
+
+    fn project(&self, name: &str) {
+        self.write(&format!("{name}/package.json"), "{}");
+        self.write(
+            &format!("{name}/.gitignore"),
+            "node_modules/\ntarget/\nscratch/\n.env\n",
+        );
+        self.git(name, &["init", "-q", "-b", "main"]);
+        self.git(name, &["config", "user.name", "Test"]);
+        self.git(name, &["config", "user.email", "test@example.com"]);
+        self.commit(name);
+    }
+
+    fn path(&self, path: &str) -> PathBuf {
+        // `mklink` wants backslashes.
+        self.root.join(path).components().collect()
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let path = self.path(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    fn try_git(&self, folder: &str, args: &[&str]) -> bool {
+        Command::new("git")
+            .args(["-c", "protocol.file.allow=always"])
+            .args(args)
+            .current_dir(self.path(folder))
+            .output()
+            .unwrap()
+            .status
+            .success()
+    }
+
+    fn git(&self, folder: &str, args: &[&str]) {
+        assert!(self.try_git(folder, args), "git {args:?} failed");
+    }
+
+    fn commit(&self, folder: &str) {
+        self.git(folder, &["add", "-A"]);
+        self.git(folder, &["commit", "-q", "--allow-empty", "-m", "work"]);
+    }
+
+    /// Makes a worktree of `app` on a new branch.
+    fn copy(&self, name: &str) {
+        let folder = self.path(name);
+        let name = name.replace('/', "-");
+        self.git(
+            "app",
+            &[
+                "worktree",
+                "add",
+                "-q",
+                "-b",
+                &name,
+                folder.to_str().unwrap(),
+            ],
+        );
+    }
+
+    fn junction(&self, link: &str, target: &str) {
+        let made = Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(self.path(link))
+            .arg(self.path(target))
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+    }
+
+    fn events_at(&self, now: SystemTime) -> Vec<Event> {
+        let events = Mutex::new(Vec::new());
+        let places = Places {
+            home: self.path("no-home"),
+            temp: self.path("no-temp"),
+        };
+        scan(std::slice::from_ref(&self.root), &places, now, &|event| {
+            events.lock().unwrap().push(event);
+        });
+        events.into_inner().unwrap()
+    }
+
+    fn scan_at(&self, now: SystemTime) -> Vec<Item> {
+        self.events_at(now)
+            .into_iter()
+            .flat_map(|event| match event {
+                Event::Items { items } => items,
+                _ => Vec::new(),
+            })
+            .collect()
+    }
+
+    /// Scans an hour from now, so that files made by the test are not busy.
+    fn scan(&self) -> Vec<Item> {
+        self.scan_at(SystemTime::now() + Duration::from_secs(3600))
+    }
+
+    /// Scans and returns the one copy.
+    fn scan_copy(&self) -> Item {
+        let copies = of(&self.scan(), Kind::Copies);
+        assert_eq!(copies.len(), 1);
+        copies[0].clone()
+    }
+
+    fn packages(&self) -> Vec<String> {
+        names(&self.scan(), Kind::Packages)
+    }
+}
+
+fn of(items: &[Item], kind: Kind) -> Vec<Item> {
+    let mut items: Vec<_> = items
+        .iter()
+        .filter(|item| item.kind == kind)
+        .cloned()
+        .collect();
+    items.sort_by(|a, b| a.name.cmp(&b.name));
+    items
+}
+
+fn names(items: &[Item], kind: Kind) -> Vec<String> {
+    of(items, kind).into_iter().map(|item| item.name).collect()
+}
+
+fn text(path: &Path) -> String {
+    path.to_str().unwrap().to_owned()
+}
+
+// Copies
+
+#[test]
+fn a_clean_copy_can_go_and_lists_what_git_does_not_have() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/.env", "x");
+    lab.write("copy/scratch/a", "12345");
+    lab.write("copy/scratch/b", "12345");
+    lab.write("copy/new file.txt", "x");
+    lab.write("copy/node_modules/dep/index.js", "1234567890");
+
+    let items = lab.scan();
+    let copy = &of(&items, Kind::Copies)[0];
+    assert_eq!(copy.keep, None);
+    assert_eq!(copy.name, "copy");
+    assert_eq!(copy.project, "app");
+    assert_eq!(copy.project_path, text(&lab.path("app")));
+    assert_eq!(copy.path, text(&lab.path("copy")));
+    assert_eq!(copy.count, 4);
+    assert_eq!(copy.extras.len(), 3);
+    assert!(copy.extras.contains(&".env".into()));
+    assert!(copy.extras.contains(&"new file.txt".into()));
+    assert_eq!(copy.extras[2], "scratch/");
+    assert!(copy.last_changed.is_some());
+
+    let packages = &of(&items, Kind::Packages)[0];
+    assert_eq!((packages.bytes, packages.keep), (10, None));
+    assert_eq!(packages.name, "copy/node_modules");
+    assert_eq!(packages.project, "app");
+    // No byte is counted twice.
+    let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
+    assert_eq!(copy.bytes + packages.bytes, all);
+}
+
+#[test]
+fn keeps_edits_but_still_offers_the_packages() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/package.json", "{ \"changed\": 1 }");
+    lab.write("copy/node_modules/x", "x");
+    let items = lab.scan();
+    assert_eq!(of(&items, Kind::Copies)[0].keep, Some(Keep::Edits));
+    assert_eq!(of(&items, Kind::Packages)[0].keep, None);
+}
+
+#[test]
+fn keeps_staged_edits() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/staged", "x");
+    lab.git("copy", &["add", "staged"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Edits));
+}
+
+#[test]
+fn keeps_hidden_edits() {
+    for flag in ["--assume-unchanged", "--skip-worktree"] {
+        let lab = Lab::new();
+        lab.copy("copy");
+        lab.git("copy", &["update-index", flag, "package.json"]);
+        lab.write("copy/package.json", "changed");
+        assert_eq!(lab.scan_copy().keep, Some(Keep::HiddenEdits), "{flag}");
+    }
+}
+
+#[test]
+fn a_sparse_checkout_is_not_a_hidden_edit() {
+    let lab = Lab::new();
+    lab.write("app/one/file", "1");
+    lab.write("app/two/file", "2");
+    lab.commit("app");
+    lab.copy("copy");
+    for mode in ["--no-sparse-index", "--sparse-index"] {
+        lab.git("copy", &["sparse-checkout", "set", "--cone", mode, "one"]);
+        assert!(!lab.path("copy/two").exists());
+        assert_eq!(lab.scan_copy().keep, None, "{mode}");
+    }
+    // A file that came back is compared like any other.
+    lab.write("copy/two/file", "changed");
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Edits));
+}
+
+#[test]
+fn keeps_commits_that_no_branch_or_tag_holds() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("copy", &["checkout", "-q", "--detach"]);
+    assert_eq!(lab.scan_copy().keep, None);
+    lab.commit("copy");
+    assert_eq!(lab.scan_copy().keep, Some(Keep::LooseCommits));
+    lab.git("copy", &["tag", "saved"]);
+    assert_eq!(lab.scan_copy().keep, None);
+}
+
+#[test]
+fn keeps_an_unfinished_merge() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/package.json", "copy");
+    lab.commit("copy");
+    lab.write("app/package.json", "app");
+    lab.commit("app");
+    assert!(!lab.try_git("copy", &["merge", "main"]));
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Unfinished));
+}
+
+#[test]
+fn keeps_an_unfinished_rebase_and_its_branch() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("app", &["branch", "done"]);
+    lab.git(
+        "copy",
+        &["-c", "sequence.editor=echo break >", "rebase", "-i", "main"],
+    );
+    let items = lab.scan();
+    assert_eq!(of(&items, Kind::Copies)[0].keep, Some(Keep::Unfinished));
+    assert_eq!(names(&items, Kind::Branches), ["done"]);
+}
+
+#[test]
+fn keeps_a_locked_copy_before_any_other_reason() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/package.json", "changed");
+    lab.git("app", &["worktree", "lock", "../copy"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Locked));
+}
+
+#[test]
+fn keeps_a_copy_with_a_project_inside() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.project("copy/scratch/inner");
+    lab.write("copy/scratch/inner/node_modules/x", "1234567890");
+    let items = lab.scan();
+    let copy = &of(&items, Kind::Copies)[0];
+    assert_eq!(copy.keep, Some(Keep::InnerProject));
+    // The inner project's packages are an item of their own.
+    let packages = of(&items, Kind::Packages);
+    assert_eq!(packages[0].project, "inner");
+    let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
+    assert_eq!(copy.bytes + packages[0].bytes, all);
+}
+
+#[test]
+fn keeps_a_copy_with_a_bare_repository_inside() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("copy", &["init", "-q", "--bare", "scratch/store"]);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::InnerProject));
+}
+
+#[test]
+fn a_copy_inside_a_copy_is_counted_once() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.copy("copy/scratch/deep");
+    let copies = of(&lab.scan(), Kind::Copies);
+    assert_eq!(names(&copies, Kind::Copies), ["copy", "deep"]);
+    assert_eq!(copies[0].keep, Some(Keep::InnerProject));
+    assert_eq!(copies[1].keep, None);
+    let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
+    assert_eq!(copies[0].bytes + copies[1].bytes, all);
+}
+
+#[test]
+fn keeps_a_copy_with_a_submodule_and_never_runs_what_it_configures() {
+    let lab = Lab::new();
+    lab.project("library");
+    let library = text(&lab.path("library"));
+    lab.git("app", &["submodule", "add", "-q", &library, "module"]);
+    lab.commit("app");
+    lab.copy("copy");
+    // Not even fetched yet, so only the index tells.
+    assert_eq!(lab.scan_copy().keep, Some(Keep::InnerProject));
+
+    lab.git("copy", &["submodule", "update", "-q", "--init"]);
+    let marker = lab.path("marker");
+    lab.trap("copy/module", &marker);
+    assert_eq!(lab.scan_copy().keep, Some(Keep::InnerProject));
+    assert!(!marker.exists());
+    // The trap works: a plain `git status` looks into the submodule and falls into it.
+    lab.try_git("copy", &["status"]);
+    assert!(marker.exists());
+}
+
+#[test]
+fn keeps_a_copy_that_changed_minutes_ago() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "x");
+    let items = lab.scan_at(SystemTime::now());
+    assert_eq!(of(&items, Kind::Copies)[0].keep, Some(Keep::Busy));
+    assert_eq!(of(&items, Kind::Packages)[0].keep, Some(Keep::Busy));
+}
+
+#[test]
+fn a_copy_without_its_main_project_is_unchecked_but_has_a_size() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "1234567890");
+    fs::rename(lab.path("app"), lab.path("moved")).unwrap();
+    let copy = lab.scan_copy();
+    assert_eq!(copy.keep, Some(Keep::Unchecked));
+    assert_eq!(copy.project, "app");
+    let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
+    assert_eq!(copy.bytes, all);
+}
+
+#[test]
+fn a_copy_that_was_duplicated_by_hand_is_unknown() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    for file in [".git", ".gitignore", "package.json"] {
+        fs::create_dir_all(lab.path("twin")).unwrap();
+        fs::copy(lab.path("copy").join(file), lab.path("twin").join(file)).unwrap();
+    }
+    let copies = of(&lab.scan(), Kind::Copies);
+    assert_eq!(copies[0].keep, None);
+    assert_eq!(copies[1].keep, Some(Keep::Unknown));
+}
+
+#[test]
+fn copies_named_after_the_project_show_the_folder_around_them() {
+    let lab = Lab::new();
+    lab.git("app", &["worktree", "add", "-q", "-b", "x", "../ab12/app"]);
+    assert_eq!(lab.scan_copy().name, "ab12/app");
+}
+
+// Packages
+
+#[test]
+fn finds_packages_in_a_normal_project() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/dep/package.json", "{}");
+    lab.write("app/node_modules/dep/node_modules/deeper/x", "x");
+    lab.write("app/tool/Cargo.toml", "");
+    lab.write("app/tool/target/debug/x", "x");
+    assert_eq!(lab.packages(), ["node_modules", "tool/target"]);
+}
+
+#[test]
+fn finds_packages_inside_another_ignored_folder() {
+    let lab = Lab::new();
+    lab.write("app/scratch/try/package.json", "{}");
+    lab.write("app/scratch/try/node_modules/x", "x");
+    assert_eq!(lab.packages(), ["scratch/try/node_modules"]);
+}
+
+#[test]
+fn finds_a_folder_that_ignores_itself() {
+    let lab = Lab::new();
+    lab.write("app/pyproject.toml", "");
+    lab.write("app/.venv/pyvenv.cfg", "");
+    lab.write("app/.venv/.gitignore", "*");
+    lab.write("app/.venv/Lib/x", "x");
+    assert_eq!(lab.packages(), [".venv"]);
+}
+
+#[test]
+fn leaves_out_packages_with_a_tracked_file() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/patched.js", "x");
+    lab.git("app", &["add", "-f", "node_modules/patched.js"]);
+    // Git remembers another letter case, but Windows sees the same folder.
+    lab.git("app", &["mv", "node_modules", "tmp"]);
+    lab.git("app", &["mv", "tmp", "Node_Modules"]);
+    lab.commit("app");
+    fs::rename(lab.path("app/Node_Modules"), lab.path("app/node_modules")).unwrap();
+    lab.write("app/node_modules/x", "x");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn leaves_out_packages_with_a_project_inside() {
+    let lab = Lab::new();
+    lab.project("app/node_modules/dep");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn a_damaged_project_inside_still_counts_as_a_project() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.project("copy/scratch/inner");
+    fs::remove_file(lab.path("copy/scratch/inner/.git/HEAD")).unwrap();
+    lab.write("copy/node_modules/dep/.git/objects/x", "x");
+    let items = lab.scan();
+    assert_eq!(of(&items, Kind::Copies)[0].keep, Some(Keep::InnerProject));
+    assert!(of(&items, Kind::Packages).is_empty());
+}
+
+#[test]
+fn an_empty_git_file_is_not_a_project() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/dep/.git", "");
+    let items = lab.scan();
+    assert_eq!(of(&items, Kind::Copies)[0].keep, None);
+    assert_eq!(names(&items, Kind::Packages), ["copy/node_modules"]);
+}
+
+#[test]
+fn leaves_out_packages_that_another_checkout_links_into() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/dep/x", "x");
+    lab.write("app/scratch/own", "x");
+    lab.junction("app/scratch/link", "app/node_modules/dep");
+    assert_eq!(lab.packages(), ["node_modules"]);
+
+    lab.project("other");
+    lab.write("other/node_modules/own", "x");
+    lab.junction("other/node_modules/dep", "app/node_modules/dep");
+    assert_eq!(names(&lab.scan(), Kind::Packages), ["node_modules"]);
+    assert_eq!(of(&lab.scan(), Kind::Packages)[0].project, "other");
+}
+
+#[test]
+fn leaves_out_packages_without_a_project_file() {
+    let lab = Lab::new();
+    lab.write("app/scratch/node_modules/x", "x");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn leaves_out_packages_that_git_does_not_ignore() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "");
+    lab.write("app/node_modules/x", "x");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn leaves_out_packages_with_one_file_that_is_not_ignored() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "node_modules/*\n!node_modules/mine.js\n");
+    lab.write("app/node_modules/x", "x");
+    assert_eq!(lab.packages(), ["node_modules"]);
+    lab.write("app/node_modules/mine.js", "x");
+    assert!(lab.packages().is_empty());
+}
+
+#[test]
+fn shows_packages_as_unchecked_when_git_cannot_answer() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    lab.write("app/.git/HEAD", "broken");
+    let items = lab.scan();
+    assert_eq!(of(&items, Kind::Packages)[0].keep, Some(Keep::Unchecked));
+}
+
+// Branches
+
+#[test]
+fn reports_finished_branches_once_for_a_shared_repository() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.copy("second");
+    lab.git("app", &["branch", "done"]);
+    lab.git("app", &["checkout", "-q", "-b", "unfinished"]);
+    lab.commit("app");
+    lab.git("app", &["checkout", "-q", "main"]);
+
+    // Neither `main`, nor the branches the copies use, nor the one with its own commit.
+    let branches = of(&lab.scan(), Kind::Branches);
+    assert_eq!(names(&branches, Kind::Branches), ["done"]);
+    let done = &branches[0];
+    assert_eq!((done.project.as_str(), done.bytes), ("app", 0));
+    assert_eq!(done.path, text(&lab.path("app")));
+    assert!(done.last_changed.is_some());
+}
+
+#[test]
+fn uses_the_main_branch_the_remote_names() {
+    let lab = Lab::new();
+    lab.git("app", &["branch", "-m", "main", "trunk"]);
+    lab.git("app", &["branch", "done"]);
+    assert!(names(&lab.scan(), Kind::Branches).is_empty());
+
+    lab.git("app", &["clone", "-q", ".", "../clone"]);
+    lab.git("clone", &["branch", "merged"]);
+    let branches = of(&lab.scan(), Kind::Branches);
+    assert_eq!(names(&branches, Kind::Branches), ["merged"]);
+    assert_eq!(branches[0].project, "clone");
+}
+
+// Reading only
+
+impl Lab {
+    /// Makes Git want to run a program that writes `marker`.
+    fn trap(&self, folder: &str, marker: &Path) {
+        let marker = marker.to_str().unwrap().replace('\\', "/");
+        let run = format!("sh -c 'echo ran >> \"{marker}\"; cat'");
+        for key in [
+            "filter.trap.a.clean",
+            "filter.trap.a.smudge",
+            "core.fsmonitor",
+        ] {
+            self.git(folder, &["config", key, &run]);
+        }
+        self.git(folder, &["config", "filter.trap.a.required", "true"]);
+        self.write(&format!("{folder}/.gitattributes"), "* filter=trap.a\n");
+        // Same size but a new time, so Git has to read the file and would filter it.
+        let file = self.path(folder).join("package.json");
+        let later = SystemTime::now() + Duration::from_secs(5);
+        fs::File::options()
+            .write(true)
+            .open(file)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
+    }
+}
+
+#[test]
+fn never_runs_a_configured_program() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    let marker = lab.path("marker");
+    lab.trap("copy", &marker);
+    lab.scan();
+    assert!(!marker.exists());
+    // The trap works: a plain `git status` falls into it.
+    lab.try_git("copy", &["status"]);
+    assert!(marker.exists());
+}
+
+#[test]
+fn leaves_the_index_alone() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("app/node_modules/x", "x");
+    // New times make a plain `git status` rewrite the index.
+    lab.write("app/package.json", "{}");
+    lab.write("copy/package.json", "{}");
+    let indexes = [
+        lab.path("app/.git/index"),
+        lab.path("app/.git/worktrees/copy/index"),
+    ];
+    let look = || {
+        indexes.clone().map(|index| {
+            let time = fs::metadata(&index).unwrap().modified().unwrap();
+            (fs::read(index).unwrap(), time)
+        })
+    };
+    let before = look();
+    std::thread::sleep(Duration::from_millis(50));
+    lab.scan();
+    assert_eq!(before, look());
+}
+
+#[test]
+fn ends_with_a_summary() {
+    let lab = Lab::new();
+    let events = lab.events_at(SystemTime::now());
+    let Some(Event::Done { summary }) = events.last() else {
+        panic!("no summary");
+    };
+    assert!(!summary.drives.is_empty());
+    assert!(summary.unreadable.is_empty());
+    assert!(matches!(events[0], Event::Progress { folders } if folders > 1));
+}

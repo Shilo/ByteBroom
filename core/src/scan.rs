@@ -1,12 +1,125 @@
 //! Runs every check and reports items as they are found.
 
-use crate::model::{Event, Summary};
+mod judge;
+#[cfg(test)]
+mod tests;
 
-pub fn run(report: &(dyn Fn(Event) + Sync)) {
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::{Duration, SystemTime};
+
+use crate::ai_apps::{self, Found, Places};
+use crate::git::Git;
+use crate::model::{Event, Summary};
+use crate::walk::drives;
+use crate::walk::tree::Tree;
+use judge::Judge;
+
+/// How many checkouts are judged at once. Each one keeps one Git busy.
+const JUDGES: usize = 10;
+
+type Report<'a> = &'a (dyn Fn(Event) + Sync);
+
+pub fn run(report: Report) {
+    let places = Places {
+        home: std::env::home_dir().expect("Windows gives every user a folder"),
+        temp: std::env::temp_dir(),
+    };
+    run_in(&drives::fixed(), &places, report);
+}
+
+/// Scans only these folders, plus the AI app folders in `places`.
+pub fn run_in(roots: &[PathBuf], places: &Places, report: Report) {
+    scan(roots, places, SystemTime::now(), report);
+}
+
+fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
+    // Compared with paths that Git and links give, so all have to be in the same form.
+    let real = |path: &PathBuf| drives::real_path(path).unwrap_or_else(|| path.clone());
+    let roots: Vec<_> = roots.iter().map(real).collect();
+    let places = &Places {
+        home: real(&places.home),
+        temp: real(&places.temp),
+    };
+    let unreadable = Mutex::new(BTreeSet::new());
+    let skipped = |folders: Vec<PathBuf>| {
+        let names = folders
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned());
+        unreadable.lock().unwrap().extend(names);
+    };
+    let add = |found: Found| {
+        skipped(found.unreadable);
+        report_items(report, found.items);
+    };
+
+    std::thread::scope(|scope| {
+        scope.spawn(|| add(ai_apps::chats(places)));
+
+        let tree = walk(&roots, report);
+        for folder in &tree.folders {
+            skipped(folder.unreadable().to_vec());
+        }
+        let git = Git::find();
+        let judge = Judge::new(&tree, &git, places, now);
+        let next = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..JUDGES {
+                scope.spawn(|| {
+                    while let Some(checkout) = judge.order.get(next.fetch_add(1, Relaxed)) {
+                        add(judge.checkout(*checkout));
+                    }
+                });
+            }
+        });
+        add(judge.outer_copies());
+
+        let known = judge.known();
+        scope.spawn({
+            let known = known.clone();
+            move || add(ai_apps::forgotten(places, &known))
+        });
+        scope.spawn(move || add(ai_apps::temp(places, &known)));
+    });
+
     report(Event::Done {
         summary: Summary {
-            drives: Vec::new(),
-            unreadable: Vec::new(),
+            drives: drives::free_space(),
+            unreadable: unreadable.into_inner().unwrap().into_iter().collect(),
         },
     });
+}
+
+fn report_items(report: Report, items: Vec<crate::model::Item>) {
+    if !items.is_empty() {
+        report(Event::Items { items });
+    }
+}
+
+/// Reads all folders and says a few times a second how many it has seen.
+fn walk(roots: &[PathBuf], report: Report) -> Tree {
+    let seen = AtomicUsize::new(0);
+    let progress = || {
+        report(Event::Progress {
+            folders: seen.load(Relaxed) as u64,
+        });
+    };
+    let (done, walking) = mpsc::channel::<()>();
+    let tree = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let walking = walking;
+            while walking.recv_timeout(Duration::from_millis(250)) == Err(RecvTimeoutError::Timeout)
+            {
+                progress();
+            }
+        });
+        let tree = Tree::walk(roots, &seen);
+        drop(done);
+        tree
+    });
+    progress();
+    tree
 }

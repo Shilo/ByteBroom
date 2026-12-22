@@ -367,9 +367,6 @@ fieldset input:focus-visible + span {
   grid-template-columns: 1fr auto;
   column-gap: 1.25rem;
   padding-block: 0.5rem;
-  /* Skips the layout of rows that are off screen: one project can have hundreds. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 4rem;
 }
 
 .item > p,
@@ -390,6 +387,10 @@ fieldset input:focus-visible + span {
 .kept > .size,
 .kept > p {
   color: var(--quiet);
+}
+
+.more {
+  margin-block: 0.75rem;
 }
 
 h4 {

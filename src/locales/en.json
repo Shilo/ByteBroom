@@ -70,7 +70,8 @@
     "keptAll": "Everything here has to stay",
     "stillLooking": "Still looking. The full list comes when the scan ends.",
     "showFull": "The scan is done. Show the full list",
-    "keptHeading": "Has to stay"
+    "keptHeading": "Has to stay",
+    "showMore": "Show all {n}"
   },
   "counts": {
     "packages": { "one": "{n} folder", "other": "{n} folders" },

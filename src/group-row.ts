@@ -1,9 +1,25 @@
 import { button, el, setFacts, setText } from './dom';
 import type { Group, Project } from './groups';
+import { number } from './format';
 import { t } from './i18n';
 import { itemRow } from './item-row';
 import type { Kind } from './model';
 import { amount, groupLine, projectLine, type View } from './text';
+
+const FIRST = 20;
+
+/** The biggest come first and are most of the space, so a long rest waits behind a button. */
+function longList<T>(values: T[], row: (value: T, index: number) => HTMLElement): Node[] {
+  const list = el('ul', {}, ...values.slice(0, FIRST).map(row));
+  if (values.length <= FIRST) return [list];
+  const more = button({ class: 'link more' }, () => {
+    const rest = values.slice(FIRST).map((value, index) => row(value, FIRST + index));
+    list.append(...rest);
+    more.remove();
+    rest[0].querySelector('button')?.focus();
+  }, t('list.showMore', { n: number(values.length) }));
+  return [list, more];
+}
 
 /** A row that opens. Its content is built only then, because a busy PC has thousands of items. */
 function expander(id: string, title: string, about: string | null, build: () => Node[]) {
@@ -45,9 +61,9 @@ function projectRow(kind: Kind, id: string, first: Project) {
     const free = project.items.filter((item) => item.keep === null);
     const kept = project.items.filter((item) => item.keep !== null);
     return [
-      el('ul', {}, ...free.map((item) => itemRow(item, now))),
+      ...longList(free, (item) => itemRow(item, now)),
       ...(kept.length
-        ? [el('h4', {}, t('list.keptHeading')), el('ul', {}, ...kept.map((item) => itemRow(item, now)))]
+        ? [el('h4', {}, t('list.keptHeading')), ...longList(kept, (item) => itemRow(item, now))]
         : []),
     ];
   });
@@ -71,11 +87,14 @@ export function groupRow(kind: Kind) {
 
   const row = expander(kind, t(`groups.${kind}.name`), t(`groups.${kind}.about`), () => {
     partial = scanning;
-    projects = new Map(
-      group.projects.map((project, index) => [project.key, projectRow(kind, `${kind}-${index}`, project)]),
-    );
+    projects = new Map();
     drawNotice();
-    return [notice, el('ul', {}, ...[...projects.values()].map(({ element }) => element))];
+    const addRow = (project: Project, index: number) => {
+      const row = projectRow(kind, `${kind}-${index}`, project);
+      projects.set(project.key, row);
+      return row.element;
+    };
+    return [notice, ...longList(group.projects, addRow)];
   });
 
   /** Rows never move by themselves: after the scan, a person asks for the full list. */

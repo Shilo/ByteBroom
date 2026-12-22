@@ -182,6 +182,7 @@ fn on_path(path: &OsStr) -> Option<PathBuf> {
 fn isolate(command: &mut Command, config: &[Setting]) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
+    let program = command.get_program().to_string_lossy().into_owned();
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().to_uppercase().starts_with("GIT_") {
             command.env_remove(name);
@@ -204,7 +205,8 @@ fn isolate(command: &mut Command, config: &[Setting]) {
     ]);
     let fixed = [
         ("core.fsmonitor", "false"),
-        ("core.hooksPath", "/dev/null"),
+        // Nothing can be inside a file. Git takes `/dev/null` for a folder on the current drive.
+        ("core.hooksPath", program.as_str()),
         ("core.untrackedCache", "false"),
         // Without it, Git skips files with long paths and still reports success.
         ("core.longpaths", "true"),
@@ -270,5 +272,20 @@ mod tests {
             limit: LIMIT,
         };
         assert!(git.open(std::env::temp_dir()).place().is_err());
+    }
+
+    #[test]
+    fn the_place_without_hooks_cannot_hold_any() {
+        let mut command = Command::new(Git::find().program.unwrap());
+        isolate(&mut command, &[]);
+        let set: Vec<_> = command.get_envs().collect();
+        let value = |name: &str| set.iter().find(|(key, _)| *key == name).unwrap().1.unwrap();
+        let count: usize = value("GIT_CONFIG_COUNT").to_str().unwrap().parse().unwrap();
+        let hooks = (0..count)
+            .find(|n| value(&format!("GIT_CONFIG_KEY_{n}")) == "core.hooksPath")
+            .map(|n| Path::new(value(&format!("GIT_CONFIG_VALUE_{n}"))))
+            .unwrap();
+        // A relative path would mean the scanned folder.
+        assert!(hooks.is_absolute() && hooks.is_file(), "{hooks:?}");
     }
 }

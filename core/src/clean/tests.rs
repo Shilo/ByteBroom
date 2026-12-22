@@ -1094,3 +1094,18 @@ fn packages_in_a_copy_that_was_left_can_still_go() {
     let result = lab.clean_one(&packages, &FakeBin::new());
     assert_eq!(kept(&result), (None, 1, 0, None));
 }
+
+// What only looks like something a tool can make again
+
+#[test]
+fn a_database_in_a_dotnet_bin_folder_stays() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "bin/\nobj/\n");
+    lab.write("app/Shop/Shop.csproj", "");
+    lab.commit("app");
+    // Where a program keeps its data when it only gives a file name.
+    let data = "app/Shop/bin/Debug/net8.0/shop.db";
+    lab.write(data, "orders");
+    lab.clean(&lab.aged(), &FakeBin::new());
+    assert!(lab.path(data).exists());
+}

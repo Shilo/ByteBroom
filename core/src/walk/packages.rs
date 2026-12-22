@@ -26,7 +26,8 @@ pub fn is_project_file(name: &OsStr) -> bool {
 
 /// Whether a folder can be made again, judged by the project files beside it and inside it.
 ///
-/// `dist` is missing on purpose: people keep finished releases there.
+/// `dist` is missing on purpose: people keep finished releases there. So is `bin`: a .NET program
+/// keeps its data beside itself when it only gives a file name.
 pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -> bool {
     let next_to = |files: &[&str]| files.iter().any(|file| has(beside, file));
     match folder.to_ascii_lowercase().to_str() {
@@ -37,7 +38,7 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
         Some(".venv" | "venv") => {
             next_to(&["pyproject.toml", "requirements.txt"]) && has(inside, VENV_PROOF)
         }
-        Some("bin" | "obj") => beside
+        Some("obj") => beside
             .iter()
             .any(|file| DOTNET.iter().any(|end| ends_with(OsStr::new(file), end))),
         Some("build") => next_to(&["build.gradle", "build.gradle.kts"]),
@@ -88,7 +89,7 @@ mod tests {
         assert!(check("build", "build.gradle.kts", ""));
         assert!(!check("node_modules", "Cargo.toml", ""));
         assert!(!check("target", "package.json", ""));
-        assert!(!check("bin", "package.json", ""));
+        assert!(!check("bin", "App.csproj", ""));
         assert!(!check("dist", "package.json", ""));
     }
 

@@ -60,7 +60,7 @@ There is no deletion mode setting. The kind of item decides.
 
 | Item | It can be cleaned when | What happens |
 |---|---|---|
-| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it contains no Git project, and no other scanned project links into it | Deleted for good. The Recycle Bin would free no space. |
+| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it is no .NET `bin` folder, because programs keep their data there, it contains no Git project, and no other scanned project links into it | Deleted for good. The Recycle Bin would free no space. |
 | **Project copy** | No uncommitted or hidden edits, no commit that is on no branch, no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, and neither is inside nor contains a Git project | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch and no project copy uses it | `git branch -d`. If Git refuses, it stays. |

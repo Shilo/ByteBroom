@@ -6,12 +6,14 @@ export type Inside = ReadonlyMap<number, Item[]>;
 /** What a person ticked. The packages that go along with a copy are only in `covered`. */
 export type Ticks = ReadonlySet<number>;
 
+const isInside = (item: Item, copy: Item) => item.path.startsWith(`${copy.path}\\`);
+
 export function packagesInside(items: Item[]): Inside {
   const packages = items.filter((item) => item.kind === 'packages');
   return new Map(
     items
       .filter((item) => item.kind === 'copies')
-      .map((copy) => [copy.id, packages.filter(({ path }) => path.startsWith(`${copy.path}\\`))]),
+      .map((copy) => [copy.id, packages.filter((item) => isInside(item, copy))]),
   );
 }
 
@@ -125,21 +127,26 @@ export interface Outcome {
 export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
   const byId = new Map(chosen.map((item) => [item.id, item]));
   const stayed: Outcome['stayed'] = new Map();
+  const kept = results.filter(({ keep }) => keep !== null).map((result) => ({ ...result, item: byId.get(result.id)! }));
+  const keptCopies = kept.filter(({ item }) => item.kind === 'copies');
   let [freed, binned, stayedCount] = [0, 0, 0];
   for (const result of results) {
     // A copy that stays can still have lost its packages.
     freed += result.freed;
     binned += result.binned;
-    if (result.keep === null) continue;
+  }
+  for (const { item, keep, left } of kept) {
+    // One open file keeps the packages and the copy around them. That is one problem, so it shows once.
+    if (keptCopies.some((copy) => copy.keep === keep && isInside(item, copy.item))) continue;
     stayedCount++;
-    stayed.set(result.keep, [...(stayed.get(result.keep) ?? []), { item: byId.get(result.id)!, left: result.left }]);
+    stayed.set(keep!, [...(stayed.get(keep!) ?? []), { item, left }]);
   }
   return {
     freed,
     binned,
     stayed,
     stayedCount,
-    gone: results.length - stayedCount,
+    gone: results.length - kept.length,
     untouched: chosen.length - results.length,
   };
 }

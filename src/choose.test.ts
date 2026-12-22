@@ -133,3 +133,12 @@ test('the outcome adds up what is free, also from a copy that stayed', () => {
   expect(outcome).toMatchObject({ freed: 1200, binned: 10, gone: 2, stayedCount: 1, untouched: 4 });
   expect(outcome.stayed.get('inUse')).toEqual([{ item: items[0], left: null }]);
 });
+
+test('one problem in a copy and its packages shows once', () => {
+  const [copy, own] = [item(1), item(2, { kind: 'packages', path: 'C:\\copies\\1\\node_modules' })];
+  const both = outcomeOf([copy, own], [result(2, { keep: 'inUse' }), result(1, { keep: 'inUse' })]);
+  expect(both).toMatchObject({ gone: 0, stayedCount: 1 });
+  expect([...both.stayed.values()]).toEqual([[{ item: copy, left: null }]]);
+  const each = outcomeOf([copy, own], [result(2, { keep: 'failed' }), result(1, { keep: 'inUse' })]);
+  expect(each).toMatchObject({ gone: 0, stayedCount: 2 });
+});

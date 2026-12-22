@@ -1,14 +1,19 @@
-type Child = Node | string | null;
+import { visible } from './format';
 
-/** Creates an element. Children are always text or nodes, never HTML, because names come from the disk. */
+export type Child = Node | string | null;
+
+/**
+ * Creates an element. Children are always text or nodes, never HTML, because names come from the disk. For the same
+ * reason all text enters the window here or in `setText`, which show hidden characters.
+ */
 export function el<Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
   attributes: Record<string, string> = {},
   ...children: Child[]
 ): HTMLElementTagNameMap[Tag] {
   const element = document.createElement(tag);
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-  element.append(...children.filter((child) => child !== null));
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, visible(value));
+  element.append(...children.filter((child) => child !== null).map((child) => (typeof child === 'string' ? visible(child) : child)));
   return element;
 }
 
@@ -41,7 +46,8 @@ export function marked(text: string, marks: [start: number, end: number][] = [])
 
 /** Leaves the page alone when nothing changed, so a scan does not disturb a text selection or a screen reader. */
 export function setText(element: Element, text: string) {
-  if (element.textContent !== text) element.textContent = text;
+  const shown = visible(text);
+  if (element.textContent !== shown) element.textContent = shown;
 }
 
 /** Short facts on one line. Each wraps as a whole. */

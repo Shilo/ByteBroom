@@ -6,6 +6,7 @@ use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 
 use super::{Answer, Failed, Repo};
+use crate::reach::{is_network, stays_here};
 use crate::walk::drives::real_path;
 
 /// Where a checkout and its shared repository are.
@@ -40,15 +41,27 @@ pub struct State {
 }
 
 /// The project folder a linked worktree's `.git` file points to, even if it is gone.
+/// The checkout itself when that folder is on another computer or cannot exist.
 /// `None` when the folder is not a linked worktree.
 pub fn main_of_linked(checkout: &Path) -> Option<PathBuf> {
-    let text = read_to_string(checkout.join(".git")).ok()?;
+    let dot_git = checkout.join(".git");
+    if !stays_here(&dot_git) {
+        return None;
+    }
+    let text = read_to_string(dot_git).ok()?;
     let own = checkout.join(text.strip_prefix("gitdir:")?.trim());
     let list = own.parent()?;
     if list.file_name()? != "worktrees" {
         return None;
     }
     let shared = list.parent()?;
+    // This text goes into a question for an AI. No folder on Windows has such a name.
+    let is_name = !shared
+        .to_string_lossy()
+        .contains(|c: char| c.is_control() || c == '"');
+    if !is_name || !stays_here(shared) {
+        return Some(checkout.to_path_buf());
+    }
     Some(project_of(
         &real_path(shared).unwrap_or(shared.to_path_buf()),
     ))
@@ -163,8 +176,7 @@ impl Repo<'_> {
         let [Some(own), Some(shared), Some(top)] = &folders[..] else {
             return Err(Failed);
         };
-        // With a broken `.git`, Git answers for the repository around it. And a setting can
-        // point Git at another folder. Either way the answers would not be about this folder.
+        // A setting can point Git at another folder. Then the answers would not be about this one.
         if real_path(&self.folder).as_ref() != Some(top) {
             return Err(Failed);
         }
@@ -266,6 +278,10 @@ impl Repo<'_> {
             // "H 100644 <id> 0<tab>path"
             let (about, path) = entry.split_once('\t').ok_or(Failed)?;
             let (flag, about) = about.split_once(' ').ok_or(Failed)?;
+            // Git writes no such path, but it would open one when it compares files.
+            if is_network(path) {
+                return Err(Failed);
+            }
             state.submodule |= about.starts_with("160000");
             state.hidden_edits |= match flag {
                 // Left out by a sparse checkout. If the file is there anyway, Git ignores edits to it.

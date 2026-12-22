@@ -1,86 +1,109 @@
 import { openFolder } from './backend';
-import { button, el, marked, setFacts, setText } from './dom';
-import { fullDate, plural, size } from './format';
-import { changedAt, looksFirst } from './groups';
+import { canTick } from './choose';
+import { button, el, marked, setText } from './dom';
+import { fullDate, isBig, size } from './format';
+import { bytesWithPackages, changedAt, looksFirst, type Listed } from './groups';
 import { t } from './i18n';
+import { icon } from './icons';
 import type { Item } from './model';
+import { MAIN, wholeRow } from './press';
 import type { Found } from './search';
-import { extrasLine, itemLine, itemName, NAMES_SHOWN, packagesLine, question, reason } from './text';
-import { packagesOf, tickBox } from './ticks';
+import { extrasLine, itemLine, itemName, lookLine, lookNames, NAMES_SHOWN, packagesLine, question, reason, someNames } from './text';
+import { enabled, packagesOf, tickBox } from './ticks';
 
-/** The scan names no more than this. */
-const MOST_NAMES = 200;
-
-export function itemRow(item: Item, now: number, alike: boolean, found: Found | null): HTMLLIElement {
-  const name = itemName(item);
-  const why = reason(item);
-  const look = looksFirst(item);
-  const extras = look ? null : extrasLine(item);
+export function itemRow(item: Listed, now: number, alike: boolean, found: Found | null): HTMLLIElement {
   const id = `item-${item.id}`;
+  const name = itemName(item);
+  const look = looksFirst(item);
   const problem = el('p', { class: 'problem', role: 'alert' });
-  const facts = el('p', { class: 'facts', id: `${id}-facts` });
-  const paths = [...new Set([...(alike ? [item.path] : []), ...(found?.paths(item) ?? [])])];
-  setFacts(facts, [...packagesLine(item, packagesOf(item)), ...itemLine(item, now, paths)]);
+  // Where nothing is decided by group, a person has to go and look. The review shows all other paths.
+  const place = alike || look || !canTick(item) ? [item.path] : [];
+  const bytes = bytesWithPackages([item], new Map([[item.id, packagesOf(item)]]));
+  const paths = [...new Set([...place, ...(found?.paths(item) ?? [])])];
+  const mark = (text: string) => marked(text, found?.marks(text));
+  const facts = el(
+    'p',
+    { class: 'facts', id: `${id}-facts` },
+    ...[...packagesLine(packagesOf(item)), ...itemLine(item, now, paths)].map((fact) => el('span', {}, ...mark(fact))),
+  );
   const changed = changedAt(item);
   if (changed !== null) facts.title = fullDate(changed);
 
-  const open = button({ class: 'link', 'aria-label': t('item.openFolderNamed', { name }) }, async () => {
-    try {
-      await openFolder(item.path);
-      setText(problem, '');
-    } catch (error) {
-      console.error(error);
-      setText(problem, t('item.openFailed'));
-    }
-  }, t('item.openFolder'));
-
-  return el(
-    'li',
-    { class: why ? 'item kept' : 'item' },
-    tickBox({ id, 'aria-describedby': facts.id }, () => [item], true),
-    el(why ? 'span' : 'label', { class: 'name', title: item.path, ...(why ? {} : { for: id }) }, ...marked(name, found?.marks(name))),
-    // A branch frees nothing worth showing.
-    item.kind === 'branches' ? null : el('span', { class: 'size' }, size(item.bytes)),
-    why ? el('p', { class: 'why' }, why) : null,
-    extras ? el('p', {}, extras) : null,
-    look ? newFiles(item) : null,
-    facts,
-    el('div', { class: 'actions' }, item.kind === 'copies' && (why || look) ? copyButton(item, problem) : null, open),
-    problem,
+  const strong = reason(item) ?? lookLine(item);
+  const why = strong ?? extrasLine(item);
+  // The warning comes first, because the decision is made at the box, also by somebody who only hears it.
+  const said = {
+    'aria-labelledby': `${id}-name ${id}-size`,
+    'aria-describedby': why ? `${id}-why ${facts.id}` : facts.id,
+  };
+  const tick = enabled && canTick(item) ? tickBox({ [MAIN]: '', ...said }, () => [item], true) : null;
+  const folder = button(
+    {
+      class: 'open-folder',
+      title: t('item.openFolder'),
+      'aria-label': t('item.openFolderNamed', { name }),
+      // Tab reaches nothing else in a row without a box, so this has to say why it stays.
+      ...(tick ? {} : { [MAIN]: '', 'aria-describedby': said['aria-describedby'] }),
+    },
+    async () => {
+      try {
+        await openFolder(item.path);
+        setText(problem, '');
+      } catch (error) {
+        console.error(error);
+        setText(problem, t('item.openFailed'));
+      }
+    },
+    icon('folder'),
   );
+
+  const names = look ? newFiles(item) : null;
+  const copy = item.kind === 'copies' && (item.keep || item.newFiles > 0) ? copyButton(item, problem) : null;
+  const row = el(
+    'div',
+    { class: 'row' },
+    tick?.label ?? null,
+    el(
+      'div',
+      { class: 'text' },
+      el('span', { class: 'name', id: `${id}-name` }, ...mark(name)),
+      why ? el('p', { class: strong ? '' : 'small', id: `${id}-why` }, why) : null,
+      names?.first ?? null,
+      facts,
+      names?.more || copy ? el('div', { class: 'links' }, names?.more ?? null, copy) : null,
+      problem,
+    ),
+    // A branch frees nothing worth showing.
+    el('span', { class: isBig(bytes) ? 'size big' : 'size', id: `${id}-size` }, item.kind === 'branches' ? '' : size(bytes)),
+    folder,
+  );
+  if (tick) wholeRow(row, tick.input);
+  return el('li', { class: `item${item.keep ? ' kept' : ''}${tick ? '' : ' plain'}` }, row);
 }
 
-function newFiles({ newFiles, extras }: Item) {
-  const row = (name: string) => el('li', {}, name);
-  // The new files come first in `extras`, and only those belong under this sentence.
-  const first = Math.min(NAMES_SHOWN, newFiles);
-  const names = el('ul', { class: 'files' }, ...extras.slice(0, first).map(row));
+/** The first names, and a button for the rest. */
+function newFiles(item: Listed) {
+  const all = lookNames(item);
+  const first = el('p', { class: 'files' }, someNames(all));
+  if (all.length <= NAMES_SHOWN) return { first, more: null };
   const more = button({ class: 'link' }, () => {
-    names.replaceChildren(...extras.map(row), extras.length < MOST_NAMES ? '' : row(t('item.moreFiles')));
+    const rows = [...all, ...(item.newFiles > all.length ? [t('item.moreFiles')] : [])];
+    // It scrolls, so the keyboard has to reach it.
+    const full = el('ul', { class: 'files all', tabindex: '0' }, ...rows.map((name) => el('li', {}, name)));
+    first.replaceWith(full);
     more.remove();
-    // It scrolls now, so the keyboard has to reach it.
-    names.classList.add('all');
-    names.tabIndex = 0;
-    names.focus({ preventScroll: true });
+    full.focus({ preventScroll: true });
   }, t('item.showNames'));
-  return el(
-    'div',
-    { class: 'new-files' },
-    el('p', {}, t('item.newFiles', plural(newFiles))),
-    names,
-    extras.length > first ? more : null,
-  );
+  return { first, more };
 }
 
 function copyButton(item: Item, problem: HTMLElement) {
   const label = el('span', { 'aria-live': 'polite' }, t('item.copyQuestion'));
   let reset: ReturnType<typeof setTimeout>;
-  const copy = button({ class: 'link', title: t('item.copyQuestionNamed', { name: item.name }) }, async () => {
+  return button({ class: 'link', title: t('item.copyQuestionNamed', { name: item.name }) }, async () => {
     try {
       await navigator.clipboard.writeText(question(item));
       setText(problem, '');
-      // Keeps "Open folder" in place while the shorter text shows.
-      copy.style.minWidth = `${copy.offsetWidth}px`;
       setText(label, t('item.copied'));
       clearTimeout(reset);
       reset = setTimeout(() => setText(label, t('item.copyQuestion')), 4000);
@@ -89,5 +112,4 @@ function copyButton(item: Item, problem: HTMLElement) {
       setText(problem, t('item.copyFailed'));
     }
   }, label);
-  return copy;
 }

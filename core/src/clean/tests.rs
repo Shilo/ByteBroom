@@ -1279,6 +1279,15 @@ fn finished_releases_in_build_folders_wait_for_a_look() {
         (item.keep, item.new_files, item.extras)
     };
     let expected = |file: &str| (None, 1, vec![file.to_owned()]);
+    // Some tools put an installer right beside the program.
+    lab.write("app/tools/Cargo.toml", "");
+    lab.write("app/tools/target/release/installer.msi", "x");
+    let tools = find(&lab.aged(), Kind::Packages, "tools/target");
+    assert_eq!(
+        (tools.new_files, tools.extras),
+        (1, vec!["release/installer.msi".to_owned()])
+    );
+
     let mapping = "outputs/mapping/release/mapping.txt";
     assert_eq!(look("android/build"), expected(mapping));
     let setup = "release/bundle/nsis/setup.exe";
@@ -1293,6 +1302,40 @@ fn finished_releases_in_build_folders_wait_for_a_look() {
     // Chosen by a person who saw it.
     let build = find(&items, Kind::Packages, "android/build");
     assert_eq!(lab.clean_one(&build, &FakeBin::new()).keep, None);
+}
+
+#[test]
+fn a_release_that_appears_while_others_are_deleted_stays() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "build/\nnode_modules/\n");
+    lab.write("app/build.gradle", "");
+    lab.write("app/a/package.json", "");
+    lab.commit("app");
+    lab.write("app/a/node_modules/x", "x");
+    // More than anybody would read, because all of them have to be the same.
+    for number in 0..250 {
+        lab.write(&format!("app/build/{number}.msi"), "x");
+    }
+    lab.write("app/build/new.tmp", "x");
+    let items = of(&lab.aged(), Kind::Packages);
+    let build = lab.path("app/build");
+    let keeps = Mutex::new(Vec::new());
+    run_in(
+        items,
+        &lab.places(),
+        &FakeBin::new(),
+        &AtomicBool::new(false),
+        &|event| {
+            if let CleanEvent::Cleaned { result } = event {
+                // Nothing in the size, the dates, or the number of releases shows this.
+                let _ = fs::rename(build.join("99.msi"), build.join("old.bak"));
+                let _ = fs::rename(build.join("new.tmp"), build.join("new.msi"));
+                keeps.lock().unwrap().push(result.keep);
+            }
+        },
+    );
+    assert_eq!(keeps.into_inner().unwrap(), [None, Some(Keep::Changed)]);
+    assert!(build.join("new.msi").exists());
 }
 
 #[test]
@@ -1319,12 +1362,13 @@ fn a_persons_own_script_in_a_python_environment_waits_for_a_look() {
         lab.write(&format!("app/venv/{mine}"), "mine");
     }
     lab.write("app/venv/requirements.txt", "mine");
-    let names = ["my_script.py", "notes/", "requirements.txt"];
+    let names = ["my_script.py", "notes/a", "notes/b", "requirements.txt"];
     assert_eq!(look(), (None, 4, names.map(String::from).to_vec()));
 }
 
+/// The window makes the copy wait for a look too. Here it is enough that both are checked.
 #[test]
-fn a_copy_with_packages_to_look_at_waits_for_a_look_too() {
+fn a_copy_stays_when_its_packages_have_a_release_that_nobody_saw() {
     let lab = Lab::new();
     lab.write("app/Cargo.toml", "");
     lab.commit("app");
@@ -1334,9 +1378,9 @@ fn a_copy_with_packages_to_look_at_waits_for_a_look_too() {
     lab.write("copy/target/release/bundle/setup.exe", "x");
     let items = lab.aged();
     let copy = find(&items, Kind::Copies, "copy");
-    assert_eq!((copy.keep, copy.new_files, copy.count), (None, 2, 3));
+    assert_eq!((copy.keep, copy.new_files, copy.count), (None, 1, 2));
+    assert_eq!(copy.extras, ["notes", ".env"]);
     let setup = "target/release/bundle/setup.exe";
-    assert_eq!(copy.extras, ["notes", setup, ".env"]);
 
     // Not without the packages, and not when another release came since the scan.
     let bin = FakeBin::new();

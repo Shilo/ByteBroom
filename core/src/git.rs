@@ -6,14 +6,18 @@
 pub mod branches;
 pub mod change;
 pub mod checkout;
+pub mod reach;
 
 use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
+
+use crate::reach::stays_here;
 
 const LIMIT: Duration = Duration::from_secs(60);
 
@@ -24,14 +28,17 @@ pub struct Failed;
 pub type Answer<T> = Result<T, Failed>;
 
 pub struct Git {
-    program: PathBuf,
+    /// The full path. `None` when Git is not installed.
+    program: Option<PathBuf>,
     limit: Duration,
 }
 
-/// One checkout.
+/// One checkout, or Git's own folder.
 pub struct Repo<'a> {
     git: &'a Git,
     folder: PathBuf,
+    /// Whether Git stays on this PC when it runs here.
+    here: bool,
 }
 
 type Setting = (String, &'static str);
@@ -41,7 +48,7 @@ impl Git {
     /// it would leave the real one running. So this looks up the real one.
     pub fn find() -> Git {
         let mut git = Git {
-            program: "git".into(),
+            program: on_path(&std::env::var_os("PATH").unwrap_or_default()),
             limit: LIMIT,
         };
         let real = git
@@ -50,20 +57,26 @@ impl Git {
             .and_then(|(_, folder)| String::from_utf8(folder).ok())
             .map(|folder| Path::new(folder.trim()).join("git.exe"))
             .filter(|program| program.is_file());
-        if let Some(real) = real {
-            git.program = real;
-        }
+        git.program = real.or(git.program);
         git
     }
 
     pub fn open(&self, folder: PathBuf) -> Repo<'_> {
-        Repo { git: self, folder }
+        Repo {
+            git: self,
+            here: reach::check(&folder).is_ok(),
+            folder,
+        }
     }
 
     /// Returns the exit code and what Git printed.
     fn run(&self, folder: &Path, config: &[Setting], args: &[&str]) -> Answer<(i32, Vec<u8>)> {
-        let mut command = Command::new(&self.program);
+        let mut command = Command::new(self.program.as_ref().ok_or(Failed)?);
         isolate(&mut command, config);
+        // With a broken `.git`, Git would go on to the repository around it, which nobody checked.
+        if let Some(around) = folder.parent() {
+            command.env("GIT_CEILING_DIRECTORIES", around);
+        }
         let mut child = command
             .args(args)
             .current_dir(folder)
@@ -105,13 +118,21 @@ impl Git {
 }
 
 impl Repo<'_> {
+    fn run(&self, config: &[Setting], args: &[&str]) -> Answer<(i32, Vec<u8>)> {
+        if self.here {
+            self.git.run(&self.folder, config, args)
+        } else {
+            Err(Failed)
+        }
+    }
+
     /// Returns what Git printed, if it succeeded.
     fn ask(&self, args: &[&str]) -> Answer<String> {
         self.ask_with(&[], args)
     }
 
     fn ask_with(&self, config: &[Setting], args: &[&str]) -> Answer<String> {
-        let (code, text) = self.git.run(&self.folder, config, args)?;
+        let (code, text) = self.run(config, args)?;
         if code == 0 {
             String::from_utf8(text).map_err(|_| Failed)
         } else {
@@ -137,7 +158,7 @@ impl Repo<'_> {
     /// The sections with a setting that matches, such as `filter.lfs`.
     fn configured(&self, pattern: &str) -> Answer<BTreeSet<String>> {
         let find = ["config", "--name-only", "-z", "--get-regexp", pattern];
-        let (code, names) = self.git.run(&self.folder, &[], &find)?;
+        let (code, names) = self.run(&[], &find)?;
         // Git answers 1 when nothing is configured.
         if code > 1 {
             return Err(Failed);
@@ -150,9 +171,18 @@ impl Repo<'_> {
     }
 }
 
+/// Windows by itself would first look beside `bytebroom.exe`, which can be the downloads folder.
+fn on_path(path: &OsStr) -> Option<PathBuf> {
+    std::env::split_paths(path)
+        .filter(|folder| folder.is_absolute() && stays_here(folder))
+        .map(|folder| folder.join("git.exe"))
+        .find(|program| program.is_file())
+}
+
 fn isolate(command: &mut Command, config: &[Setting]) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
+    let program = command.get_program().to_string_lossy().into_owned();
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().to_uppercase().starts_with("GIT_") {
             command.env_remove(name);
@@ -175,7 +205,8 @@ fn isolate(command: &mut Command, config: &[Setting]) {
     ]);
     let fixed = [
         ("core.fsmonitor", "false"),
-        ("core.hooksPath", "/dev/null"),
+        // Nothing can be inside a file. Git takes `/dev/null` for a folder on the current drive.
+        ("core.hooksPath", program.as_str()),
         ("core.untrackedCache", "false"),
         // Without it, Git skips files with long paths and still reports success.
         ("core.longpaths", "true"),
@@ -197,7 +228,25 @@ mod tests {
 
     #[test]
     fn finds_the_real_git() {
-        assert!(Git::find().program.is_absolute());
+        assert!(Git::find().program.unwrap().is_absolute());
+    }
+
+    #[test]
+    fn takes_git_only_from_a_full_path() {
+        let folder = tempfile::tempdir().unwrap();
+        let program = folder.path().join("git.exe");
+        std::fs::write(&program, "").unwrap();
+        // The same folder, as seen from the current one.
+        let here = std::env::current_dir().unwrap();
+        let up = "../".repeat(here.components().count());
+        let below_drive: PathBuf = folder.path().components().skip(2).collect();
+        let relative = Path::new(&up).join(below_drive);
+        assert!(relative.join("git.exe").is_file());
+
+        let path = |folders: &[&Path]| std::env::join_paths(folders).unwrap();
+        assert_eq!(on_path(&path(&[&relative, Path::new("")])), None);
+        let both = path(&[&relative, folder.path()]);
+        assert_eq!(on_path(&both), Some(program));
     }
 
     #[test]
@@ -219,9 +268,24 @@ mod tests {
     #[test]
     fn a_missing_git_is_a_failure() {
         let git = Git {
-            program: "no-such-git".into(),
+            program: None,
             limit: LIMIT,
         };
         assert!(git.open(std::env::temp_dir()).place().is_err());
+    }
+
+    #[test]
+    fn the_place_without_hooks_cannot_hold_any() {
+        let mut command = Command::new(Git::find().program.unwrap());
+        isolate(&mut command, &[]);
+        let set: Vec<_> = command.get_envs().collect();
+        let value = |name: &str| set.iter().find(|(key, _)| *key == name).unwrap().1.unwrap();
+        let count: usize = value("GIT_CONFIG_COUNT").to_str().unwrap().parse().unwrap();
+        let hooks = (0..count)
+            .find(|n| value(&format!("GIT_CONFIG_KEY_{n}")) == "core.hooksPath")
+            .map(|n| Path::new(value(&format!("GIT_CONFIG_VALUE_{n}"))))
+            .unwrap();
+        // A relative path would mean the scanned folder.
+        assert!(hooks.is_absolute() && hooks.is_file(), "{hooks:?}");
     }
 }

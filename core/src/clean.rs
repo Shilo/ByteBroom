@@ -21,7 +21,7 @@ use crate::git::{Failed, Git};
 use crate::model::{CleanEvent, Cleaned, Item, Keep, Kind};
 use crate::recycle::{Bin, NotMoved, RecycleBin};
 use crate::scan;
-use crate::walk::{drives, measure};
+use crate::walk::{drives, measure, own_files};
 use delete::delete;
 use set_aside::{SetAside, check_unused, is_missing};
 
@@ -73,8 +73,6 @@ struct Cleaner<'a> {
     checkout: Option<(PathBuf, Vec<Item>)>,
     /// Packages that had to stay. The copy around them stays for the same reason.
     stayed: Vec<(PathBuf, Keep)>,
-    /// Packages with new files that are gone. The scan counted those for the copy around them too.
-    looked_at: Vec<Item>,
     /// The project of the last branch, with its repository and its finished branches.
     branches: Option<(PathBuf, PathBuf, Vec<Branch>)>,
 }
@@ -138,7 +136,6 @@ impl<'a> Cleaner<'a> {
             bin,
             checkout: None,
             stayed: Vec::new(),
-            looked_at: Vec::new(),
             branches: None,
         }
     }
@@ -156,10 +153,8 @@ impl<'a> Cleaner<'a> {
             Ok(gone) => (gone, None, None),
             Err(stays) => (stays.gone, Some(stays.keep), stays.left),
         };
-        match (item.kind, keep) {
-            (Kind::Packages, Some(keep)) => self.stayed.push((PathBuf::from(&item.path), keep)),
-            (Kind::Packages, None) if item.new_files > 0 => self.looked_at.push(item.clone()),
-            _ => {}
+        if let (Kind::Packages, Some(keep)) = (item.kind, keep) {
+            self.stayed.push((PathBuf::from(&item.path), keep));
         }
         Cleaned {
             id: item.id,
@@ -196,6 +191,9 @@ impl<'a> Cleaner<'a> {
         check_unused(folder)?;
         // Deleting the other packages of this checkout can have taken minutes.
         check_holds(folder, item)?;
+        if own_files(folder).as_ref() != Some(&item.extras) {
+            return Err(Keep::Changed.into());
+        }
         let project = self.git.open(checkout.to_path_buf());
         if !project.ignores(&item.name)? {
             return Err(Keep::Changed.into());
@@ -238,11 +236,7 @@ impl<'a> Cleaner<'a> {
         // Read before the check, so that a commit made during it is noticed.
         let commit = self.commit(&place)?;
         let items = scan::again(folder, &self.git, self.places);
-        let mut looked_at = self.looked_at.clone();
-        looked_at.retain(|packages| Path::new(&packages.path).starts_with(folder));
-        let now = items.iter().find(|now| now.kind == Kind::Copies);
-        let now = now.map(|now| scan::with_packages(now.clone(), &looked_at));
-        check_same(item, now.as_ref())?;
+        check_same(item, items.iter().find(|now| now.kind == Kind::Copies))?;
         // Packages are items of their own and went first. Nobody chose the ones that are here now.
         let packages = items.iter().filter(|now| now.kind == Kind::Packages);
         if let Some(keep) = packages.map(|now| now.keep.unwrap_or(Keep::Changed)).next() {

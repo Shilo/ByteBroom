@@ -1,16 +1,14 @@
 import { el, setFacts, setText } from './dom';
 
-/** Every step uses the same window: the broom, the page, and sometimes a bar at the bottom. */
+/** Every step uses the same window: a title, the page, and a bar at the bottom. */
 interface Screen {
   title: string;
   hint?: string;
   facts?: string[];
-  /** The one button in the header. */
+  /** The one button beside the title. */
   action?: HTMLElement;
   page: HTMLElement;
   bar?: HTMLElement;
-  /** The broom sweeps. */
-  busy?: 'scanning' | 'cleaning';
 }
 
 const title = el('h1', { tabindex: '-1' });
@@ -22,11 +20,15 @@ const bar = el('div', { class: 'bar' });
 const announcer = el('p', { class: 'visually-hidden', role: 'status' });
 
 document.querySelector('#app')!.append(
-  el('header', {}, el('div', { class: 'inner' }, title, hint, facts, action), el('div', { class: 'bristles' })),
+  el('header', { class: 'inner' }, title, action, hint, facts),
   main,
   bar,
   announcer,
 );
+
+// The second press of a double click lands where the next bar has no button, and would take the focus out of the one
+// that has it now, "Go back" for example.
+bar.addEventListener('mousedown', (event) => event.detail > 1 && event.preventDefault());
 
 /** Putting the same element in again would take the focus out of it. */
 function put(parent: HTMLElement, child?: HTMLElement) {
@@ -35,7 +37,6 @@ function put(parent: HTMLElement, child?: HTMLElement) {
 }
 
 export function show(screen: Screen) {
-  document.body.className = screen.busy ?? '';
   setText(title, screen.title);
   setText(hint, screen.hint ?? '');
   hint.hidden = !screen.hint;
@@ -47,10 +48,11 @@ export function show(screen: Screen) {
 }
 
 export const announce = (text: string) => setText(announcer, text);
-export const announceHeader = () =>
+
+/** `more` is for what a person sees further down. */
+export const announceHeader = (...more: string[]) =>
   announce(
-    [title, hint, ...facts.children]
-      .map(({ textContent }) => textContent)
+    [...[title, hint, ...facts.children].map(({ textContent }) => textContent), ...more]
       .filter(Boolean)
       .map((text) => (/[.?!]$/.test(text) ? text : `${text}.`))
       .join(' '),

@@ -1,130 +1,163 @@
-import { button, el, setFacts, setText } from './dom';
+import { button, el, marked, setFacts, setText, type Child } from './dom';
+import { isBig, plural } from './format';
 import { looksFirst, sameNames, type Group, type Project } from './groups';
 import { t } from './i18n';
+import { icon } from './icons';
 import { itemRow } from './item-row';
 import { longList } from './long-list';
 import type { Item, Kind } from './model';
-import type { Found } from './search';
-import { amount, groupLine, projectLine, type View } from './text';
+import { isOpen, setOpen } from './opened';
+import { MAIN, wholeRow } from './press';
+import { amount, emptyLine, groupLine, projectLine, type View } from './text';
 import { tickBox } from './ticks';
 
-/** A row that opens. Its content is built only then, because a busy PC has thousands of items. */
-function expander(
-  heading: 'h2' | 'h3',
-  id: string,
-  title: string,
-  about: string | null,
-  itemsOf: () => Item[],
-  build: () => (Node | string)[],
-) {
-  const size = el('span', { class: 'size', id: `${id}-size` });
-  const facts = el('span', { class: 'facts', id: `${id}-facts` });
+type Heading = 'h2' | 'h3' | 'h4';
+
+let ids = 0;
+
+/**
+ * A row that opens. The whole row is the button, and its content is built only when it opens, because a busy PC has
+ * thousands of items. `key` remembers whether it is open.
+ */
+function opener(heading: Heading, key: string, name: Child[], itemsOf: (() => Item[]) | null, build: () => Child[]) {
+  const id = `row-${ids++}`;
+  const size = el('span', { class: 'size', id: `${id}-size`, 'aria-hidden': 'true' });
+  const facts = el('p', { class: 'facts', id: `${id}-facts` });
   const body = el('div', { class: 'body', id: `${id}-body`, hidden: '' });
+  // It fills the row behind the text. The text stays outside, because no browser lets a drag select text in a button.
   const toggle = button(
     {
       class: 'toggle',
+      [MAIN]: '',
       'aria-expanded': 'false',
       'aria-controls': body.id,
       'aria-labelledby': `${id}-name ${id}-size`,
-      'aria-describedby': about ? `${id}-about ${id}-facts` : `${id}-facts`,
+      'aria-describedby': facts.id,
     },
-    () => (body.hidden ? open() : close()),
-    el('span', { class: 'name', id: `${id}-name` }, title),
-    size,
-    about ? el('span', { class: 'about', id: `${id}-about` }, about) : null,
-    facts,
+    () => {
+      const top = row.getBoundingClientRect().top;
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      setOpen(key, open);
+      draw(open);
+      // A row that stuck to the top while its content scrolled by would now be somewhere above the window.
+      if (!open) scrollBy(0, Math.min(0, row.getBoundingClientRect().top - top));
+    },
   );
+  const tick = itemsOf && tickBox({ 'aria-labelledby': `${id}-name ${id}-size` }, itemsOf).label;
+  const row = el(
+    'div',
+    { class: 'row' },
+    tick,
+    el(
+      'div',
+      { class: 'text' },
+      // Hidden only because the button says it already.
+      el(heading, {}, toggle, el('span', { class: 'name', id: `${id}-name`, 'aria-hidden': 'true' }, ...name)),
+      facts,
+    ),
+    size,
+    icon('arrow'),
+  );
+  wholeRow(row, toggle);
 
-  function open() {
-    body.replaceChildren(...build());
-    body.hidden = false;
-    toggle.setAttribute('aria-expanded', 'true');
+  function draw(open: boolean) {
+    body.replaceChildren(...(open ? build() : []).filter((child) => child !== null));
+    body.hidden = !open;
+    row.parentElement!.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
   }
-  function close() {
-    body.hidden = true;
-    body.replaceChildren();
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-  const tick = tickBox({ 'aria-labelledby': `${id}-name ${id}-size` }, itemsOf);
-  const line = el('div', { class: 'row' }, tick, el(heading, {}, toggle));
-  return { line, toggle, size, facts, body, open, close };
+  return { row, toggle, size, facts, body, draw };
 }
 
-function projectRow(kind: Kind, id: string, first: Project, found: Found | null) {
-  let project = first;
-  const row = expander('h3', id, project.name, null, () => project.items, () => {
-    const now = Date.now();
-    const alike = kind === 'branches' ? new Set() : sameNames(project.items);
-    const draw = (item: Item) => itemRow(item, now, alike.has(item), found);
-    const part = (heading: string | null, items: Item[]) =>
-      items.length ? [heading ? el('h4', {}, heading) : '', ...longList(items, draw)] : [];
-    return [
-      ...part(null, project.items.filter((item) => item.keep === null && !looksFirst(item))),
-      ...part(t('list.lookHeading'), project.items.filter(looksFirst)),
-      ...part(t('list.keptHeading'), project.items.filter((item) => item.keep !== null)),
-    ];
-  });
-  const update = (next: Project) => {
-    project = next;
-    setText(row.size, amount(kind, project));
-    row.size.classList.toggle('none', project.freeCount === 0);
-    setFacts(row.facts, projectLine(kind, project));
-  };
-  update(first);
-  return { ...row, update, element: el('li', { class: 'project' }, row.line, row.body) };
+/** "3 have to stay" */
+function keptRows(heading: Heading, key: string, items: Item[], draw: (item: Item) => HTMLElement, full?: string) {
+  const kept = opener(heading, `${key}/kept`, [t('list.kept', plural(items.length))], null, () =>
+    longList(items, draw, full && `${full}/kept`),
+  );
+  const element = el('div', { class: 'kept-part' }, kept.row, kept.body);
+  kept.draw(isOpen(`${key}/kept`));
+  return element;
+}
+
+/** The items of one project: what can go, what needs a look first, and what has to stay. */
+function itemsOf(kind: Kind, key: string, { items }: Project, heading: 'h3' | 'h4', view: View): Child[] {
+  const now = Date.now();
+  const alike = kind === 'branches' ? new Set() : sameNames(items);
+  const draw = (item: Item) => itemRow(item, now, alike.has(item), view.search);
+  // A search draws the list again after each key, so it starts with short lists.
+  const full = view.search ? undefined : key;
+  // Nothing here can go, so nothing "has to stay" either.
+  if (kind === 'chats') return longList(items, draw, full);
+  const free = items.filter((item) => item.keep === null && !looksFirst(item));
+  const look = items.filter(looksFirst);
+  const kept = items.filter((item) => item.keep !== null);
+  // The row above says already that everything has to stay.
+  if (kept.length === items.length) return longList(items, draw, full);
+  return [
+    ...(free.length === 0 ? [] : longList(free, draw, full)),
+    look.length === 0
+      ? null
+      : el(
+          'div',
+          { class: 'look-part' },
+          el('div', { class: 'look-head' }, icon('warning'), el(heading, {}, t('list.lookHeading')), el('p', {}, t('list.lookHint'))),
+          ...longList(look, draw, full && `${full}/look`),
+        ),
+    kept.length === 0 ? null : keptRows(heading, key, kept, draw, full),
+  ];
+}
+
+function projectRow(kind: Kind, project: Project, view: View) {
+  const key = `${kind}/${project.key}`;
+  const row = opener('h3', key, marked(project.name, view.search?.marks(project.name)), () => project.items, () =>
+    itemsOf(kind, key, project, 'h4', view),
+  );
+  setText(row.size, amount(kind, project));
+  row.size.classList.toggle('big', isBig(project.bytes) && kind !== 'chats');
+  setFacts(row.facts, projectLine(kind, project));
+  const element = el('li', { class: 'project' }, row.row, row.body);
+  row.draw(isOpen(key));
+  return element;
 }
 
 export function groupRow(kind: Kind) {
   let group: Group | undefined;
-  let scanning = true;
-  let found: Found | null = null;
-  /** Opened during a scan, so projects found later are missing and the order is not final. */
-  let partial = false;
-  let projects = new Map<string, ReturnType<typeof projectRow>>();
-  const notice = el('div', { class: 'notice' });
+  let view: View;
+  /** The only project of the group, also before a search. A level that adds no choice is left out. */
+  let only: Project | undefined;
 
-  const row = expander('h2', kind, t(`groups.${kind}.name`), t(`groups.${kind}.about`), () => group?.items ?? [], () => {
-    partial = scanning;
-    projects = new Map();
-    drawNotice();
-    const addRow = (project: Project, index: number) => {
-      const row = projectRow(kind, `${kind}-${index}`, project, found);
-      projects.set(project.key, row);
-      return row.element;
-    };
-    return [notice, ...longList(group?.projects ?? [], addRow)];
+  const row = opener('h2', kind, [t(`groups.${kind}.name`)], () => group?.items ?? [], () => {
+    const about = [t(`groups.${kind}.about`), ...(only ? [t('list.onlyProject', { project: only.name })] : [])];
+    return [
+      view.search ? null : el('p', { class: 'about' }, about.join(' ')),
+      ...(only
+        ? itemsOf(kind, `${kind}/${only.key}`, only, 'h3', view)
+        : longList(group?.projects ?? [], (project) => projectRow(kind, project, view), kind)),
+    ];
   });
+  const element = el('li', { class: `group ${kind}` }, row.row, row.body);
+  // The rows of the projects stick right under it, however many lines it has.
+  new ResizeObserver(() => element.style.setProperty('--under', `${row.row.offsetHeight}px`)).observe(row.row);
 
-  /** Rows never move by themselves: after the scan, a person asks for the full list. */
-  function drawNotice() {
-    if (!partial) notice.replaceChildren();
-    else if (scanning) notice.replaceChildren(el('p', {}, t('list.stillLooking')));
-    else notice.replaceChildren(button({ class: 'link' }, () => { refresh(); row.toggle.focus(); }, t('list.showFull')));
-  }
-
-  /** Draws the open list again and keeps the open projects open. */
-  function refresh() {
-    if (row.body.hidden) return;
-    const wasOpen = [...projects].filter(([, project]) => !project.body.hidden).map(([key]) => key);
-    row.open();
-    for (const key of wasOpen) projects.get(key)?.open();
-  }
-
-  function update(next: Group, view: View) {
+  /** `all` is the same group without the search. */
+  function update(next: Group, all: Group, nextView: View) {
     group = next;
-    found = view.search;
-    const ended = scanning && view.phase !== 'scanning';
-    scanning = view.phase === 'scanning';
+    view = nextView;
+    only = all.projects.length === 1 ? group.projects[0] : undefined;
     const empty = group.items.length === 0;
-    if (empty) row.close();
-    row.toggle.setAttribute('aria-disabled', String(empty));
-    setText(row.size, amount(kind, group));
-    row.size.classList.toggle('none', group.freeCount === 0);
-    setFacts(row.facts, groupLine(group, view));
-    if (row.body.hidden) return;
-    for (const project of group.projects) projects.get(project.key)?.update(project);
-    if (ended) drawNotice();
+    // What a search leaves out would only be in the way.
+    element.hidden = empty && view.search !== null;
+    element.classList.toggle('empty', empty);
+    // The order is not final before the scan ends, and rows must not move under the mouse.
+    const still = empty || view.phase === 'scanning';
+    row.row.classList.toggle('still', still);
+    row.row.classList.toggle('press', !still);
+    row.toggle.setAttribute('aria-disabled', String(still));
+    setText(row.size, empty ? emptyLine(kind, view) : amount(kind, group));
+    row.size.classList.toggle('big', isBig(group.bytes) && kind !== 'chats');
+    setFacts(row.facts, empty ? [] : groupLine(group));
+    row.draw(!still && isOpen(kind));
   }
 
-  return { ...row, update, refresh, element: el('li', { class: 'group' }, row.line, row.body) };
+  return { element, update };
 }

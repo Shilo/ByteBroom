@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The window may start a scan and open a folder.",
+  "description": "The window may call ByteBroom's own commands and nothing of Tauri's.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": []
 }

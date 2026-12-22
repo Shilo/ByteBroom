@@ -2,12 +2,12 @@ import { clean, stopCleaning } from './backend';
 import { outcomeOf, type Outcome, type Plan } from './choose';
 import { action, el, setText } from './dom';
 import { number, plural } from './format';
-import { announceHeader, focusTitle, show } from './frame';
+import { announce, announceHeader, focusTitle, show } from './frame';
 import { t } from './i18n';
 import { longList } from './long-list';
 import type { Cleaned, Drive } from './model';
 import { nameRow, reviewBar, reviewPage } from './review';
-import { doneHint, doneTitle, freeSpaceChange, reason, reviewTitle, whereLine } from './text';
+import { doneHint, doneTitle, freeSpaceChange, reason, reviewTitle } from './text';
 
 interface Callbacks {
   /** Free space before the cleanup. */
@@ -15,18 +15,23 @@ interface Callbacks {
   goBack: () => void;
   /** Also called when the cleanup failed: `drives` is null then. */
   cleaned: (results: Cleaned[], drives: Drive[] | null) => void;
-  backToList: () => void;
+  /** `results` say what is not done yet. */
+  backToList: (results: Cleaned[]) => void;
   scanAgain: () => void;
+  /** The core would not clean anything after so long. */
+  isOld: () => boolean;
 }
 
 /** Review, clean, done. Nothing is deleted before `confirm`. */
 export function startCleanup(plan: Plan, callbacks: Callbacks) {
   const leave = new AbortController();
+  const { signal } = leave;
   const goBack = () => {
     leave.abort();
     callbacks.goBack();
   };
-  const { back, bar } = reviewBar(goBack, () => {
+  const { back, bar } = reviewBar(plan, goBack, () => {
+    if (callbacks.isOld()) return goBack();
     leave.abort();
     void run(plan, callbacks);
   });
@@ -34,17 +39,18 @@ export function startCleanup(plan: Plan, callbacks: Callbacks) {
   scrollTo(0, 0);
   back.focus({ preventScroll: true });
   announceHeader();
-  document.addEventListener('keydown', (event) => event.key === 'Escape' && goBack(), { signal: leave.signal });
+  document.addEventListener('keydown', (event) => event.key === 'Escape' && goBack(), { signal });
+  addEventListener('focus', () => callbacks.isOld() && goBack(), { signal });
 }
 
 async function run({ items }: Plan, { drives: before, cleaned, backToList, scanAgain }: Callbacks) {
   const results: Cleaned[] = [];
   const bar = el('progress', { max: String(items.length), value: '0', 'aria-label': t('cleaning.title') });
-  const line = el('p');
   const problem = el('p', { class: 'problem', role: 'alert' });
-  const stop = action({ class: 'button quiet' }, async () => {
+  const stop = action({ class: 'button' }, async () => {
     stop.setAttribute('aria-disabled', 'true');
     setText(stop, t('cleaning.stopping'));
+    announce(t('cleaning.stopping'));
     setText(problem, '');
     try {
       await stopCleaning();
@@ -55,22 +61,23 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
       setText(problem, t('cleaning.stopFailed'));
     }
   }, t('cleaning.stop'));
-  const page = el('div', { class: 'cleaning-page' }, bar, line, stop, problem);
+  const page = el('div', { class: 'cleaning-page' }, bar, problem);
+  const foot = el('div', { class: 'inner' }, stop);
 
   const draw = () => {
     bar.value = results.length;
-    setText(line, t('cleaning.progress', { ...plural(items.length), done: number(results.length) }));
+    const done = t('cleaning.progress', { ...plural(items.length), done: number(results.length) });
+    show({ title: t('cleaning.title'), facts: [done], page, bar: foot });
   };
-  const finish = (screen: Omit<Parameters<typeof show>[0], 'action'>, button: string, next: () => void) => {
-    const only = action({ class: 'button' }, next, button);
-    show({ ...screen, action: only });
+  const finish = (screen: Omit<Parameters<typeof show>[0], 'bar'>, button: string, next: () => void, stayed = 0) => {
+    const only = action({ class: 'button main' }, next, button);
+    show({ ...screen, bar: el('div', { class: 'inner' }, only) });
     scrollTo(0, 0);
     only.focus({ preventScroll: true });
-    announceHeader();
+    announceHeader(...(stayed > 0 ? [t('done.stayed', plural(stayed))] : []));
   };
 
   draw();
-  show({ title: t('cleaning.title'), page, busy: 'cleaning' });
   scrollTo(0, 0);
   focusTitle();
   try {
@@ -90,7 +97,8 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
           page: donePage(outcome),
         },
         t('done.back'),
-        backToList,
+        () => backToList(results),
+        outcome.stayedCount,
       );
     });
   } catch (error) {
@@ -110,18 +118,18 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
       },
       t('header.scanAgain'),
       scanAgain,
+      outcome.stayedCount,
     );
   }
 }
 
-function donePage({ stayed, stayedCount, stillListed, untouched }: Outcome, failed = false) {
+function donePage({ stayed, stayedCount, untouched }: Outcome, failed = false) {
   return el(
     'div',
     { class: 'done-page' },
     failed ? el('p', {}, t('done.failedHint')) : null,
     !failed && untouched > 0 ? el('p', {}, t('done.stopped', plural(untouched))) : null,
     !failed && untouched === 0 && stayedCount === 0 ? el('p', {}, t('done.all')) : null,
-    stillListed > 0 ? el('p', {}, t('done.stillListed', plural(stillListed))) : null,
     stayedCount === 0 ? null : el('h2', {}, t('done.stayed', plural(stayedCount))),
     ...[...stayed].map(([keep, own]) =>
       el(
@@ -129,7 +137,7 @@ function donePage({ stayed, stayedCount, stillListed, untouched }: Outcome, fail
         { class: 'part' },
         el('h3', {}, reason({ keep, app: null })),
         ...longList(own, ({ item, left }) =>
-          nameRow(item, [...whereLine(item), ...(left ? [t('done.left', { path: left })] : [])]),
+          nameRow(item, left ? el('p', {}, t('done.left', { path: left })) : null),
         ),
       ),
     ),

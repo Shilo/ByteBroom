@@ -2,11 +2,13 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex};
 
 use super::{Size, drives::real_path, packages, read_folder};
+use crate::git::reach;
+use crate::reach::stays_here;
 
 /// Folders directly under a drive that belong to Windows or to installed programs.
 const SKIPPED: [&str; 7] = [
@@ -35,8 +37,6 @@ pub struct Folder {
     pub repository: bool,
     /// Named like packages or build output, with the project file that proves it.
     pub package: bool,
-    /// Files directly inside that somebody added to a Python environment.
-    added: Vec<OsString>,
 }
 
 pub struct Tree {
@@ -44,6 +44,8 @@ pub struct Tree {
     children: Vec<Vec<Id>>,
     /// The folder each link is in, and where the link leads.
     pub links: Vec<(Id, PathBuf)>,
+    /// Folders with a link or a `.git` that leads to another computer. Git could follow it.
+    leaving: Vec<PathBuf>,
 }
 
 impl Folder {
@@ -81,13 +83,23 @@ impl Tree {
             children: vec![Vec::new(); found.len()],
             folders: Vec::with_capacity(found.len()),
             links: Vec::new(),
+            leaving: Vec::new(),
         };
-        for Found { id, folder, links } in found {
+        for Found {
+            id,
+            folder,
+            links,
+            leaves,
+        } in found
+        {
             if let Some(parent) = folder.parent {
                 tree.children[parent].push(id);
             }
             tree.folders.push(folder);
             tree.links.extend(links.into_iter().map(|link| (id, link)));
+            if leaves {
+                tree.leaving.push(tree.path(id));
+            }
         }
         tree
     }
@@ -99,6 +111,11 @@ impl Tree {
             .collect();
         names.reverse();
         names.into_iter().collect()
+    }
+
+    /// Whether something in a folder leads to another computer.
+    pub fn leaves(&self, folder: &Path) -> bool {
+        self.leaving.iter().any(|inner| inner.starts_with(folder))
     }
 
     /// Every folder that holds a Git project, also a bare one.
@@ -134,53 +151,6 @@ impl Tree {
             );
         }
         size
-    }
-
-    /// Files in a package folder that no tool can make again, by their path inside it. Of the
-    /// size, only the number of files and what could not be read count.
-    pub fn not_from_tools(&self, package: Id) -> (Size, Vec<String>) {
-        let (mut size, mut names) = self.added_by_hand(package);
-        let mut folders = vec![(package, String::new())];
-        while let Some((id, inside)) = folders.pop() {
-            let package = &self.folders[package].name;
-            if packages::may_hold_own(package, &inside) {
-                let mut here = Size::default();
-                read_folder(&self.path(id), &mut here, |entry, meta| {
-                    let file = format!("{inside}/{}", entry.file_name().to_string_lossy());
-                    if meta.is_file() && packages::is_own(package, &file) {
-                        names.push(file);
-                        size.files += 1;
-                    }
-                });
-                size.unreadable.extend(here.unreadable);
-            }
-            folders.extend(self.children[id].iter().map(|&child| {
-                let name = self.folders[child].name.to_string_lossy();
-                let slash = if inside.is_empty() { "" } else { "/" };
-                (child, format!("{inside}{slash}{name}"))
-            }));
-        }
-        names.sort();
-        (size, names)
-    }
-
-    /// What somebody put directly into a Python environment. Folders end with a slash.
-    fn added_by_hand(&self, package: Id) -> (Size, Vec<String>) {
-        let (mut size, mut names) = (Size::default(), Vec::new());
-        let folder = &self.folders[package];
-        for &child in &self.children[package] {
-            let name = &self.folders[child].name;
-            let inside = self.size(child, &HashSet::new());
-            if inside.files > 0 && packages::is_added(&folder.name, name) {
-                names.push(format!("{}/", name.to_string_lossy()));
-                size.add(inside);
-            }
-        }
-        for name in &folder.added {
-            names.push(name.to_string_lossy().into_owned());
-            size.files += 1;
-        }
-        (size, names)
     }
 
     /// Finds a folder by its path below another one. Windows ignores letter case, so this does too.
@@ -272,33 +242,34 @@ struct Found {
     id: Id,
     folder: Folder,
     links: Vec<PathBuf>,
+    leaves: bool,
 }
 
 /// Reads one folder and queues the folders in it.
 fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
     let mut own = Size::default();
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
-    let (mut checkout, mut has_history) = (false, false);
+    let (mut checkout, mut has_history, mut leaves) = (false, false, false);
     let mut storage_parts = 0;
-    let mut added = Vec::new();
     read_folder(&task.path, &mut own, |entry, meta| {
         let name = entry.file_name();
         if name.eq_ignore_ascii_case(".git") {
-            checkout = is_usable(&entry.path());
-            has_history = entry.path().join("objects").is_dir();
+            let is_here = stays_here(&entry.path());
+            leaves |= reach::check(&task.path).is_err();
+            checkout = is_here && is_usable(&entry.path());
+            has_history = !is_here || entry.path().join("objects").symlink_metadata().is_ok();
         }
         storage_parts += usize::from(name == "HEAD" || name == "objects" || name == "refs");
         if meta.is_symlink() {
-            links.extend(target(&entry.path()));
+            if stays_here(&entry.path()) {
+                links.extend(real_path(&entry.path()));
+            } else {
+                leaves = true;
+            }
         } else if meta.is_dir() {
             folders.push(name);
-        } else {
-            if packages::is_project_file(&name) {
-                project_files.push(name.to_string_lossy().into_owned());
-            }
-            if packages::is_added(&task.name, &name) {
-                added.push(name);
-            }
+        } else if packages::is_project_file(&name) {
+            project_files.push(name.to_string_lossy().into_owned());
         }
     });
     if task.path.parent().is_none() {
@@ -321,9 +292,9 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             checkout,
             repository: checkout || has_history || storage_parts == 3,
             package,
-            added,
         },
         links,
+        leaves,
     }
 }
 
@@ -343,20 +314,8 @@ pub fn is_repository(folder: &Path) -> bool {
 /// An empty or broken `.git` is no project, so it must not claim the folders around it.
 /// Python's uv leaves empty ones in its cache, and clearing old temp files leaves broken ones.
 fn is_usable(dot_git: &Path) -> bool {
-    dot_git.join("HEAD").exists()
+    dot_git.join("HEAD").symlink_metadata().is_ok()
         || std::fs::read_to_string(dot_git).is_ok_and(|text| text.starts_with("gitdir:"))
-}
-
-/// Where a link finally leads. `None` when it leads nowhere or to another computer,
-/// which could make the scan wait for a network.
-fn target(link: &Path) -> Option<PathBuf> {
-    let next = std::fs::read_link(link).ok()?;
-    if let Some(Component::Prefix(prefix)) = next.components().next()
-        && matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
-    {
-        return None;
-    }
-    real_path(link)
 }
 
 /// Shares folders between workers. Each worker goes deep on its own and gives half of its

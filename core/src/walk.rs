@@ -63,6 +63,30 @@ pub fn visit_files(
     size
 }
 
+/// Files in packages that no tool can make again, by their path inside. `None` means that not
+/// everything could be read.
+pub fn own_files(package: &Path) -> Option<Vec<String>> {
+    let mut own = Vec::new();
+    let name = package.file_name()?;
+    if packages::may_hold_own(name) {
+        let size = visit_files(package, &HashSet::new(), |file| {
+            let path = file.path();
+            let Ok(inside) = path.strip_prefix(package) else {
+                return;
+            };
+            let inside = inside.to_string_lossy().replace('\\', "/");
+            if packages::is_own(name, &inside) {
+                own.push(inside);
+            }
+        });
+        if !size.unreadable.is_empty() {
+            return None;
+        }
+    }
+    own.sort();
+    Some(own)
+}
+
 /// Shows every entry of one folder to `visit` and adds its files to `size`.
 /// Links are shown too, but `is_dir` is false for them, so nobody walks through one.
 fn read_folder(folder: &Path, size: &mut Size, mut visit: impl FnMut(&DirEntry, &Metadata)) {

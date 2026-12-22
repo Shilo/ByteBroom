@@ -1,14 +1,21 @@
-import { covered, keepAllowed, offered, tickState, toggle, type Inside, type Ticks } from './choose';
+import { covered, droppedCopies, keepAllowed, offered, tickState, toggle, type Inside, type Ticks } from './choose';
 import { el } from './dom';
 import type { Item } from './model';
 
 let ticks: Ticks = new Set();
+/** With the packages that go along. Kept, because each box in the window asks for it. */
+let all: Ticks = ticks;
 let inside: Inside = new Map();
 /** What the age filter and the search leave, as it is now. */
 let shown: ReadonlyMap<number, Item> = new Map();
 let similar = false;
-let enabled = false;
-let changed = () => {};
+export let enabled = false;
+let changed: (copies: number) => void = () => {};
+
+function setTicks(next: Ticks) {
+  ticks = next;
+  all = covered(ticks, inside);
+}
 
 const syncs = new WeakMap<Element, () => void>();
 
@@ -23,21 +30,21 @@ export function tickBox(attributes: Record<string, string>, itemsOf: () => Item[
   const sync = () => {
     const items = current();
     const offer = offered(items, alone, similar);
-    const state = tickState(items, offer, covered(ticks, inside));
-    label.hidden = offer.length === 0 && state === 'none';
-    input.disabled = !enabled;
+    const state = tickState(items, offer, all);
+    label.hidden = !enabled || (offer.length === 0 && state === 'none');
     input.checked = state === 'all';
     input.indeterminate = state === 'some';
   };
   input.addEventListener('change', () => {
     const items = current();
-    ticks = toggle(items, offered(items, alone, similar), ticks, inside);
+    const before = ticks;
+    setTicks(toggle(items, offered(items, alone, similar), ticks, inside));
     syncTicks();
-    changed();
+    changed(droppedCopies(before, ticks, items, inside));
   });
   syncs.set(input, sync);
   sync();
-  return label;
+  return { label, input };
 }
 
 /** Draws every box again. Works only on boxes that are in the window. */
@@ -49,7 +56,7 @@ export function syncTicks() {
 export function limitTicks(allowed: Item[], nextInside: Inside, canTick: boolean) {
   inside = nextInside;
   enabled = canTick;
-  ticks = canTick ? keepAllowed(ticks, allowed) : new Set();
+  setTicks(canTick ? keepAllowed(ticks, allowed) : new Set());
 }
 
 /** Call it before the rows are drawn. `nextSimilar`: the search found only similar names. */
@@ -58,12 +65,12 @@ export function showItems(items: Item[], nextSimilar: boolean) {
   similar = nextSimilar;
 }
 
-export function clearTicks() {
-  ticks = new Set();
-}
+export const chooseAgain = (next: Ticks) => setTicks(next);
+export const clearTicks = () => setTicks(new Set());
 
 export const currentTicks = () => ticks;
 export const packagesOf = (item: Item) => inside.get(item.id) ?? [];
-export const onTick = (callback: () => void) => {
+/** `copies` lost their tick because their packages did. */
+export const onTick = (callback: (copies: number) => void) => {
   changed = callback;
 };

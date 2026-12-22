@@ -38,8 +38,8 @@ let scanEnded = 0;
 let failure = '';
 /** Why something is not ticked any more. Said until the next tick. */
 let dropped = '';
-/** The page of the programs is open. The scan goes on, and its result waits. */
-let away = false;
+/** What the scan did when the page of the programs was opened. It goes on, and its result waits. */
+let away: Phase | null = null;
 let redraw: ReturnType<typeof setTimeout> | undefined;
 let quiet: ReturnType<typeof setTimeout> | undefined;
 
@@ -79,12 +79,16 @@ const message = el('div', { class: 'message' });
 const unreadable = el('details', { class: 'unreadable' }, el('summary', {}, el('span'), icon('arrow')), el('ul'));
 const left = programs({
   leaveList: () => {
-    away = true;
+    away = phase;
   },
   backToList: () => {
-    away = false;
+    const before = away;
+    away = null;
     showList();
+    syncTicks();
     scrollTo(0, 0);
+    // What happened meanwhile was not announced.
+    if (phase !== before) announceHeader();
   },
 });
 const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable);

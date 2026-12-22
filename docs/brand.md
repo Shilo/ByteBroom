@@ -25,7 +25,7 @@ The app icon has its own green background. The broom, called the mark, is transp
 
 Link previews and the GitHub repository share this 1280 × 640 image. [Download PNG](https://raw.githubusercontent.com/Shilo/ByteBroom/main/public/og.png).
 
-<img src="../public/og.png" alt="The ByteBroom logo above the line Sweep away dev trash and turn wasted bytes into free space, with zeros and ones swept into the corners" width="640">
+<img src="../public/og.png" alt="A broom sweeps a wave of zeros and ones around the name ByteBroom and the line Sweep away dev trash and turn wasted bytes into free space" width="640">
 
 ## Colors
 
@@ -37,6 +37,7 @@ Link previews and the GitHub repository share this 1280 × 640 image. [Download 
 | Brick | `#D9573F` | Band that holds the bristles |
 | Bark | `#B9862A` | Lines in the bristles |
 | Ink | `#181C1A` | "Byte" on light backgrounds |
+| Mint | `#7FD0B6` | Bytes on the social preview |
 | Night | `#141716` | Social preview background |
 
 ## Link to ByteBroom
@@ -97,7 +98,7 @@ uv run scripts/brand.py
 
 ### Update the social preview
 
-[og.png](../public/og.png) is an opaque 1280 × 640 PNG under 1 MB. Keep the logo and the text at least 64 px from each side and 32 px from the top and bottom, with nothing behind them. [index.html](../index.html) names the image in its Open Graph tags. After a change, update the `og:image:alt` text there and the alt text above. Then upload the same file in the [repository settings](https://github.com/Shilo/ByteBroom/settings) under **General → Social preview → Edit**, because GitHub keeps its own copy.
+[og.png](../public/og.png) is an opaque 1280 × 640 PNG under 1 MB. Keep the broom and the text at least 64 px from each side and 32 px from the top and bottom, with nothing behind the text. `PATH` in the brand script is the way the wave takes. [index.html](../index.html) names the image in its Open Graph tags. After a change, update the `og:image:alt` text there and the alt text above. Then upload the same file in the [repository settings](https://github.com/Shilo/ByteBroom/settings) under **General → Social preview → Edit**, because GitHub keeps its own copy.
 
 ### Product copy
 

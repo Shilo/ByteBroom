@@ -1,0 +1,14 @@
+[package]
+name = "bytebroom"
+version = "0.0.0"
+description = "Sweep away dev trash and turn wasted bytes into free space."
+edition = "2024"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+bytebroom-core = { path = "../core" }
+tauri = { version = "2.13", features = [] }

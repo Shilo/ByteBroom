@@ -6,7 +6,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check:locales": "whisper-i18n check"
+    "dev": "vite --host localhost --port 1430 --strictPort",
+    "build": "vite build",
+    "check": "tsc --noEmit && npm run check:locales",
+    "check:locales": "whisper-i18n check",
+    "test": "vitest run",
+    "tauri": "tauri"
   },
   "whisper-i18n": {
     "locales": "src/locales",
@@ -14,6 +19,13 @@
     "usage": "src"
   },
   "dependencies": {
+    "@tauri-apps/api": "2.13.0",
     "whisper-i18n": "^3.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vitest": "4.1.12"
   }
 }

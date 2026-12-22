@@ -1,0 +1,44 @@
+// Mirrors core/src/model.rs. Change both together.
+
+export type Kind = 'packages' | 'copies' | 'temp' | 'branches' | 'chats';
+export type App = 't3' | 'claude' | 'codex' | 'openCode';
+export type Keep =
+  | 'edits'
+  | 'hiddenEdits'
+  | 'looseCommits'
+  | 'unfinished'
+  | 'innerProject'
+  | 'locked'
+  | 'busy'
+  | 'unknown'
+  | 'onlyInApp'
+  | 'unchecked';
+
+export interface Item {
+  kind: Kind;
+  name: string;
+  project: string;
+  projectPath: string;
+  path: string;
+  bytes: number;
+  count: number;
+  extras: string[];
+  lastChanged: number | null;
+  app: App | null;
+  keep: Keep | null;
+}
+
+export interface Drive {
+  name: string;
+  free: number;
+}
+
+export interface Summary {
+  drives: Drive[];
+  unreadable: string[];
+}
+
+export type ScanEvent =
+  | { type: 'progress'; folders: number }
+  | { type: 'items'; items: Item[] }
+  | { type: 'done'; summary: Summary };

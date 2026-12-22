@@ -55,6 +55,7 @@ test('finds by name, project, copy, path, app, and kind', () => {
   expect(found(items, 'packages')).toEqual(exact('node_modules'));
   expect(found(items, 'Packages and build files')).toEqual(exact('node_modules'));
   expect(found(items, 'copies')).toEqual(exact('fix-login'));
+  expect(found(items, 'worktree')).toEqual(exact('fix-login'));
 });
 
 test('a kind and an app count only from the start of a word, and "and" is not a kind', () => {

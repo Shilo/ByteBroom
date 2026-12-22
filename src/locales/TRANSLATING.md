@@ -12,8 +12,6 @@ ByteBroom, Git, AI app names, file names such as `.env`, and units such as GB. "
 
 ## Languages
 
-Release 1 is English only. Create the other files with `apply` when languages are added.
-
 | File           | Language              | Notes |
 | -------------- | --------------------- | ----- |
 | `en.json`      | English (source)      |       |

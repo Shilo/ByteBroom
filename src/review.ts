@@ -41,8 +41,8 @@ const warning = (title: string, items: Item[]) =>
         { class: 'warning' },
         el('p', { class: 'look-head' }, icon('warning'), el('span', {}, title)),
         ...longList(items, (item) => {
-          const count = item.kind === 'copies' ? `${t('counts.newFiles', plural(item.newFiles))}: ` : '';
-          return nameRow(item, el('p', {}, count + someNames(lookNames(item))));
+          const names = someNames(lookNames(item));
+          return nameRow(item, line(item.kind === 'copies' ? t('review.newFiles', { ...plural(item.newFiles), names }) : names));
         }),
       );
 

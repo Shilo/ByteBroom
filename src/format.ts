@@ -59,5 +59,7 @@ export const monthName = (year: number, month: number) =>
 
 export const list = (names: string[]) => intl('ListFormat', { type: 'conjunction' }, getLocale()).format(names);
 
+export const either = (names: string[]) => intl('ListFormat', { type: 'disjunction' }, getLocale()).format(names);
+
 /** Shown in GB or more, and worth a stronger look in the list. */
 export const isBig = (bytes: number) => bytes >= 999.5 * MB;

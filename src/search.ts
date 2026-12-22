@@ -167,17 +167,27 @@ function merged(marks: Mark[]): Mark[] {
   return all;
 }
 
+/** Git's own word for a copy, in every language. */
+const COPIES = 'worktrees';
+
+/** Chinese and Japanese put no spaces between words, so a word can start anywhere. */
+const startsWord = (part: string, word: string) =>
+  part.startsWith(word) || (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(word) && part.includes(word));
+
 /** Whether a word is found in the name of a kind. "and" alone does not mean "Packages and build files". */
 function kindSearch(words: string[]) {
-  const kinds = new Map<Item['kind'], string>();
+  const kinds = new Map<Item['kind'], string[]>();
   return (kind: Item['kind'], word: string) => {
     let name = kinds.get(kind);
-    if (name === undefined) {
+    if (!name) {
       const all = fold(t(`groups.${kind}.name`)).split(' ');
-      const named = words.some((own) => all.some((part) => part.length > 3 && part.startsWith(own)));
-      kinds.set(kind, (name = named ? ` ${all.join(' ')}` : ''));
+      if (kind === 'copies') all.push(COPIES);
+      // A short word in another script than ours can say as much as a long one here.
+      const says = all.filter((part) => part.length > 3 || /[^\x00-\x7f]/.test(part));
+      const named = words.some((own) => says.some((part) => startsWord(part, own)));
+      kinds.set(kind, (name = named ? all : []));
     }
-    return name.includes(` ${word}`);
+    return name.some((part) => startsWord(part, word));
   };
 }
 

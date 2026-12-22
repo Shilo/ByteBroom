@@ -49,13 +49,15 @@ export function show(screen: Screen) {
 
 export const announce = (text: string) => setText(announcer, text);
 
+/** One after another, with a pause between them. */
+export const sentences = (...texts: (string | null)[]) =>
+  texts
+    .filter((text) => !!text)
+    .map((text) => (/[.?!\u3002\uff01\uff1f]$/.test(text!) ? text : `${text}.`))
+    .join(' ');
+
 /** `more` is for what a person sees further down. */
 export const announceHeader = (...more: string[]) =>
-  announce(
-    [...[title, hint, ...facts.children].map(({ textContent }) => textContent), ...more]
-      .filter(Boolean)
-      .map((text) => (/[.?!]$/.test(text) ? text : `${text}.`))
-      .join(' '),
-  );
+  announce(sentences(...[title, hint, ...facts.children].map(({ textContent }) => textContent), ...more));
 
 export const focusTitle = () => title.focus({ preventScroll: true });

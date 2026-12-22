@@ -39,6 +39,15 @@
   scroll-padding-block: 7rem 6rem;
 }
 
+/* Lines end between words in Korean and between phrases in Japanese, not in the middle of them. */
+:root:lang(ko) {
+  word-break: keep-all;
+}
+
+:root:lang(ja) {
+  word-break: auto-phrase;
+}
+
 *,
 ::before,
 ::after {
@@ -142,6 +151,24 @@ mark {
 main {
   flex: 1;
   padding-bottom: 2rem;
+}
+
+/* Language */
+
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--quiet);
+}
+
+select.button {
+  font: inherit;
+  text-align: start;
+  color: var(--text);
 }
 
 /* Buttons and links. The transparent border shows in a high contrast theme. */

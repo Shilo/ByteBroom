@@ -102,7 +102,7 @@ test('chats are never part of the headline, but the header counts all of them', 
 
 test('a group says what it is and what needs attention', () => {
   const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
-  const about = 'Second copies of your projects, mostly made by AI apps.';
+  const about = 'Second copies of your projects (worktrees), mostly made by AI apps.';
   expect(line(item())).toEqual([about]);
   expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([about, '1 to look at first: 2.0 GB']);
   expect(line(item({ keep: 'busy' }))).toEqual([about, 'Everything here has to stay']);
@@ -191,7 +191,7 @@ test('the question for AI names the folder and the reason, and asks to change no
 test('the question about new files asks what they are and whether to keep them', () => {
   const text = question(item({ newFiles: 832 }));
   expect(text).toContain('C:\\Projects\\tidepool-copy');
-  expect(text).toContain('832 new files');
+  expect(text).toContain('new files that were never added to Git (832)');
   expect(text).toContain('already saved somewhere else');
   expect(text).toContain('worth keeping');
   expect(text).toContain('Do not change anything');

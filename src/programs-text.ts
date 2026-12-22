@@ -1,4 +1,4 @@
-import { duration, list, number, plural, size } from './format';
+import { duration, either, list, number, plural, size } from './format';
 import { t } from './i18n';
 import type { OpenApp, Row, Shown } from './programs-model';
 import type { App } from './model';
@@ -32,8 +32,8 @@ export function rowLine({ what, count, runs, ports, app, started, chatUsed }: Ro
 }
 
 /** What the Start menu calls it, because a person has to find it and quit it. */
-const OPEN_APPS: Partial<Record<App, string>> = { claude: 'Claude', codex: 'ChatGPT or Codex' };
-export const openAppName = (app: App) => OPEN_APPS[app] ?? appName(app);
+const OPEN_APPS: Partial<Record<App, string[]>> = { claude: ['Claude'], codex: ['ChatGPT', 'Codex'] };
+export const openAppName = (app: App) => either(OPEN_APPS[app] ?? [appName(app)]);
 
 /** "8 claude and 19 node", as Task Manager names them. */
 export const appLine = ({ most }: OpenApp) =>

@@ -49,7 +49,6 @@ Status: scans and cleans packages, project copies, temporary files, and finished
 
 - User-facing text comes from `src/locales/en.json` (whisper-i18n); never hard-code it.
 - After changing it, update the other languages listed in `src/locales/TRANSLATING.md` with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
-- Release 1 is English only, so skip the other languages until they are added.
 
 ## Git
 

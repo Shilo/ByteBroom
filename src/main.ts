@@ -5,11 +5,12 @@ import { startCleanup } from './cleanup';
 import { action, button, el, setText } from './dom';
 import { findBox } from './find';
 import { number, plural } from './format';
-import { announce, announceHeader, focusTitle, show } from './frame';
+import { announce, announceHeader, focusTitle, sentences, show } from './frame';
 import { groupRow } from './group-row';
 import { filterByAge, freeBytes, groupItems, KINDS, looksFirst, type Listed, type MinDays } from './groups';
 import { t } from './i18n';
 import { icon } from './icons';
+import { languageBox } from './language';
 import type { Item, ScanEvent, Summary } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
@@ -65,7 +66,7 @@ const ages = ageFilter((next) => {
   const lost = items.filter(({ id }) => before.has(id) && !currentTicks().has(id));
   if (lost.length > 0) dropped = droppedLine(lost);
   showList();
-  announceSoon(() => [headline(view), dropped].filter(Boolean).join('. '));
+  announceSoon(() => sentences(headline(view), dropped));
 });
 
 const find = findBox(() => {
@@ -91,7 +92,8 @@ const left = programs({
     if (phase !== before) announceHeader();
   },
 });
-const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable);
+const language = languageBox();
+const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable, language);
 
 function searchLine(): string {
   // Also says when only the age filter hides the matches.
@@ -123,6 +125,8 @@ function draw() {
   // The same place as during a scan, so the list does not move when the scan ends.
   ages.element.hidden = slot.hidden = ended && items.length === 0;
   find.element.hidden = !ended;
+  // Another language starts a new scan, and only one can run.
+  language.hidden = !ended;
   progress.hidden = ended;
   const older = new Set(allowed.map(({ id }) => id));
   const newer = held.filter((item) => !older.has(item.id) && item.kind !== 'chats' && item.keep === null && !looksFirst(item));
@@ -198,7 +202,7 @@ function drawBar(): boolean {
 onTick((copies) => {
   dropped = copies > 0 ? t('choose.droppedCopies', plural(copies)) : '';
   showList();
-  announce([chosen.textContent, dropped].filter(Boolean).join('. '));
+  announce(sentences(chosen.textContent, dropped));
 });
 
 addEventListener('focus', () => {
@@ -209,7 +213,7 @@ function review() {
   if (isOld()) {
     showList();
     againButton.focus();
-    announce(`${t('old.title')}. ${t('old.hint')}`);
+    announce(sentences(t('old.title'), t('old.hint')));
     return;
   }
   const scrolled = scrollY;

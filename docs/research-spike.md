@@ -27,37 +27,35 @@ Two AI models (Claude Opus 5.6 and GPT 6.3 Astra) challenged the idea separately
 
 ## The product
 
-One window and one list. No settings page, no dashboard. Programs left running have their own page behind one line, because memory is not disk space.
+One window in two halves. The left half never changes: how much can go, how old it has to be, what kinds there are, and one button at the bottom. The right half shows one thing at a time: a group, a search, the review, programs, or settings. No dashboard. Programs left running have their own page, because memory is not disk space.
 
 ```text
-You could free up 7.1 GB                                          [ Scan again ]
-C: 104 GB free   Chats take up another 35 GB
-
-Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB ]
-[ Find a project, copy, or branch                                              ]
-
-[ ] Packages and build files   Files that your tools can build again.          5.7 GB  v
- +--------------------------------------------------------------------------------------+
- | [-] Extra project copies    Second copies of your projects.                 3.1 GB ^ |
- |  If you delete these, they go to the Recycle Bin.                                    |
- |  | [-] paper-lantern        2 to look at first: 105 MB                      1.4 GB ^ |
- |  |  | [x] new-icons         161 MB of it is packages   Made by Claude Code  287 MB   |
- |  |  | [ ] export-pdf        20 MB of it is packages    Made by Codex        246 MB   |
- +--------------------------------------------------------------------------------------+
-[ ] Temporary files            Screenshots, logs, and scratch folders.         105 MB  v
-[ ] Finished branches          Old work that is already in the main branch.    137 kB  v
-                               95 branches
-    Chats                      Past conversations. Only shown for now.         1.7 GB  v
-
-533 MB chosen                                                                 [ Review ]
+B ByteBroom                             | [ Find a project, copy, or branch ]    Scan again  (gear)  _ [] X
+You can free up 6.2 GB                  | Extra project copies
+(o) Over 30 days old             6.2 GB | Second copies of your projects (worktrees), mostly made by AI apps.
+( ) Over 7 days old               21 GB | They go to the Recycle Bin   Their packages are deleted for good
+( ) Any age                       58 GB | ---------------------------------------------------------------
+[x] Packages and build files     3.7 GB | v [ ] paper-lantern      2 to look at first, 115 MB       1.4 GB
+    Gone for good                       |     [ ] new-icons                                         287 MB
+    3 not included, look first          |         161 MB of it is packages   Made by Claude Code
+[ ] Extra project copies         2.4 GB |     [ ] export-pdf   Look first                           246 MB
+    Recycle Bin, packages for good      |         2 new files were never saved in Git.
+[ ] Temporary files              1.0 GB | > [ ] mossgarden                                          265 MB
+[ ] Finished branches             13 kB | >     orbit-notes        Everything here has to stay
+    Chats                       11.2 GB |
+    Programs left running    8 programs |
+Nothing is deleted until you confirm.   |
+[ Review                       3.7 GB ] |
 ```
 
 1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
-2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days ago (default), over 7 days ago, or any time. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
-3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." Cancel is the default button.
+2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days old (default), over 7 days old, or any age. Each choice says how much it would free. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
+3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." No button has the focus when it opens, so a second Enter deletes nothing. Another tick or another age closes the review, so "Delete" only ever removes what the review showed.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
 
-A row says what a group is. An open group and the review say what a delete will do, in a full sentence, so nobody reads it as something that already happened. An open group is one framed sheet, and each level steps in under its parent, so everybody sees what is inside what. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the bar says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
+The left half and the review say in words what a delete does to each kind. What a tick on a group left out is said right there, because it needs a look first. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the button at the bottom says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
+
+The window draws its own title bar, so that search, settings, and the window buttons share one line, as in other Windows 11 apps. A narrow window shows one half at a time.
 
 Use everyday words. Say "project copy" and name "worktrees" in the row of that group, because people look for that word. The search knows it too. Never say stale, orphan, prune, or detached.
 
@@ -119,7 +117,7 @@ Programs left running came forward from release 3, because they can stop work at
 - **AI never decides what is safe and never deletes.** Fixed rules do that better, faster, and for free.
 - **AI is useful for one question:** "What is this unfinished work, and do I still need it?" Someone who is not a Git expert cannot answer that from a file list.
 - **Simplest version, in release 1:** kept copies get a "Copy question for AI" button. It copies a ready-made, read-only question with the folder path, to paste into any AI app. It copies no file contents and needs no key or sign-in. It works with any AI that can open folders on the PC, such as Claude Code, Codex, or T3 Code.
-- **A second opinion before deleting,** because the owner wants that comfort. The confirmation page offers it in one small row at the top, but nobody has to use it, and what will be deleted stays in view. "Ask Claude Code" or "Ask Codex" runs that app, with the person's own plan, over the chosen items. It answers with items to look at again, to keep one by one or all at once. It can never add an item or delete one. While the person reads further down, the bar says that an answer came. Going back does not lose it, a new scan does.
+- **A second opinion before deleting,** because the owner wants that comfort. The review offers it with one small button, but nobody has to use it, and what will be deleted stays in view. "Ask Claude Code" or "Ask Codex" runs that app, with the person's own plan, over the chosen items. It answers with items to look at again, to keep one by one or all at once. It can never add an item or delete one. While the person reads further down, a link beside "Delete" says that an answer came. Going back does not lose it, a new scan does.
   - **Quick review,** the default: it gets names, sizes, dates, and up to 20 file names per item. Never a path or what is in a file.
   - **Full review,** which a person has to choose each time ByteBroom runs, because the owner wants a review that understands the files. It also gets what a delete would lose: for project copies the files that are not in Git and how they differ from the main project, the last commit messages, and the names of the files these changed; for Claude Code's scratch folders the files in them. Up to 30 files per item, notes first, and the first 4,000 characters of each. It gives a reason for every copy and temporary item, also for those that can go.
   - What a full review leaves out: files that may hold a password or key, by their name or by what is in them, chats and folders of AI apps, logs of T3 Code, and data of browsers. The check knows how people write passwords in notes, settings, and code in all 10 languages. It would rather hold back a harmless file (17 of 600 ordinary ones in a test), but it can miss one, and the page says so. A file that is left out counts as a reason to look again. Files that the main project has too are only counted, because nothing of them is lost.
@@ -134,13 +132,13 @@ Programs left running came forward from release 3, because they can stop work at
 
 ## New versions
 
-ByteBroom deletes files, so people must hear about a version that fixes a safety bug. When it starts, it asks GitHub for the newest version, and a line at the end of the page says so if there is one.
+ByteBroom deletes files, so people must hear about a version that fixes a safety bug. When it starts, it asks GitHub for the newest version, and a dot on the settings button says so if there is one.
 
-- **It only tells.** The button opens the download page in the browser. Updates that install themselves would need a secret signing key and much more trust.
-- **No setting.** It asks at most once a day and remembers the answer, so a second start still shows the line. Without any answer, the next start tries again.
+- **It only tells.** The settings page names the version, and its button opens the download page in the browser. Updates that install themselves would need a secret signing key and much more trust.
+- **No setting.** It asks at most once a day and remembers the answer, so a second start still shows the dot. Without any answer, the next start tries again.
 - **It sends nothing** about the person, the PC, or the files, not even its own version. GitHub sees the IP address, as every website does.
 - **The answer is not trusted.** Only three plain numbers count, and the page that opens is fixed. An error is only logged.
-- **It never gets in the way.** The line comes last on the page, so nothing moves. A screen reader says it after the result of the scan and does not interrupt.
+- **It never gets in the way.** Nothing moves when the dot appears. A screen reader says it after the result of the scan and does not interrupt.
 - It uses the same `curl.exe` as the AI review. The window itself still cannot go online.
 
 ## Where the reviewers disagreed
@@ -171,7 +169,7 @@ ByteBroom deletes files, so people must hear about a version that fixes a safety
 1. **Scope:** clean normal projects as well as copies made by AI apps. A person approves every cleanup, with no exceptions, not even for caches.
 2. **Stack:** Tauri 2, as recommended.
 3. **Deletion:** the kind of item decides, with no setting, as recommended.
-4. **Screen:** the single list above. Simplicity and ease of use come first.
+4. **Screen:** first a single list, then the two halves above. The owner found the single page too much like a website, with its language, terms, and version at the end. Three AI models drew mock-ups in eight rounds, and the owner chose the one with the review as a page, the button at the bottom left, and "Nothing is deleted until you confirm." above it. The violet of the logo stayed.
 5. **Stale processes:** added as release 3, after chats. Nothing is ticked in advance, and each one is checked again before it is stopped. The same day the owner opened this decision again, and the research moved it into release 1.
 
 ## What building the scan changed

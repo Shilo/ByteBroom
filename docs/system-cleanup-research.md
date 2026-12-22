@@ -8,7 +8,7 @@ Several AI agents (Claude Opus 5.6) researched this separately: two online, thre
 
 ## Answer
 
-**Build it, but small.** ByteBroom can stop exactly two kinds of programs, and only when a person ticks them: **hidden test browsers** and **servers** of a chat that has been quiet for 8 hours. It also shows how much memory each open AI app holds, and says what to do about it.
+**Build it, but small.** ByteBroom can stop exactly two kinds of programs, and only when a person presses "Stop": **hidden test browsers** and **servers** of a chat that has been quiet for 8 hours. It also shows how much memory each open AI app holds, and says what to do about it.
 
 - The impression is right: `node` and browser programs do pile up. On the worst day 60 hidden browsers held 8 GB, at least 39 of them left over, and 47 others had held 10 GB that morning. (P)
 - It comes in bursts. The log, written only when the PC was slow, has 4 such days in 9 weeks. On the day of this research 70 MB were left over, none of it of these two kinds. (P)
@@ -65,7 +65,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 | Stopping the wrong program because Windows gave its number to another one. In one log, [159 of 556 numbers](https://github.com/anthropics/claude-code/issues/96394) already belonged to another program (R) | Number and start time are compared, and the program is held open while it is stopped. No `taskkill`, never by name |
 | Breaking a running agent | The signs above. All are checked again after 2 more seconds of watching, right before stopping |
 | Stopping a database, an editor, or a person's own browser | Only the two kinds. One unknown program in the family, or one window, and all of it stays |
-| Losing what a server kept only in memory | Cannot be prevented, so the page says it, and nothing is ticked in advance |
+| Losing what a server kept only in memory | Cannot be prevented, so the page says it above the buttons |
 | Stopping only a part, or an app that starts everything again | Parents end first and all at once. Then it looks for what is left and says so |
 | Showing a password | Command lines are read only in memory. The window gets a tool or file name, never an argument |
 | Harming Windows | No administrator rights, no services, no programs of other users |
@@ -79,7 +79,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 | **B. A line above the files that opens its own page** | Costs one small link on a normal day. Memory and disk space never mix. Looks again when it opens | A second page with its own ticks |
 | C. Everything by project or chat | Shows the cause best | One tick would mean stop, bin, and delete at once. A new list |
 
-**B is built.** The page has three parts: what can stop, what has to stay and why, and what each open AI app holds. Ticking rows and pressing "Stop 3 programs" is the confirmation.
+**B is built.** The page has three parts: what can stop, what has to stay and why, and what each open AI app holds. Pressing "Stop" on a row, or "Stop all", is the confirmation. There is nothing to tick, because ticks belong to what gets deleted.
 
 ## What this changes in docs/research-spike.md
 
@@ -88,7 +88,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 | Stale processes come in release 3, after chats | Brought forward | It can stop work at once: closing 39 leftovers brought memory from 97% to 75% on the worst day (P). Test runs at work took as much |
 | First a read-only test on real workdays | Replaced by the 9-week log and by running the rules on a busy PC without stopping anything | The log has the real bad days. **The final rules have watched a busy PC for only 10 minutes, and earlier versions of them for some hours. They offered nothing that was in use, but no real leftover has passed them yet.** Only programs made for the tests have, among them real Vite, npm, and Edge started through Git Bash, `cmd`, and PowerShell |
 | "Processes linked to a project or an AI app" | Only two exact kinds | Such a link does not show that something is unneeded |
-| One window and one list | One window, with its own page for programs | See the designs |
+| One window and one list | One window in two halves, with its own page for programs | See the designs |
 | Never general CPU, GPU, or RAM optimizing | Kept | Nothing we found supports it |
 
 ## Where the agents disagreed

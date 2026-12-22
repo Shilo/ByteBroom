@@ -266,6 +266,23 @@ fn a_replaced_commit_does_not_hide_a_loose_one() {
 }
 
 #[test]
+fn an_old_graft_file_does_not_hide_a_loose_commit() {
+    let lab = Lab::new();
+    lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);
+    lab.write("copy/new", "x");
+    lab.commit("copy");
+    let head = |folder: &str, file: &str| {
+        let text = fs::read_to_string(lab.path(folder).join(file)).unwrap();
+        text.trim().to_owned()
+    };
+    // The line says that the loose commit is a parent of the one on the main branch.
+    let loose = head("app/.git/worktrees/copy", "HEAD");
+    let main = head("app/.git/refs/heads", "main");
+    lab.write("app/.git/info/grafts", &format!("{main} {loose}\n"));
+    assert_eq!(lab.scan_copy().keep, Some(Keep::LooseCommits));
+}
+
+#[test]
 fn does_not_read_a_split_index_because_git_would_touch_it() {
     let lab = Lab::new();
     lab.copy("copy");
@@ -276,6 +293,10 @@ fn does_not_read_a_split_index_because_git_would_touch_it() {
         .map(|entry| entry.unwrap().path())
         .find(|path| text(path).contains("sharedindex."))
         .unwrap();
+    // Windows ignores case, so Git finds it under this name too.
+    let upper = shared.with_file_name(shared.file_name().unwrap().to_ascii_uppercase());
+    fs::rename(&shared, &upper).unwrap();
+    let shared = upper;
     let old = SystemTime::now() - Duration::from_secs(86_400);
     let file = fs::File::options().write(true).open(&shared).unwrap();
     file.set_modified(old).unwrap();

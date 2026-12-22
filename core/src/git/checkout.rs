@@ -95,7 +95,8 @@ impl Place {
     fn has_split_index(&self) -> Answer<bool> {
         for entry in std::fs::read_dir(&self.own).map_err(|_| Failed)? {
             let name = entry.map_err(|_| Failed)?.file_name();
-            if name.to_string_lossy().starts_with("sharedindex.") {
+            let name = name.to_string_lossy().to_lowercase();
+            if name.starts_with("sharedindex.") {
                 return Ok(true);
             }
         }

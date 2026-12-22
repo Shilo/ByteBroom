@@ -19,6 +19,8 @@ pub fn sessions(found: &mut Found, project: &Path) -> Vec<String> {
     found
         .list(project)
         .iter()
+        // A link could lead to any file on the PC.
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
             let id = name.strip_suffix(".jsonl")?;
@@ -92,6 +94,22 @@ mod tests {
         .unwrap();
         let folder = working_folder(&project, &[ID.to_string()]);
         assert_eq!(folder, Some(PathBuf::from(r"C:\my_code\app")));
+    }
+
+    #[test]
+    fn a_folder_or_link_named_like_a_session_is_not_one() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join(format!("{ID}.jsonl"))).unwrap();
+        // Needs developer mode or admin rights, so the folder above is the check that always runs.
+        #[cfg(windows)]
+        {
+            let elsewhere = root.path().join("elsewhere");
+            std::fs::write(&elsewhere, "x").unwrap();
+            let link = root.path().join(format!("{}2.jsonl", &ID[..35]));
+            let _ = std::os::windows::fs::symlink_file(elsewhere, link);
+        }
+        let root = super::super::real(root.path());
+        assert!(sessions(&mut Found::default(), &root).is_empty());
     }
 
     #[test]

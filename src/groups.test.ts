@@ -103,3 +103,11 @@ test('chats, what has to stay, and what needs a look first are not free', () => 
   const items = [item({ bytes: 5 }), item({ keep: 'edits' }), item({ newFiles: 1 }), item({ kind: 'chats' })];
   expect(freeBytes(items)).toBe(5);
 });
+
+test('a project with something big to look at first is not hidden at the end', () => {
+  const small = item({ project: 'small', projectPath: 's', bytes: 5 });
+  const big = item({ project: 'big', projectPath: 'b', bytes: 900, newFiles: 1 });
+  const [packages] = groupItems([small, big].map((own) => ({ ...own, kind: 'packages' as const })));
+  expect(packages.projects.map(({ name }) => name)).toEqual(['big', 'small']);
+  expect(packages).toMatchObject({ bytes: 5, lookBytes: 900 });
+});

@@ -67,7 +67,7 @@ const ages = ageFilter((next) => {
 
 const find = findBox(() => {
   drawList();
-  if (view.search) announceSoon(() => t(view.search?.similar ? 'search.countSimilar' : 'search.count', plural(shown.length)));
+  if (view.search) announceSoon(searchLine);
 });
 const progress = el('progress', { 'aria-label': t('header.scanning') });
 const slot = el('div', { class: 'slot' }, find.element, progress);
@@ -75,6 +75,12 @@ const slot = el('div', { class: 'slot' }, find.element, progress);
 const message = el('div', { class: 'message' });
 const unreadable = el('details', { class: 'unreadable' }, el('summary', {}, el('span'), icon('arrow')), el('ul'));
 const page = el('div', {}, ages.element, slot, message, list, unreadable);
+
+function searchLine(): string {
+  // Also says when only the age filter hides the matches.
+  if (shown.length === 0) return message.textContent!;
+  return t(view.search?.similar ? 'search.countSimilar' : 'search.count', plural(shown.length));
+}
 
 /** Once, after the last key. */
 function announceSoon(text: () => string) {

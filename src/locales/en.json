@@ -86,7 +86,7 @@
     "keptAll": "Everything here has to stay",
     "showMore": "Show all {n}",
     "lookHeading": "Look first",
-    "look": { "one": "{n} to look at first", "other": "{n} to look at first" },
+    "look": { "one": "{n} to look at first: {size}", "other": "{n} to look at first: {size}" },
     "kept": { "one": "{n} has to stay", "other": "{n} have to stay" },
     "lookHint": "Tick these one by one. They may hold your only copy of something.",
     "nothingThatOldYet": "Nothing that old yet"

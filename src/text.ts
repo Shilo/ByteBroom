@@ -34,8 +34,8 @@ export function headline(view: View): string {
   if (free >= MB) return t('header.total', { size: roundSize(free) });
   if (view.phase === 'scanning') return t('header.looking');
   if (view.found.size === 0) return t('header.nothing');
-  if (groups.some((group) => group.freeCount > 0)) return t('header.almostNone');
   if (groups.some((group) => group.lookCount > 0)) return t('header.onlyLook');
+  if (groups.some((group) => group.freeCount > 0)) return t('header.almostNone');
   // Never "nothing" while the age filter hides something that could go.
   if (view.newer.count > 0 || view.groups.every((group) => group.items.length === 0))
     return t('header.noneThatOld', { days: view.days });
@@ -74,7 +74,7 @@ const allKept = (kind: Kind, { keptCount, items }: Group | Project) => kind !== 
 
 /** Why a closed row says less than what is in it. */
 const notFree = (kind: Kind, own: Group | Project) => [
-  ...(own.lookCount === 0 ? [] : [t('list.look', plural(own.lookCount))]),
+  ...(own.lookCount === 0 ? [] : [t('list.look', { ...plural(own.lookCount), size: size(own.lookBytes) })]),
   ...(allKept(kind, own) ? [t('list.keptAll')] : []),
 ];
 

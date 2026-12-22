@@ -16,8 +16,9 @@ interface Totals {
    */
   bytes: number;
   freeCount: number;
-  /** Items to look at first. */
+  /** Items to look at first, and what ticking all of them would choose. */
   lookCount: number;
+  lookBytes: number;
   keptCount: number;
 }
 
@@ -79,15 +80,16 @@ export function bytesWithPackages(items: Item[], inside: Inside): number {
 }
 
 function totals(items: Item[], inside: Inside): Totals {
-  const lookCount = items.filter(looksFirst).length;
+  const look = items.filter(looksFirst);
   const free = items.filter(isFree);
   return {
     items,
     free: bytesOf(free),
     bytes: bytesWithPackages(free, inside),
     freeCount: free.length,
-    lookCount,
-    keptCount: items.length - free.length - lookCount,
+    lookCount: look.length,
+    lookBytes: bytesWithPackages(look, inside),
+    keptCount: items.length - free.length - look.length,
   };
 }
 
@@ -98,8 +100,13 @@ const compareItems = (inside: Inside) => {
   return (a: Item, b: Item) => rank(a) - rank(b) || all(b) - all(a) || a.name.localeCompare(b.name);
 };
 
+/** What needs a look counts too, or 20 GB of it could be the last row. */
 const compareProjects = (a: Project, b: Project) =>
-  b.bytes - a.bytes || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
+  b.bytes + b.lookBytes - (a.bytes + a.lookBytes) ||
+  b.freeCount - a.freeCount ||
+  b.lookCount - a.lookCount ||
+  b.keptCount - a.keptCount ||
+  a.name.localeCompare(b.name);
 
 const keyOf = (item: Item) => item.projectPath || item.project;
 

@@ -72,6 +72,7 @@ test('the headline fits every state', () => {
   expect(headline(view([item({ keep: 'edits' })]))).toBe('Nothing to free up right now');
   expect(headline(view([item({ newFiles: 1 })]))).toBe('Some things need a look first');
   expect(headline(view([item({ kind: 'branches', bytes: 0 })]))).toBe('Almost no space to free up');
+  expect(headline(view([item({ kind: 'branches', bytes: 0 }), item({ newFiles: 1 })]))).toBe('Some things need a look first');
   expect(headline(view([]))).toBe('Nothing to clean up');
   expect(headline(view([item()], { phase: 'failed' }))).toBe('The scan stopped early');
 });
@@ -103,7 +104,7 @@ test('a group says what happens to it and what needs attention', () => {
   const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
   const happens = 'Go to the Recycle Bin. Their packages are deleted for good.';
   expect(line(item())).toEqual([happens]);
-  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([happens, '1 to look at first']);
+  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([happens, '1 to look at first: 2.0 GB']);
   expect(line(item({ keep: 'busy' }))).toEqual(['Everything here has to stay']);
 });
 

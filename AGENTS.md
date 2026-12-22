@@ -58,6 +58,7 @@ Status: scans and cleans packages, project copies, temporary files, and finished
 - Review the diff and stage only your own files.
 - Never commit secrets, or revert or stash others' changes.
 - Ask before force-pushing or rewriting shared history.
+- Release only with the Release workflow on GitHub, and only when the owner asks; it raises the version in `package.json`, the only place that counts.
 
 ## Writing
 

@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: How big the changes are (0.1.0 becomes 0.1.1, 0.2.0, or 1.0.0)
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+      notes:
+        description: What is new, in Markdown (optional)
+        type: string
+      test_only:
+        description: Test only. Build and check everything, but publish nothing
+        type: boolean
+        default: false
+
+concurrency: release
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install the tools
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          npm ci
+
+      - name: Raise the version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          tag=$(npm version "$BUMP" --no-git-tag-version)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      # The app needs the built window before its Rust code compiles.
+      - name: Check the window
+        run: |
+          npm run check
+          npm test
+          npm run build
+
+      - name: Check the app
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+
+      - name: Build the installer
+        run: npm run tauri -- build --ci -- --locked
+
+      - name: Install it and see that it starts
+        shell: pwsh
+        run: |
+          $setup = Get-Item "target/release/bundle/nsis/ByteBroom_$($env:TAG.TrimStart('v'))_x64-setup.exe"
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $app = Start-Process "$env:LOCALAPPDATA/ByteBroom/bytebroom.exe" -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "ByteBroom closed by itself with code $($app.ExitCode)." }
+          Stop-Process $app
+          "SETUP=$setup" >> $env:GITHUB_ENV
+
+      - name: Keep the installer of a test
+        if: inputs.test_only
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: target/release/bundle/nsis/*.exe
+          retention-days: 7
+
+      # If main moved on in the meantime, the push fails and nothing is published. Then start again.
+      - name: Save the version and publish
+        if: ${{ !inputs.test_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(release): $TAG" package.json package-lock.json
+          git tag "$TAG"
+          git push --atomic origin HEAD:main "$TAG"
+          warning='For Windows 11. The installer is not signed, so Windows may show a warning. To go on, choose **More info**, then **Run anyway**.'
+          gh release create "$TAG" "$SETUP" --verify-tag --title "ByteBroom $TAG" --generate-notes --notes "$NOTES"$'\n\n'"$warning"

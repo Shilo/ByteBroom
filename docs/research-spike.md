@@ -126,6 +126,7 @@ Stale processes wait for a read-only test on real workdays: ByteBroom must first
 
 - A package edited by hand, a script saved deeper inside a Python environment, or a file saved by hand inside a build folder, would be lost. The review step says so.
 - A program could start using a folder in the moment between the last check and the delete.
+- If something runs `git worktree prune` in the second in which a copy is set aside, and the copy then has to stay, Git no longer knows the copy. No file is lost.
 - Links between projects are only looked for during a scan. A link made in the up to 30 minutes after it can break when its packages go, and installing again fixes that.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - Commits that a rebase itself made and then replaced do not keep a copy. The commits they were made from do, unless a branch or its log has them. If somebody solved a conflict and then gave up that rebase, that solution is lost.

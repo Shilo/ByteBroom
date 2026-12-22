@@ -36,17 +36,18 @@ C: 104 GB free   Chats take up another 35 GB
 Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB ]
 [ Find a project, copy, or branch                                              ]
 
-[ ] Packages and build files   Deleted for good. Your tools make them again.   5.7 GB  v
+[ ] Packages and build files   Files that your tools can build again.          5.7 GB  v
  +--------------------------------------------------------------------------------------+
- | [-] Extra project copies    Go to the Recycle Bin.                          3.1 GB ^ |
+ | [-] Extra project copies    Second copies of your projects.                 3.1 GB ^ |
+ |  If you delete these, they go to the Recycle Bin.                                    |
  |  | [-] paper-lantern        2 to look at first: 105 MB                      1.4 GB ^ |
  |  |  | [x] new-icons         161 MB of it is packages   Made by Claude Code  287 MB   |
  |  |  | [ ] export-pdf        20 MB of it is packages    Made by Codex        246 MB   |
  +--------------------------------------------------------------------------------------+
-[ ] Temporary files            Go to the Recycle Bin.                          105 MB  v
-[ ] Finished branches          Their work stays in the main branch.            137 kB  v
+[ ] Temporary files            Screenshots, logs, and scratch folders.         105 MB  v
+[ ] Finished branches          Old work that is already in the main branch.    137 kB  v
                                95 branches
-    Chats                      Only shown. ByteBroom cannot delete them yet.   1.7 GB  v
+    Chats                      Past conversations. Only shown for now.         1.7 GB  v
 
 533 MB chosen                                                                 [ Review ]
 ```
@@ -56,7 +57,7 @@ Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB
 3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." Cancel is the default button.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
 
-An open group is one framed sheet, and each level steps in under its parent, so everybody sees what is inside what. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the bar says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
+A row says what a group is. An open group and the review say what a delete will do, in a full sentence, so nobody reads it as something that already happened. An open group is one framed sheet, and each level steps in under its parent, so everybody sees what is inside what. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the bar says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
 
 Use everyday words. Say "project copy" and explain once that Git calls it a worktree. Never say stale, orphan, prune, or detached.
 

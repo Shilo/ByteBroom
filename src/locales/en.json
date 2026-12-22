@@ -54,28 +54,28 @@
   "groups": {
     "packages": {
       "name": "Packages and build files",
-      "happens": "Deleted for good. Your tools make them again.",
-      "about": "Your tools can download or build these again. That takes time and often internet."
+      "about": "Files that your tools can download or build again.",
+      "happens": "If you delete these, they are gone for good. Installing or building them again takes time and often internet."
     },
     "copies": {
       "name": "Extra project copies",
-      "happens": "Go to the Recycle Bin. Their packages are deleted for good.",
-      "about": "Second copies of your projects, mostly made by AI apps to work in. Their packages are also listed in the group above."
+      "about": "Second copies of your projects, mostly made by AI apps.",
+      "happens": "If you delete these, they go to the Recycle Bin. Only their packages, also listed in the group above, are deleted for good."
     },
     "temp": {
       "name": "Temporary files",
-      "happens": "Go to the Recycle Bin.",
-      "about": "Scratch folders, screenshots, logs, and data of test browsers left behind by AI apps."
+      "about": "Screenshots, logs, and scratch folders left behind by AI apps.",
+      "happens": "If you delete these, they go to the Recycle Bin."
     },
     "branches": {
       "name": "Finished branches",
-      "happens": "Deleted for good. Their work stays in the main branch.",
-      "about": "Old lines of work that are already part of the main project. Removing them only tidies up."
+      "about": "Old lines of work that are already in the main branch.",
+      "happens": "If you delete these, they are gone for good, but their work stays in the main branch."
     },
     "chats": {
       "name": "Chats",
-      "happens": "Only shown. ByteBroom cannot delete them yet.",
-      "about": "Your past conversations with AI apps."
+      "about": "Your past conversations with AI apps. Only shown for now.",
+      "happens": "ByteBroom cannot delete chats yet. It only shows how much space they use."
     }
   },
   "list": {
@@ -166,18 +166,18 @@
   "review": {
     "title": "Delete {size}?",
     "titleCount": { "one": "Delete {n} item?", "other": "Delete {n} items?" },
-    "forGood": "Deleted for good",
+    "forGood": "Will be deleted for good",
     "rebuild": {
       "one": "{n} project will need to install or build again.",
       "other": "{n} projects will need to install or build again."
     },
-    "byHand": "Anything you added or changed in these folders yourself is lost.",
+    "byHand": "Anything you added or changed in these folders yourself will be lost.",
     "along": "This includes the packages inside the copies below.",
     "packages": {
       "one": "{n} folder with packages or build files",
       "other": "{n} folders with packages and build files"
     },
-    "toBin": "Moved to the Recycle Bin",
+    "toBin": "Will go to the Recycle Bin",
     "restore": "You can restore them until you empty the bin. Only then is the space free.",
     "look": {
       "one": "This copy has new files that were never saved in Git:",
@@ -185,7 +185,7 @@
     },
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
-    "branches": "Deleted for good. Their work stays in the main branch, on this PC or online.",
+    "branches": "These will be deleted for good. Their work stays in the main branch, on this PC or online.",
     "goBack": "Go back",
     "confirm": "Delete selected items",
     "finished": "These folders hold finished files that a new build does not bring back exactly:",

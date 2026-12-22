@@ -8,7 +8,7 @@ import { longList } from './long-list';
 import type { Item, Kind } from './model';
 import { isOpen, setOpen } from './opened';
 import { MAIN, wholeRow } from './press';
-import { amount, emptyLine, groupLine, projectLine, type View } from './text';
+import { amount, emptyLine, groupLine, happensLine, projectLine, type View } from './text';
 import { tickBox } from './ticks';
 
 type Heading = 'h2' | 'h3' | 'h4';
@@ -127,9 +127,9 @@ export function groupRow(kind: Kind) {
   let only: Project | undefined;
 
   const row = opener('h2', kind, [t(`groups.${kind}.name`)], () => group?.items ?? [], () => {
-    const about = [t(`groups.${kind}.about`), ...(only ? [t('list.onlyProject', { project: only.name })] : [])];
+    const about = [...(group ? happensLine(group) : []), ...(only ? [t('list.onlyProject', { project: only.name })] : [])];
     return [
-      view.search ? null : el('p', { class: 'about' }, about.join(' ')),
+      view.search || about.length === 0 ? null : el('p', { class: 'about' }, about.join(' ')),
       ...(only
         ? itemsOf(kind, `${kind}/${only.key}`, only, 'h3', view)
         : longList(group?.projects ?? [], (project) => projectRow(kind, project, view), kind)),

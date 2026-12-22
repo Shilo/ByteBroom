@@ -6,8 +6,8 @@ import type { Item, Keep } from './model';
 import { planOf, type Outcome } from './choose';
 import {
   amount, chatsLine, chosenLine, doneHint, doneTitle, droppedLine, emptyLine, extrasLine, freeSpaceChange, groupLine,
-  headline, itemLine, itemName, lookLine, lookNames, newerLine, notInGitLine, packagesLine, projectLine, question, reason,
-  reviewTitle, type View,
+  happensLine, headline, itemLine, itemName, lookLine, lookNames, newerLine, notInGitLine, packagesLine, projectLine, question,
+  reason, reviewTitle, type View,
 } from './text';
 
 const MB = 1024 ** 2;
@@ -100,12 +100,19 @@ test('chats are never part of the headline, but the header counts all of them', 
   expect(chatsLine([item()])).toEqual([]);
 });
 
-test('a group says what happens to it and what needs attention', () => {
+test('a group says what it is and what needs attention', () => {
   const line = (...items: Item[]) => groupLine(groupItems(items)[1]);
-  const happens = 'Go to the Recycle Bin. Their packages are deleted for good.';
-  expect(line(item())).toEqual([happens]);
-  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([happens, '1 to look at first: 2.0 GB']);
-  expect(line(item({ keep: 'busy' }))).toEqual(['Everything here has to stay']);
+  const about = 'Second copies of your projects, mostly made by AI apps.';
+  expect(line(item())).toEqual([about]);
+  expect(line(item({ newFiles: 1 }), item({ keep: 'busy' }))).toEqual([about, '1 to look at first: 2.0 GB']);
+  expect(line(item({ keep: 'busy' }))).toEqual([about, 'Everything here has to stay']);
+});
+
+test('an open group says what a delete does, unless nothing in it can go', () => {
+  const line = (...items: Item[]) => happensLine(groupItems(items)[2]);
+  const temp = item({ kind: 'temp' });
+  expect(line(temp)).toEqual(['If you delete these, they go to the Recycle Bin.']);
+  expect(line({ ...temp, keep: 'busy' })).toEqual([]);
 });
 
 test('an empty group says whether the age filter emptied it', () => {
@@ -118,10 +125,11 @@ test('an empty group says whether the age filter emptied it', () => {
 test('branches show their size and their number', () => {
   const branch = (more: Partial<Item> = {}) => item({ kind: 'branches', bytes: 400, ...more });
   const branches = groupItems([branch(), branch({ id: 1 }), branch({ id: 2, bytes: 2000 }), branch({ id: 3, keep: 'busy' })])[3];
+  const about = 'Old lines of work that are already in the main branch.';
   expect(amount('branches', branches)).toBe('3 kB');
-  expect(groupLine(branches)).toEqual(['Deleted for good. Their work stays in the main branch.', '3 branches']);
+  expect(groupLine(branches)).toEqual([about, '3 branches']);
   expect(projectLine('branches', branches.projects[0])).toEqual(['3 branches']);
-  expect(groupLine(groupItems([branch({ keep: 'busy' })])[3])).toEqual(['Everything here has to stay']);
+  expect(groupLine(groupItems([branch({ keep: 'busy' })])[3])).toEqual([about, 'Everything here has to stay']);
 });
 
 test('chats show their full size', () => {

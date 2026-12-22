@@ -81,12 +81,15 @@ const notFree = (kind: Kind, own: Group | Project) => [
   ...(allKept(kind, own) ? [t('list.keptAll')] : []),
 ];
 
-/** What happens to a group, and what needs attention. */
+/** What a group is, and what needs attention. */
 export const groupLine = (group: Group): string[] => [
-  ...(allKept(group.kind, group) ? [] : [t(`groups.${group.kind}.happens`)]),
+  t(`groups.${group.kind}.about`),
   ...branchCount(group.kind, group),
   ...notFree(group.kind, group),
 ];
+
+/** What a delete does to the items of a group. */
+export const happensLine = (group: Group): string[] => (allKept(group.kind, group) ? [] : [t(`groups.${group.kind}.happens`)]);
 
 export function emptyLine(kind: Kind, { phase, found }: View): string {
   const hidden = found.has(kind);

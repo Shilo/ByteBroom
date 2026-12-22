@@ -53,7 +53,7 @@
     },
     "branches": {
       "name": "Finished branches",
-      "about": "Their work is already in your main branch. They take up almost no space."
+      "about": "Their work is already in the main branch, on this PC or online. They take up almost no space."
     },
     "chats": {
       "name": "Chats",
@@ -130,7 +130,7 @@
     "unchecked": "ByteBroom could not check it, so it stays to be safe.",
     "changed": "It changed after the scan, so it was kept. Scan again to see it as it is now.",
     "inUse": "A program has a file in it open. Close the program and try again.",
-    "binFull": "The Recycle Bin has no room for it. Empty the bin and try again.",
+    "binFull": "The Recycle Bin has no room for it. Look at what is in the bin before you empty it, then try again.",
     "refused": "Git did not agree to remove it, so it was kept.",
     "failed": "Something went wrong here, so part of it may be left."
   },
@@ -163,7 +163,7 @@
     },
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
-    "branches": "Deleted for good. Their work stays in your main branch.",
+    "branches": "Deleted for good. Their work stays in the main branch, on this PC or online.",
     "names": "Show names",
     "goBack": "Go back",
     "confirm": "Delete selected items"

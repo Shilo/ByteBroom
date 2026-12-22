@@ -1,10 +1,14 @@
 //! Remembers what the last scan found, and lets only one scan or cleanup run at a time.
 
 use std::collections::HashMap;
+#[cfg(debug_assertions)]
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
+#[cfg(debug_assertions)]
+use bytebroom_core::ai_apps::Places;
 use bytebroom_core::model::{CleanEvent, Event, Item};
 
 /// The rest of the drive is looked at only while scanning, so what a scan says about links
@@ -104,25 +108,27 @@ mod source {
     }
 }
 
+/// The folder that a development build works in, with the invented places of an AI user.
+#[cfg(debug_assertions)]
+pub fn only() -> Option<(PathBuf, Places)> {
+    let folder = PathBuf::from(std::env::var_os("BYTEBROOM_ONLY")?);
+    let places = Places {
+        home: folder.join("home"),
+        temp: folder.join("temp"),
+    };
+    Some((folder, places))
+}
+
 /// While developing, only the folder in `BYTEBROOM_ONLY` is scanned and cleaned. Without it a
 /// scan sees the whole PC and nothing can be cleaned, so a mistake cannot cost anybody's files.
 #[cfg(debug_assertions)]
 mod source {
-    use std::path::PathBuf;
     use std::sync::atomic::AtomicBool;
 
-    use bytebroom_core::ai_apps::Places;
     use bytebroom_core::model::{CleanEvent, Event, Item};
     use bytebroom_core::recycle::RecycleBin;
 
-    fn only() -> Option<(PathBuf, Places)> {
-        let folder = PathBuf::from(std::env::var_os("BYTEBROOM_ONLY")?);
-        let places = Places {
-            home: folder.join("home"),
-            temp: folder.join("temp"),
-        };
-        Some((folder, places))
-    }
+    use super::only;
 
     pub fn scan(report: &(dyn Fn(Event) + Sync)) {
         match only() {

@@ -118,19 +118,21 @@ impl<'a> Judge<'a> {
             return found;
         }
         let facts = place.and_then(|place| facts(&repo, place, is_copy));
-        match &facts {
-            Ok(facts) => found.items.extend(self.packages(id, Some(&facts.state))),
+        let packages = match &facts {
+            Ok(facts) => self.packages(id, Some(&facts.state)),
             // The size of a copy that cannot be checked is shown as one piece.
-            Err(_) if is_copy => {}
-            Err(_) => found.items.extend(self.packages(id, None)),
-        }
+            Err(_) if is_copy => Vec::new(),
+            Err(_) => self.packages(id, None),
+        };
         if is_copy {
             if self.around_project.contains(&id) {
                 self.outer.lock().unwrap().push((id, facts));
             } else {
-                found.items.push(self.copy(id, &facts));
+                let copy = self.copy(id, &facts);
+                found.items.push(with_packages(copy, &packages));
             }
         }
+        found.items.extend(packages);
         found
     }
 
@@ -379,6 +381,29 @@ impl<'a> Judge<'a> {
             app: None,
             keep: None,
         }
+    }
+}
+
+/// The packages in a copy are deleted for good when the copy goes. So what is new in them is new
+/// in the copy too.
+pub fn with_packages(copy: Item, packages: &[Item]) -> Item {
+    let mut packages: Vec<_> = packages.iter().filter(|item| item.new_files > 0).collect();
+    // Every scan has to give the same answer.
+    packages.sort_by_key(|item| &item.name);
+    let new_files: u32 = packages.iter().map(|item| item.new_files).sum();
+    let names = packages.iter().flat_map(|item| {
+        let names = item.extras.iter();
+        names.map(|name| format!("{}/{name}", item.name))
+    });
+    let mut extras = copy.extras;
+    let end_of_new = extras.len().min(copy.new_files as usize);
+    extras.splice(end_of_new..end_of_new, names);
+    extras.truncate(EXTRAS_SHOWN);
+    Item {
+        count: copy.count + new_files,
+        new_files: copy.new_files + new_files,
+        extras,
+        ..copy
     }
 }
 

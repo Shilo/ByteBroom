@@ -1322,3 +1322,36 @@ fn a_persons_own_script_in_a_python_environment_waits_for_a_look() {
     let names = ["my_script.py", "notes/", "requirements.txt"];
     assert_eq!(look(), (None, 4, names.map(String::from).to_vec()));
 }
+
+#[test]
+fn a_copy_with_packages_to_look_at_waits_for_a_look_too() {
+    let lab = Lab::new();
+    lab.write("app/Cargo.toml", "");
+    lab.commit("app");
+    lab.copy("copy");
+    lab.write("copy/.env", "x");
+    lab.write("copy/notes", "x");
+    lab.write("copy/target/release/bundle/setup.exe", "x");
+    let items = lab.aged();
+    let copy = find(&items, Kind::Copies, "copy");
+    assert_eq!((copy.keep, copy.new_files, copy.count), (None, 2, 3));
+    let setup = "target/release/bundle/setup.exe";
+    assert_eq!(copy.extras, ["notes", setup, ".env"]);
+
+    // Not without the packages, and not when another release came since the scan.
+    let bin = FakeBin::new();
+    assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(Keep::Changed));
+    let new = lab.path("copy/target/release/bundle/new.exe");
+    File::create(&new).unwrap();
+    set_time(&new, old());
+    for result in lab.clean(&items, &bin) {
+        assert_eq!(kept(&result), stays(Keep::Changed));
+    }
+    fs::remove_file(new).unwrap();
+    assert!(bin.is_empty() && lab.path("copy").join(setup).exists());
+
+    let results = lab.clean(&items, &bin);
+    assert_eq!(results.len(), 2);
+    assert!(results.iter().all(|result| result.keep.is_none()));
+    assert!(bin.path("0/notes").exists() && !lab.path("copy").exists());
+}

@@ -25,7 +25,7 @@ const OWN: [&str; 4] = [
     // Where a Flutter app keeps its database while somebody develops it.
     "/sqflite_common_ffi/databases/",
 ];
-/// Finished apps, wherever a tool puts them. Test builds have "debug" in their path.
+/// Finished apps, wherever a tool puts them.
 const INSTALLERS: [&str; 10] = [
     ".msi",
     ".msix",
@@ -111,7 +111,13 @@ pub fn is_own(package: &OsStr, file: &str) -> bool {
     }
     let file = format!("/{file}");
     let is_installer = INSTALLERS.iter().any(|end| file.ends_with(end));
-    OWN.iter().any(|part| file.contains(part)) || is_installer && !file.contains("debug")
+    OWN.iter().any(|part| file.contains(part)) || is_installer && !is_debug(&file)
+}
+
+/// Whether a build tool made this for tests: "debug/app.msi", "freeDebug/app.aab", or
+/// "app-debug.apk". A product can have "debug" in its name too.
+fn is_debug(file: &str) -> bool {
+    file.contains("debug/") || file.contains("-debug.") || file.contains("-debug-")
 }
 
 fn is_environment(package: &OsStr) -> bool {
@@ -185,6 +191,8 @@ mod tests {
         }
         assert!(own("target", "release/bundle/nsis/setup.exe"));
         assert!(own("target", "wix/app-1.0.0.msi"));
+        assert!(own("target", "release/DebuggerPro.msi"));
+        assert!(own("target", "release/my-debugger.msi"));
         assert!(own("build", "outputs/apk/production/app-signed.apk"));
         assert!(own(
             "target",
@@ -196,6 +204,8 @@ mod tests {
         for file in [
             "outputs/apk/debug/app.apk",
             "app/outputs/flutter-apk/app-debug.apk",
+            "outputs/apk/androidTest/free/debug/app-free-debug-androidTest.apk",
+            "outputs/bundle/freeDebug/app-free.aab",
             "outputs/logs/release.txt",
             "windows/x64/runner/Debug/app.exe",
         ] {

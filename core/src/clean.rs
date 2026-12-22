@@ -191,7 +191,11 @@ impl<'a> Cleaner<'a> {
         check_unused(folder)?;
         // Deleting the other packages of this checkout can have taken minutes.
         check_holds(folder, item)?;
-        if own_files(folder).is_none_or(|own| own.len() as u32 != item.new_files) {
+        // Also when one release took the place of another.
+        let is_seen = |own: Vec<String>| {
+            own.len() == item.new_files as usize && own.starts_with(&item.extras)
+        };
+        if !own_files(folder).is_some_and(is_seen) {
             return Err(Keep::Changed.into());
         }
         let project = self.git.open(checkout.to_path_buf());

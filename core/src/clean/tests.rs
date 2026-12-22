@@ -1312,7 +1312,8 @@ fn a_release_that_appears_while_others_are_deleted_stays() {
     lab.write("app/a/package.json", "");
     lab.commit("app");
     lab.write("app/a/node_modules/x", "x");
-    lab.write("app/build/staged/mapping/release/mapping.txt", "x");
+    lab.write("app/build/old.msi", "x");
+    lab.write("app/build/new.tmp", "x");
     let items = of(&lab.aged(), Kind::Packages);
     let build = lab.path("app/build");
     let keeps = Mutex::new(Vec::new());
@@ -1323,14 +1324,15 @@ fn a_release_that_appears_while_others_are_deleted_stays() {
         &AtomicBool::new(false),
         &|event| {
             if let CleanEvent::Cleaned { result } = event {
-                // Nothing in the size or the dates shows this.
-                let _ = fs::rename(build.join("staged"), build.join("outputs"));
+                // Nothing in the size, the dates, or the number of releases shows this.
+                let _ = fs::rename(build.join("old.msi"), build.join("old.bak"));
+                let _ = fs::rename(build.join("new.tmp"), build.join("new.msi"));
                 keeps.lock().unwrap().push(result.keep);
             }
         },
     );
     assert_eq!(keeps.into_inner().unwrap(), [None, Some(Keep::Changed)]);
-    assert!(build.join("outputs/mapping/release/mapping.txt").exists());
+    assert!(build.join("new.msi").exists());
 }
 
 #[test]

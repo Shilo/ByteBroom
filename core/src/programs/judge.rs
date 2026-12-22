@@ -18,7 +18,8 @@ use crate::model::App;
 use crate::reach::stays_here;
 
 /// An agent can use several test browsers in turn. Between two scripts nobody is connected.
-const BROWSER_IS_NEW: Duration = Duration::from_secs(60 * 60);
+/// Longer would hide a flood: once 60 of them came within 20 minutes and filled the memory.
+const BROWSER_IS_NEW: Duration = Duration::from_secs(15 * 60);
 /// What an idle server may do: a twentieth of one processor core, and write 1 KB each second or a
 /// few lines at once.
 const IDLE_CORE: u32 = 20;
@@ -30,8 +31,9 @@ const BROWSERS: [&str; 3] = ["chrome-headless-shell.exe", "chrome.exe", "msedge.
 const SERVERS: [&str; 2] = ["node.exe", "bun.exe"];
 /// `npm` and Git Bash wait above the server that they started.
 const SHELLS: [&str; 3] = ["cmd.exe", "bash.exe", "sh.exe"];
-/// Other programs that a chat starts by itself. One of them can still need the chat's server.
-const COMMANDS: [&str; 4] = ["node.exe", "bun.exe", "deno.exe", "python.exe"];
+/// How the names of other programs begin that a chat starts by itself. One of them can still need
+/// the chat's server.
+const COMMANDS: [&str; 4] = ["node.", "bun.", "deno.", "python"];
 
 const CLAUDE_PID: &str = "CLAUDE_PID";
 const CLAUDE_CHAT: &str = "CLAUDE_CODE_SESSION_ID";
@@ -195,7 +197,7 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         return None;
     }
     let used = case.chats.used(&session);
-    let stays = if case.chats.unclear || used.is_none() {
+    let stays = if case.chats.unclear || used.is_none() || is_unlisted(case, top, details) {
         Some(Stays::Unchecked)
     } else if used.is_some_and(|used| !is_quiet(used, case.time)) {
         Some(Stays::ChatInUse)
@@ -290,6 +292,15 @@ fn is_working(case: &Case, members: &[Running]) -> bool {
     })
 }
 
+/// Claude Code lists all of its open chats. If the one that started the server runs and is not in
+/// the list, then nobody knows what else is missing there.
+fn is_unlisted(case: &Case, top: &Running, server: &Details) -> bool {
+    let owner = |id: u32| server.variable(CLAUDE_PID) == Some(&id.to_string());
+    let mut programs = case.now.programs.iter();
+    programs.any(|program| owner(program.id) && program.created <= top.created)
+        && !case.chats.open.iter().any(|chat| owner(chat.program))
+}
+
 /// The person can go on in a new chat in the same window. And a new chat in the same project
 /// finds the server running and uses it.
 fn is_used_by_another_chat(case: &Case, server: &Details) -> bool {
@@ -331,7 +342,8 @@ fn keep_together(case: &Case, servers: &mut [Family], browsers: &[Family]) {
     for server in servers.iter() {
         *sessions.entry(server.chat.clone()).or_default() |= server.stays.is_some();
     }
-    let is_command = |program: &&Running| COMMANDS.contains(&&*program.name);
+    let is_command =
+        |program: &&Running| COMMANDS.iter().any(|name| program.name.starts_with(name));
     for program in case.now.programs.iter().filter(is_command) {
         let mut known = servers.iter().chain(browsers);
         if known.any(|family| family.has(program.id)) || sessions.values().all(|stays| *stays) {

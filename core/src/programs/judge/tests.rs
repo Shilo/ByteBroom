@@ -325,7 +325,7 @@ fn a_browser_can_have_helpers_from_its_own_folder() {
 
 #[test]
 fn a_new_browser_stays() {
-    let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(59 * 60)));
+    let case = with(|case| case.program(BROWSER).created = ago(Duration::from_secs(14 * 60)));
     assert_eq!(case.browser(), Some(Stay(Stays::New)));
 }
 
@@ -453,6 +453,16 @@ fn a_server_stays_if_nobody_knows_its_chat() {
     assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
     let case = with(|case| case.unclear = true);
     assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
+    // Its Claude Code runs and is not in the list of open chats, so the list says too little.
+    let started = |time| {
+        with(|case| {
+            case.start(8, 0, "claude.exe", &[]);
+            case.program(8).created = ago(time);
+        })
+    };
+    assert_eq!(started(HOUR * 3).server(), Some(Stay(Stays::Unchecked)));
+    // Another program has its number now.
+    assert_eq!(started(HOUR).server(), Some(MayStop));
 }
 
 #[test]

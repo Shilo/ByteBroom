@@ -147,6 +147,7 @@ impl Left {
         };
         let chats = places.home.join(".claude/projects/C--app");
         fs::create_dir_all(&chats).unwrap();
+        fs::create_dir_all(places.home.join(".claude/sessions")).unwrap();
         let leave = |age| {
             // Other tests run now, and servers of one chat depend on each other.
             static NEXT: AtomicU32 = AtomicU32::new(0);

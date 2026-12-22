@@ -49,9 +49,11 @@ impl Chats {
             open: Vec::new(),
             unclear: false,
         };
-        // Without the folder there are no open chats, or an old Claude Code. That one does not
-        // mark its programs either.
-        let files = fs::read_dir(folder.join("sessions")).into_iter().flatten();
+        // Every Claude Code that marks its programs has this folder.
+        let Ok(files) = fs::read_dir(folder.join("sessions")) else {
+            chats.unclear = true;
+            return chats;
+        };
         for file in files.flatten() {
             let path = file.path();
             let id: Option<u32> = path
@@ -203,6 +205,14 @@ mod tests {
         home.session(8, 134_424_170_082_803_790, HOUR * 7);
         assert_eq!(home.is_quiet(), Some(false));
         assert!(!is_quiet(u64::MAX / 2_000_000, SystemTime::now()));
+    }
+
+    #[test]
+    fn the_open_chats_are_unknown_without_their_folder() {
+        let home = Home::new();
+        assert!(home.chats().unclear);
+        home.session(12, 134_424_170_082_803_796, HOUR);
+        assert!(!home.chats().unclear);
     }
 
     #[test]

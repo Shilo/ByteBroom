@@ -255,7 +255,11 @@
   "advice": {
     "title": "¿Quieres una segunda opinión?",
     "about": "Una app de IA puede mirar esta lista y señalar lo que quizá quieras conservar. La decisión sigue siendo tuya.",
-    "sends": "La app envía a su servicio en línea los nombres, tamaños y fechas de estos proyectos, carpetas y archivos, pero nunca su contenido. Esto cuenta para el uso de tu propio plan.",
+    "quick": "Revisión rápida",
+    "quickAbout": "Envía solo nombres, tamaños y fechas, nunca el contenido de tus archivos.",
+    "full": "Revisión completa",
+    "fullAbout": "Envía también tus mensajes de commit y el contenido de los archivos que se perderían, para que la app sepa qué son. Esto puede tardar unos minutos. Los archivos que parecen contener contraseñas o claves se dejan fuera, pero a esta comprobación se le puede escapar alguno.",
+    "goes": "La app envía esto a su servicio en línea, y cuenta para el uso de tu propio plan.",
     "ask": "Preguntar a {app}",
     "asking": "{app} está mirando tu lista",
     "found": {
@@ -264,6 +268,23 @@
     },
     "nothing": "{app} no vio nada que llame la atención",
     "caveat": "Solo vio nombres, tamaños y fechas, así que puede equivocarse. Tú decides.",
+    "read": {
+      "one": "Leyó {n} archivo, o solo el principio si es largo.",
+      "other": "Leyó {n} archivos, pero solo el principio de los largos."
+    },
+    "unread": {
+      "one": "No pudo ver el contenido de {n} más, como una imagen o un archivo que puede contener contraseñas.",
+      "other": "No pudo ver el contenido de otros {n}, como imágenes o archivos que pueden contener contraseñas."
+    },
+    "silent": {
+      "one": "No dijo nada sobre {n} elemento.",
+      "other": "No dijo nada sobre {n} elementos."
+    },
+    "canBeWrong": "Puede equivocarse. Tú decides.",
+    "fine": {
+      "one": "Nada que conservar en {n} elemento",
+      "other": "Nada que conservar en {n} elementos"
+    },
     "keep": {
       "one": "Conservar este elemento",
       "other": "Conservar estos {n} elementos"

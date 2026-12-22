@@ -60,8 +60,9 @@ from half a minute to a few minutes, depending on how many folders you have and 
 - **Unsaved work stays safe.** Uncommitted changes, unpushed commits, and items in use are protected. Private files such
   as `.env` go to the Recycle Bin with their copy, so you can get them back.
 - **When in doubt, keep it.** If ByteBroom is unsure about an item, it keeps it and tells you why.
-- **AI only advises.** A second opinion is optional and can never delete anything. The AI gets names, sizes, and dates,
-  never what is in your files.
+- **AI only advises.** A second opinion is optional and can never delete anything. A quick review sends only names,
+  sizes, and dates. If you choose a full review, the AI also reads the files that would be lost. ByteBroom leaves out
+  files that seem to hold passwords or keys, but it can miss one.
 
 ## Contributing
 

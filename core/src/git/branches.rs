@@ -29,14 +29,16 @@ struct Ref<'a> {
 }
 
 impl Repo<'_> {
+    /// The refs that hold the main branch. Empty when it is not clear which one that is.
+    pub(super) fn main_holders(&self) -> Answer<Vec<String>> {
+        let text = self.ask(&REFS)?;
+        let refs = text.lines().map(Ref::read).collect::<Answer<Vec<_>>>()?;
+        Ok(main_branch(&refs).map_or(Vec::new(), |(_, holders)| holders))
+    }
+
     /// Finished branches that no checkout uses. Empty when the main branch is not clear.
     pub fn finished_branches(&self, shared: &Path) -> Answer<Vec<Branch>> {
-        let text = self.ask(&[
-            "for-each-ref",
-            "--format=%(refname)%00%(symref)%00%(worktreepath)%00%(committerdate:unix)",
-            "refs/heads",
-            "refs/remotes/origin",
-        ])?;
+        let text = self.ask(&REFS)?;
         let refs = text.lines().map(Ref::read).collect::<Answer<Vec<_>>>()?;
         let Some((main, holders)) = main_branch(&refs) else {
             return Ok(Vec::new());
@@ -80,6 +82,14 @@ impl Repo<'_> {
             .collect())
     }
 }
+
+/// Lists the branches for `Ref`.
+const REFS: [&str; 4] = [
+    "for-each-ref",
+    "--format=%(refname)%00%(symref)%00%(worktreepath)%00%(committerdate:unix)",
+    "refs/heads",
+    "refs/remotes/origin",
+];
 
 /// The file with the name of a branch, and its history log. Git deletes both with the branch.
 fn bytes(shared: &Path, name: &str) -> u64 {

@@ -117,14 +117,16 @@ pub fn changed(file: &Metadata) -> Option<u64> {
 
 #[cfg(windows)]
 fn bytes_on_disk(file: &Metadata) -> u64 {
+    // Those report their full size but use no space here.
+    if is_only_online(file) { 0 } else { file.len() }
+}
+
+/// A OneDrive file that is only in the cloud. Reading it would download it.
+#[cfg(windows)]
+pub fn is_only_online(file: &Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
-    // OneDrive files that are only in the cloud report their full size but use no space here.
-    if file.file_attributes() & RECALL_ON_DATA_ACCESS == 0 {
-        file.len()
-    } else {
-        0
-    }
+    file.file_attributes() & RECALL_ON_DATA_ACCESS != 0
 }
 
 #[cfg(not(windows))]

@@ -3,6 +3,7 @@
 
 pub mod advice;
 pub mod ai_apps;
+mod at_once;
 pub mod clean;
 pub mod git;
 mod job;

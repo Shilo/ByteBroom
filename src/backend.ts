@@ -1,5 +1,5 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
-import type { Advice, App, CleanEvent, ScanEvent } from './model';
+import type { App, CleanEvent, Review, ScanEvent } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
@@ -25,9 +25,9 @@ export async function findAdvisers(): Promise<App[]> {
   return sample ? sample.findAdvisers() : invoke('find_advisers');
 }
 
-/** `language` is the one to answer in. */
-export async function askAdviser(app: App, ids: number[], language: string): Promise<Advice[]> {
-  return sample ? sample.askAdviser(app, ids) : invoke('ask_adviser', { app, ids, language });
+/** Only a `full` review sends what is in files. `language` is the one to answer in. */
+export async function askAdviser(app: App, ids: number[], full: boolean, language: string): Promise<Review> {
+  return sample ? sample.askAdviser(app, ids, full) : invoke('ask_adviser', { app, ids, full, language });
 }
 
 export async function stopAsking(): Promise<void> {

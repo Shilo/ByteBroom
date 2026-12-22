@@ -255,7 +255,11 @@
   "advice": {
     "title": "İkinci bir görüş ister misiniz?",
     "about": "Bir yapay zeka uygulaması bu listeye bakıp silmek istemeyebileceğiniz öğeleri gösterebilir. Karar yine sizin.",
-    "sends": "Uygulama bu projelerin, klasörlerin ve dosyaların adlarını, boyutlarını ve tarihlerini kendi çevrimiçi hizmetine gönderir, ama içeriklerini asla göndermez. Bu kullanım kendi planınızdan düşer.",
+    "quick": "Hızlı inceleme",
+    "quickAbout": "Yalnızca adları, boyutları ve tarihleri gönderir, dosyalarınızın içeriğini asla göndermez.",
+    "full": "Kapsamlı inceleme",
+    "fullAbout": "Commit mesajlarınızı ve kaybolacak dosyaların içeriğini de gönderir, böylece uygulama bunların ne olduğunu anlayabilir. Bu birkaç dakika sürebilir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
+    "goes": "Uygulama bunu kendi çevrimiçi hizmetine gönderir ve bu kullanım kendi planınızdan düşer.",
     "ask": "{app} uygulamasına sor",
     "asking": "{app} listenize bakıyor",
     "found": {
@@ -264,6 +268,23 @@
     },
     "nothing": "{app} dikkat çeken bir şey bulmadı",
     "caveat": "Uygulama yalnızca adları, boyutları ve tarihleri gördü, bu yüzden yanılabilir. Karar sizin.",
+    "read": {
+      "one": "Uygulama {n} dosya okudu, uzunsa yalnızca başını.",
+      "other": "Uygulama {n} dosya okudu, uzun olanların yalnızca başını."
+    },
+    "unread": {
+      "one": "{n} dosyanın daha içini göremedi, örneğin bir resmin ya da parola içerebilecek bir dosyanın.",
+      "other": "{n} dosyanın daha içini göremedi, örneğin resimlerin ya da parola içerebilecek dosyaların."
+    },
+    "silent": {
+      "one": "{n} öğe hakkında bir şey söylemedi.",
+      "other": "{n} öğe hakkında bir şey söylemedi."
+    },
+    "canBeWrong": "Yanılabilir. Karar sizin.",
+    "fine": {
+      "one": "{n} öğede saklanacak bir şey yok",
+      "other": "{n} öğede saklanacak bir şey yok"
+    },
     "keep": {
       "one": "Bu öğe kalsın",
       "other": "Bu {n} öğe kalsın"

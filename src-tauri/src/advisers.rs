@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 
-use bytebroom_core::advice::{self, Advice};
+use bytebroom_core::advice::{self, Review};
 use bytebroom_core::model::{App, Item};
 
 #[derive(Default)]
@@ -18,12 +18,13 @@ impl Advisers {
         &self,
         app: App,
         items: &[Item],
+        full: bool,
         language: &str,
         folder: &Path,
-    ) -> Result<Vec<Advice>, String> {
+    ) -> Result<Review, String> {
         let stop = self.begin();
         std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-        advice::ask(app, items, language, folder, &stop)
+        advice::ask(app, items, full, language, folder, &stop)
     }
 
     pub fn stop(&self) {

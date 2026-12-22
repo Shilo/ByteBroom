@@ -7,6 +7,7 @@ pub mod branches;
 pub mod change;
 pub mod checkout;
 pub mod reach;
+pub mod story;
 
 use std::collections::BTreeSet;
 use std::io::Read;

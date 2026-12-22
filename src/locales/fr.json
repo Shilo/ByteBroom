@@ -255,7 +255,11 @@
   "advice": {
     "title": "Envie d’un deuxième avis ?",
     "about": "Une appli d’IA peut parcourir cette liste et signaler ce que vous voudrez peut-être garder. La décision reste la vôtre.",
-    "sends": "L’appli envoie à son service en ligne les noms, tailles et dates de ces projets, dossiers et fichiers, mais jamais leur contenu. Cela compte dans l’utilisation de votre propre forfait.",
+    "quick": "Examen rapide",
+    "quickAbout": "N’envoie que des noms, des tailles et des dates, jamais le contenu de vos fichiers.",
+    "full": "Examen complet",
+    "fullAbout": "Envoie aussi vos messages de commit et le contenu des fichiers qui seraient perdus, pour que l’appli sache de quoi il s’agit. Cela peut prendre quelques minutes. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
+    "goes": "L’appli envoie cela à son service en ligne, et cela compte dans l’utilisation de votre propre forfait.",
     "ask": "Demander à {app}",
     "asking": "{app} regarde votre liste",
     "found": {
@@ -264,6 +268,23 @@
     },
     "nothing": "{app} n’a rien remarqué de particulier",
     "caveat": "L’appli n’a vu que des noms, des tailles et des dates, elle peut donc se tromper. C’est vous qui décidez.",
+    "read": {
+      "one": "L’appli a lu {n} fichier, ou seulement le début s’il est long.",
+      "other": "L’appli a lu {n} fichiers, mais seulement le début des plus longs."
+    },
+    "unread": {
+      "one": "Elle n’a pas pu voir le contenu de {n} autre, par exemple une image ou un fichier qui contient peut-être des mots de passe.",
+      "other": "Elle n’a pas pu voir le contenu de {n} autres, par exemple des images ou des fichiers qui contiennent peut-être des mots de passe."
+    },
+    "silent": {
+      "one": "Elle n’a rien dit sur {n} élément.",
+      "other": "Elle n’a rien dit sur {n} éléments."
+    },
+    "canBeWrong": "Elle peut se tromper. C’est vous qui décidez.",
+    "fine": {
+      "one": "Rien à garder dans {n} élément",
+      "other": "Rien à garder dans {n} éléments"
+    },
     "keep": {
       "one": "Garder cet élément",
       "other": "Garder ces {n} éléments"

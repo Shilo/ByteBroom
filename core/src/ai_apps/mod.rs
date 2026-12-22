@@ -9,9 +9,9 @@ use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::at_once::at_once;
 use crate::model::{App, Item, Keep, Kind};
 use crate::reach::stays_here;
 use crate::walk::Size;
@@ -104,25 +104,8 @@ impl Found {
 /// Runs `job` on every folder at once, because reading folders is mostly waiting for the disk.
 /// The results are in the order of `folders`.
 fn for_each<T: Send>(folders: &[PathBuf], job: impl Fn(&Path) -> T + Sync) -> Vec<T> {
-    let next = Mutex::new(folders.iter().enumerate());
-    let done = Mutex::new(Vec::with_capacity(folders.len()));
     let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    std::thread::scope(|scope| {
-        for _ in 0..threads.min(folders.len()) {
-            scope.spawn(|| {
-                loop {
-                    // Its own statement, so that the lock is not held during the job.
-                    let taken = next.lock().unwrap().next();
-                    let Some((place, folder)) = taken else { break };
-                    let result = job(folder);
-                    done.lock().unwrap().push((place, result));
-                }
-            });
-        }
-    });
-    let mut done = done.into_inner().unwrap();
-    done.sort_by_key(|(place, _)| *place);
-    done.into_iter().map(|(_, result)| result).collect()
+    at_once(threads, folders, |folder| job(folder))
 }
 
 fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {

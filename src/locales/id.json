@@ -228,7 +228,11 @@
   "advice": {
     "title": "Ingin pendapat kedua?",
     "about": "Aplikasi AI bisa memeriksa daftar ini dan menunjukkan apa yang mungkin ingin Anda pertahankan. Keputusan tetap di tangan Anda.",
-    "sends": "Aplikasi itu mengirim nama, ukuran, dan tanggal dari proyek, folder, dan file ini ke layanan online-nya, tetapi tidak pernah mengirim isinya. Ini memakai kuota langganan Anda sendiri.",
+    "quick": "Tinjauan cepat",
+    "quickAbout": "Hanya mengirim nama, ukuran, dan tanggal, tidak pernah mengirim isi file Anda.",
+    "full": "Tinjauan lengkap",
+    "fullAbout": "Juga mengirim pesan commit Anda dan isi file yang akan hilang, agar aplikasi itu tahu apa isinya. Ini bisa memakan waktu beberapa menit. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
+    "goes": "Aplikasi itu mengirimnya ke layanan online-nya, dan ini memakai kuota langganan Anda sendiri.",
     "ask": "Tanya {app}",
     "asking": "{app} sedang melihat daftar Anda",
     "found": {
@@ -236,6 +240,19 @@
     },
     "nothing": "{app} tidak menemukan hal yang mencolok",
     "caveat": "Aplikasi itu hanya melihat nama, ukuran, dan tanggal, jadi bisa saja keliru. Anda yang memutuskan.",
+    "read": {
+      "other": "Aplikasi itu membaca {n} file, tetapi hanya bagian awal dari file yang panjang."
+    },
+    "unread": {
+      "other": "Isi {n} file lain tidak bisa dilihatnya, misalnya gambar atau file yang mungkin berisi kata sandi."
+    },
+    "silent": {
+      "other": "Aplikasi itu tidak mengatakan apa pun tentang {n} item."
+    },
+    "canBeWrong": "Aplikasi itu bisa saja keliru. Anda yang memutuskan.",
+    "fine": {
+      "other": "Tidak ada yang perlu dipertahankan di {n} item"
+    },
     "keep": {
       "1": "Pertahankan item ini",
       "other": "Pertahankan {n} item ini"

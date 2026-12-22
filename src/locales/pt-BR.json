@@ -255,7 +255,11 @@
   "advice": {
     "title": "Quer uma segunda opinião?",
     "about": "Um app de IA pode olhar esta lista e apontar o que talvez você queira manter. A decisão continua sendo sua.",
-    "sends": "O app envia ao serviço online dele os nomes, tamanhos e datas destes projetos, pastas e arquivos, mas nunca o conteúdo deles. Isso conta no uso do seu próprio plano.",
+    "quick": "Análise rápida",
+    "quickAbout": "Envia só nomes, tamanhos e datas, nunca o conteúdo dos seus arquivos.",
+    "full": "Análise completa",
+    "fullAbout": "Também envia suas mensagens de commit e o conteúdo dos arquivos que seriam perdidos, para que o app saiba o que são. Isso pode levar alguns minutos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
+    "goes": "O app envia isso ao serviço online dele, e isso conta no uso do seu próprio plano.",
     "ask": "Perguntar ao {app}",
     "asking": "O {app} está olhando sua lista",
     "found": {
@@ -264,6 +268,23 @@
     },
     "nothing": "O {app} não viu nada que chame a atenção",
     "caveat": "Ele só viu nomes, tamanhos e datas, então pode errar. Você decide.",
+    "read": {
+      "one": "Ele leu {n} arquivo, ou só o começo se for longo.",
+      "other": "Ele leu {n} arquivos, mas só o começo dos longos."
+    },
+    "unread": {
+      "one": "Ele não conseguiu ver o conteúdo de mais {n}, como uma imagem ou um arquivo que pode conter senhas.",
+      "other": "Ele não conseguiu ver o conteúdo de outros {n}, como imagens ou arquivos que podem conter senhas."
+    },
+    "silent": {
+      "one": "Ele não disse nada sobre {n} item.",
+      "other": "Ele não disse nada sobre {n} itens."
+    },
+    "canBeWrong": "Ele pode errar. Você decide.",
+    "fine": {
+      "one": "Nada para manter em {n} item",
+      "other": "Nada para manter em {n} itens"
+    },
     "keep": {
       "one": "Manter este item",
       "other": "Manter estes {n} itens"

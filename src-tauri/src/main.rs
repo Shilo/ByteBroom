@@ -9,7 +9,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use bytebroom_core::advice::{self, Advice};
+use bytebroom_core::advice::{self, Review};
 use bytebroom_core::model::{App, CleanEvent, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
 use bytebroom_core::reach::stays_here;
@@ -67,21 +67,23 @@ async fn find_advisers() -> Result<Vec<App>, String> {
 }
 
 /// Asks an AI app which of these items of the last scan may be worth keeping. It changes nothing.
+/// Only a `full` review lets it read files.
 #[tauri::command]
 async fn ask_adviser(
     app: App,
     ids: Vec<u32>,
+    full: bool,
     language: String,
     desk: State<'_, Arc<Desk>>,
     advisers: State<'_, Arc<Advisers>>,
     handle: AppHandle,
-) -> Result<Vec<Advice>, String> {
+) -> Result<Review, String> {
     let items = desk.items(&ids)?;
     let advisers = advisers.inner().clone();
     // ByteBroom's own folder, because nobody puts instructions for an AI there.
     let folder = handle.path().app_local_data_dir();
     let folder = folder.map_err(|error| error.to_string())?;
-    in_background(move || advisers.ask(app, &items, &language, &folder)).await
+    in_background(move || advisers.ask(app, &items, full, &language, &folder)).await
 }
 
 #[tauri::command]

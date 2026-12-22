@@ -255,7 +255,11 @@
   "advice": {
     "title": "Möchtest du eine zweite Meinung?",
     "about": "Eine KI-App kann diese Liste durchsehen und zeigen, was du vielleicht behalten möchtest. Die Entscheidung bleibt bei dir.",
-    "sends": "Sie schickt die Namen, Größen und Datumsangaben dieser Projekte, Ordner und Dateien an ihren Online-Dienst, aber nie deren Inhalt. Das wird auf deinen eigenen Tarif angerechnet.",
+    "quick": "Kurze Prüfung",
+    "quickAbout": "Schickt nur Namen, Größen und Datumsangaben, nie den Inhalt deiner Dateien.",
+    "full": "Gründliche Prüfung",
+    "fullAbout": "Schickt auch deine Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden, damit die App erkennt, worum es geht. Das kann ein paar Minuten dauern. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
+    "goes": "Die App schickt das an ihren Online-Dienst, und es wird auf deinen eigenen Tarif angerechnet.",
     "ask": "{app} fragen",
     "asking": "{app} sieht sich deine Liste an",
     "found": {
@@ -264,6 +268,23 @@
     },
     "nothing": "{app} ist nichts aufgefallen",
     "caveat": "Die App hat nur Namen, Größen und Datumsangaben gesehen und kann sich irren. Du entscheidest.",
+    "read": {
+      "one": "Die App hat {n} Datei gelesen, bei einer langen nur den Anfang.",
+      "other": "Die App hat {n} Dateien gelesen, von langen nur den Anfang."
+    },
+    "unread": {
+      "one": "In {n} weitere konnte sie nicht hineinsehen, zum Beispiel ein Bild oder eine Datei, die Passwörter enthalten könnte.",
+      "other": "In {n} weitere konnte sie nicht hineinsehen, zum Beispiel Bilder oder Dateien, die Passwörter enthalten könnten."
+    },
+    "silent": {
+      "one": "Zu {n} Element hat sie nichts gesagt.",
+      "other": "Zu {n} Elementen hat sie nichts gesagt."
+    },
+    "canBeWrong": "Sie kann sich irren. Du entscheidest.",
+    "fine": {
+      "one": "Nichts zu behalten in {n} Element",
+      "other": "Nichts zu behalten in {n} Elementen"
+    },
     "keep": {
       "one": "Dieses Element behalten",
       "other": "Diese {n} Elemente behalten"

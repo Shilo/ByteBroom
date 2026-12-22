@@ -3,7 +3,7 @@
 // 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
 import { packagesInside } from './choose';
 import { changedAt } from './groups';
-import type { Advice, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, ScanEvent } from './model';
+import type { App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -239,12 +239,17 @@ export const findAdvisers = async (): Promise<App[]> => (sampleName() === 'noai'
 
 /** Claude Code finds something, unless it was asked before. Codex does not answer. */
 let asked = false;
-export async function askAdviser(app: App, ids: number[]): Promise<Advice[]> {
+export async function askAdviser(app: App, ids: number[], full: boolean): Promise<Review> {
   await new Promise((done) => setTimeout(done, 1500));
   if (app === 'codex') throw 'the answer could not be read';
-  const found = asked ? [] : scanned.filter(({ id, kind }) => ids.includes(id) && kind !== 'packages').slice(0, 2);
+  const judged = scanned.filter(({ id, kind }) => ids.includes(id) && (kind === 'copies' || kind === 'temp'));
+  const advice = judged.map(({ id, name }, index) =>
+    !asked && index < 2
+      ? { id, keep: true, why: `"${name}" sounds like something that you may still need.` }
+      : { id, keep: false, why: 'Only test output and logs, which the next test makes again.' },
+  );
   asked = true;
-  return found.map(({ id, name }) => ({ id, why: `"${name}" sounds like something that you may still need.` }));
+  return full ? { advice, read: 24, unread: 3 } : { advice: advice.filter(({ keep }) => keep), read: 0, unread: 0 };
 }
 
 export async function openFolder(path: string): Promise<void> {

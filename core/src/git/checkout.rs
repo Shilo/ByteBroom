@@ -172,6 +172,21 @@ impl Repo<'_> {
         })
     }
 
+    /// The shared repository of a project folder, which can also be a bare one.
+    pub fn shared(&self) -> Answer<PathBuf> {
+        if let Ok(place) = self.place() {
+            return Ok(place.shared);
+        }
+        let text = self.ask(&["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
+        let shared = real_path(Path::new(text.trim_end())).ok_or(Failed)?;
+        // Without this, it could be the answer for a repository around the folder.
+        if real_path(&self.folder) == Some(project_of(&shared)) {
+            Ok(shared)
+        } else {
+            Err(Failed)
+        }
+    }
+
     pub fn state(&self, place: &Place) -> Answer<State> {
         if place.has_split_index()? {
             return Err(Failed);

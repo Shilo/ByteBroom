@@ -1,9 +1,10 @@
-//! Asks the installed Git about checkouts and branches, without writing anything.
+//! Asks the installed Git about checkouts and branches. Only `change` writes.
 //!
 //! A repository can configure programs for Git to run. Every call here switches those off, so
 //! that looking at a downloaded project never starts anything from it.
 
 pub mod branches;
+pub mod change;
 pub mod checkout;
 
 use std::collections::BTreeSet;
@@ -120,17 +121,7 @@ impl Repo<'_> {
 
     /// Settings that switch off every program Git would run to compare file contents.
     fn filters_off(&self) -> Answer<Vec<Setting>> {
-        let find = ["config", "--name-only", "-z", "--get-regexp", r"^filter\."];
-        let (code, names) = self.git.run(&self.folder, &[], &find)?;
-        // Git answers 1 when nothing is configured.
-        if code > 1 {
-            return Err(Failed);
-        }
-        let names = String::from_utf8(names).map_err(|_| Failed)?;
-        let filters: BTreeSet<&str> = names
-            .split('\0')
-            .filter_map(|name| Some(name.rsplit_once('.')?.0))
-            .collect();
+        let filters = self.configured(r"^filter\.")?;
         let off = [
             ("clean", ""),
             ("smudge", ""),
@@ -140,6 +131,21 @@ impl Repo<'_> {
         Ok(filters
             .iter()
             .flat_map(|filter| off.map(|(key, value)| (format!("{filter}.{key}"), value)))
+            .collect())
+    }
+
+    /// The sections with a setting that matches, such as `filter.lfs`.
+    fn configured(&self, pattern: &str) -> Answer<BTreeSet<String>> {
+        let find = ["config", "--name-only", "-z", "--get-regexp", pattern];
+        let (code, names) = self.git.run(&self.folder, &[], &find)?;
+        // Git answers 1 when nothing is configured.
+        if code > 1 {
+            return Err(Failed);
+        }
+        let names = String::from_utf8(names).map_err(|_| Failed)?;
+        Ok(names
+            .split('\0')
+            .filter_map(|name| Some(name.rsplit_once('.')?.0.to_owned()))
             .collect())
     }
 }

@@ -2,7 +2,7 @@
 
 Sweep away dev trash and turn wasted bytes into free space.
 
-ByteBroom finds, reviews, and removes stale AI conversations, Git branches, worktrees, caches, and leftover files across your development environment. It is a standalone, lightweight cleanup tool, Windows 11 first, that works with any repository and is not tied to one AI app. Planned sources include Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode.
+ByteBroom finds, reviews, and removes stale AI conversations, Git branches, worktrees, processes, caches, and leftover files across your development environment. It is a standalone, lightweight cleanup tool, Windows 11 first, that works with any repository and is not tied to one AI app. Planned sources include Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode.
 AI-assisted development leaves data behind: every agent session can create a worktree, a branch, a transcript, and caches, spread across app folders and repositories. ByteBroom brings them into one place, shows how much space each item uses and why it looks stale, and lets the user decide. The main goal is free disk space; a shorter list of threads and branches is secondary.
 The flow is scan, review, confirm, delete. Scanning is read-only and nothing is deleted without the user's confirmation. An optional AI review can give a second opinion on selected items, but it only advises.
 Quality bar: extremely safe, stable, and easy for someone who is not a Git expert, with strong defaults and few settings. Losing a user's work is the worst possible failure, so when ByteBroom is unsure, it keeps the item and says why.

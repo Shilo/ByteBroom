@@ -2,8 +2,8 @@
 
 <p align="center"><strong>Sweep away dev trash and turn wasted bytes into free space.</strong></p>
 
-Find, review, and remove stale AI conversations, Git branches, worktrees, caches, and leftover files across your
-development environment.
+Find, review, and remove stale AI conversations, Git branches, worktrees, processes, caches, and leftover files across
+your development environment.
 
 > [!NOTE]
 > ByteBroom is in the planning stage. There is nothing to install yet, and the features below describe the planned
@@ -23,7 +23,8 @@ decide what goes.
 | **Caches and files** | App caches, logs, temporary files, and other leftovers           |
 
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.
-Windows 11 comes first.
+Windows 11 comes first. Cleaning up stale processes, such as `node` servers an agent left running, is planned for a
+later release.
 
 The interface is planned in 10 languages: English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese,
 German, French, Korean, Turkish, and Indonesian.

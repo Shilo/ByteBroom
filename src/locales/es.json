@@ -1,6 +1,10 @@
 {
   "language": "Idioma",
   "terms": "Términos y privacidad",
+  "update": {
+    "available": "La versión {version} está disponible",
+    "open": "Abrir la página de descarga"
+  },
   "header": {
     "looking": "Buscando espacio para liberar",
     "total": "Podrías liberar {size}",

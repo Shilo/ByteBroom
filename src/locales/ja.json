@@ -1,6 +1,10 @@
 {
   "language": "言語",
   "terms": "利用規約とプライバシー",
+  "update": {
+    "available": "バージョン{version}を利用できます",
+    "open": "ダウンロードページを開く"
+  },
   "header": {
     "looking": "増やせる空き容量を探しています",
     "total": "空き容量を{size}増やせます",

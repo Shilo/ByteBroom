@@ -1,6 +1,10 @@
 {
   "language": "Sprache",
   "terms": "Nutzungsbedingungen & Datenschutz",
+  "update": {
+    "available": "Version {version} ist verfügbar",
+    "open": "Download-Seite öffnen"
+  },
   "header": {
     "looking": "Suche nach Speicherplatz",
     "total": "Du könntest {size} freigeben",

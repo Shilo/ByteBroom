@@ -132,6 +132,17 @@ Programs left running came forward from release 3, because they can stop work at
     - The `curl.exe` of Windows sends the request, with everything on its input. So ByteBroom needs no network library, and stopping works as with the apps. It follows no redirect.
     - The models are fixed: Claude Opus 5.6, GPT-6.2 Sol, and DeepSeek Flash. A choice of models would be a setting that most people cannot judge.
 
+## New versions
+
+ByteBroom deletes files, so people must hear about a version that fixes a safety bug. When it starts, it asks GitHub for the newest version, and a line at the end of the page says so if there is one.
+
+- **It only tells.** The button opens the download page in the browser. Updates that install themselves would need a secret signing key and much more trust.
+- **No setting.** It asks at most once a day and remembers the answer, so a second start still shows the line. Without any answer, the next start tries again.
+- **It sends nothing** about the person, the PC, or the files, not even its own version. GitHub sees the IP address, as every website does.
+- **The answer is not trusted.** Only three plain numbers count, and the page that opens is fixed. An error is only logged.
+- **It never gets in the way.** The line comes last on the page, so nothing moves. A screen reader says it after the result of the scan and does not interrupt.
+- It uses the same `curl.exe` as the AI review. The window itself still cannot go online.
+
 ## Where the reviewers disagreed
 
 | Question | Positions | Decision |

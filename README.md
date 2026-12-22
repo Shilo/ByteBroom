@@ -69,6 +69,10 @@ from half a minute to a few minutes, depending on how many folders you have and 
 - **AI only advises.** A second opinion is optional and can never delete anything. A quick review sends only names,
   sizes, and dates. If you choose a full review, the AI also reads the files that would be lost. ByteBroom leaves out
   files that seem to hold passwords or keys, but it can miss one.
+- **It rarely goes online.** When it starts, and at most once a day, ByteBroom asks GitHub for the number of the newest
+  version, and shows a line if yours is older. Without an answer, it tries again at the next start. It sends nothing
+  about you, your PC, or your files, but GitHub sees your IP address, as every website does. It never downloads or
+  installs anything by itself. Otherwise it goes online only when you ask an AI or open a web page.
 
 ## Contributing
 

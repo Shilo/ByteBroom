@@ -1,6 +1,7 @@
 // Invented data for `npm run dev` in a normal browser. Never part of a build.
 // Try ?sample=few, one, many, kept, new, empty, fail, old, cleanfail, or noai. The default is about as much as a busy PC has:
 // 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
+// Add &update=0.3.0 for a newer version.
 import { packagesInside } from './choose';
 import { changedAt } from './groups';
 import type { Adviser, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
@@ -270,4 +271,13 @@ export async function openFolder(path: string): Promise<void> {
 
 export async function openTerms(): Promise<void> {
   console.info('Open the terms');
+}
+
+export async function findUpdate(): Promise<string | null> {
+  await new Promise((done) => setTimeout(done, 1500));
+  return new URLSearchParams(location.search).get('update');
+}
+
+export async function openDownload(): Promise<void> {
+  console.info('Open the download page');
 }

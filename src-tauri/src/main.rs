@@ -14,6 +14,7 @@ use bytebroom_core::advice::{self, Adviser, Review};
 use bytebroom_core::model::{CleanEvent, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
 use bytebroom_core::reach::{stays_here, windows_folder};
+use bytebroom_core::update;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State, WindowEvent};
 
@@ -87,9 +88,8 @@ async fn ask_adviser(
 ) -> Result<Review, String> {
     let items = desk.items(&ids)?;
     let stop = advisers.begin();
-    // ByteBroom's own folder, because nobody puts instructions for an AI there.
-    let folder = handle.path().app_local_data_dir();
-    let folder = folder.map_err(|error| error.to_string())?;
+    // Nobody puts instructions for an AI there.
+    let folder = own_folder(&handle)?;
     in_background(move || Advisers::ask(&stop, adviser, &items, full, &language, &folder)).await
 }
 
@@ -115,6 +115,14 @@ async fn stop_programs(
     in_background(move || programs.stop(&ids)).await
 }
 
+/// The number of a newer version, if there is one. Asks GitHub for it at most once a day.
+#[tauri::command]
+async fn find_update(app: AppHandle) -> Result<Option<String>, String> {
+    let version = app.package_info().version.to_string();
+    let folder = own_folder(&app)?;
+    in_background(move || update::find(&version, &folder)).await
+}
+
 /// Shows a folder in File Explorer. Without quotes, Explorer ends the path at a comma and starts
 /// a program of that name. It also drops a space or dot at the end of a name.
 #[tauri::command]
@@ -136,6 +144,12 @@ fn open_terms() -> Result<(), String> {
     explorer("https://github.com/Shilo/Shilo/blob/main/TERMS.md")
 }
 
+/// Shows the page with the newest version in the browser. The window cannot name another page.
+#[tauri::command]
+fn open_download() -> Result<(), String> {
+    explorer("https://github.com/Shilo/ByteBroom/releases/latest")
+}
+
 /// Opens a folder, or a web page in the browser.
 fn explorer(target: impl Display) -> Result<(), String> {
     // By its full path, or Windows would look for it beside `bytebroom.exe` first.
@@ -145,6 +159,12 @@ fn explorer(target: impl Display) -> Result<(), String> {
         .spawn()
         .map(drop)
         .map_err(|error| error.to_string())
+}
+
+/// Where ByteBroom may keep files of its own.
+fn own_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    let folder = app.path().app_local_data_dir();
+    folder.map_err(|error| error.to_string())
 }
 
 async fn in_background<T: Send + 'static>(
@@ -179,8 +199,10 @@ fn main() {
             stop_asking,
             look_at_programs,
             stop_programs,
+            find_update,
             open_folder,
-            open_terms
+            open_terms,
+            open_download
         ])
         .run(tauri::generate_context!())
         .expect("ByteBroom could not start");

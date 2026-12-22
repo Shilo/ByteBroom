@@ -1,6 +1,10 @@
 {
   "language": "Dil",
   "terms": "Koşullar ve gizlilik",
+  "update": {
+    "available": "{version} sürümü kullanıma sunuldu",
+    "open": "İndirme sayfasını aç"
+  },
   "header": {
     "looking": "Boşaltılabilecek yer aranıyor",
     "total": "{size} yer açabilirsiniz",

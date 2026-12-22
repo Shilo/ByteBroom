@@ -1,6 +1,10 @@
 {
   "language": "语言",
   "terms": "条款与隐私",
+  "update": {
+    "available": "新版本 {version} 已发布",
+    "open": "打开下载页面"
+  },
   "header": {
     "looking": "正在查找可释放的空间",
     "total": "可释放 {size} 空间",

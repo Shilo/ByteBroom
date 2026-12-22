@@ -1,6 +1,10 @@
 {
   "language": "Bahasa",
   "terms": "Ketentuan & privasi",
+  "update": {
+    "available": "Versi {version} sudah tersedia",
+    "open": "Buka halaman unduhan"
+  },
   "header": {
     "looking": "Mencari ruang yang bisa dikosongkan",
     "total": "Anda bisa mengosongkan {size}",

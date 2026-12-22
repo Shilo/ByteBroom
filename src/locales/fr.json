@@ -1,6 +1,10 @@
 {
   "language": "Langue",
   "terms": "Conditions et confidentialité",
+  "update": {
+    "available": "La version {version} est disponible",
+    "open": "Ouvrir la page de téléchargement"
+  },
   "header": {
     "looking": "Recherche d’espace à libérer",
     "total": "Vous pourriez libérer {size}",

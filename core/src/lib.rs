@@ -1,5 +1,6 @@
 //! Finds what AI-assisted development left on the disk, and removes what a person chose.
-//! Only `clean`, `recycle`, and `programs` change anything on it. `advice` can keep API keys.
+//! Only `clean`, `recycle`, and `programs` change anything on it. `advice` can keep API keys,
+//! and `update` what GitHub said last.
 
 pub mod advice;
 pub mod ai_apps;
@@ -13,4 +14,5 @@ pub mod reach;
 pub mod recycle;
 mod run;
 pub mod scan;
+pub mod update;
 pub mod walk;

@@ -19,6 +19,7 @@ import { programs } from './programs';
 import { search } from './search';
 import { chatsLine, chosenLine, driveLines, droppedLine, headline, hiddenLine, newerLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
+import { updateLine } from './update';
 
 /** The core cleans nothing 30 minutes after a scan. One minute less, so that a slow review does not end in that. */
 const FRESH = 29 * 60 * 1000;
@@ -95,7 +96,9 @@ const left = programs({
 });
 const language = languageBox();
 const terms = button({ class: 'link' }, openTerms, icon('file'), t('terms'), icon('out'));
-const foot = el('footer', {}, language, terms);
+const update = updateLine();
+// Last, so that nothing moves when it comes.
+const foot = el('footer', {}, language, terms, update.element);
 const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable, foot);
 
 function searchLine(): string {
@@ -319,7 +322,7 @@ function receive(event: ScanEvent) {
 function end(next: Phase) {
   phase = next;
   draw();
-  if (!away) announceHeader();
+  if (!away) announceHeader(update.text.textContent!);
 }
 
 async function start() {
@@ -347,3 +350,4 @@ async function start() {
 }
 
 start();
+void update.look();

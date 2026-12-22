@@ -50,6 +50,16 @@ export async function openTerms(): Promise<void> {
   await invoke('open_terms');
 }
 
+/** The number of a newer version, if there is one. */
+export async function findUpdate(): Promise<string | null> {
+  return sample ? sample.findUpdate() : invoke('find_update');
+}
+
+export async function openDownload(): Promise<void> {
+  if (sample) return sample.openDownload();
+  await invoke('open_download');
+}
+
 export async function lookAtPrograms(): Promise<Shown> {
   return sample ? sample.lookAtPrograms() : invoke('look_at_programs');
 }

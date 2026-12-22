@@ -1,6 +1,10 @@
 {
   "language": "언어",
   "terms": "약관 및 개인정보 보호",
+  "update": {
+    "available": "새 버전({version})을 사용할 수 있어요",
+    "open": "다운로드 페이지 열기"
+  },
   "header": {
     "looking": "확보할 공간을 찾는 중",
     "total": "{size} 확보할 수 있어요",

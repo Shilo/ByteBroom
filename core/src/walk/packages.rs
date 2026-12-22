@@ -51,6 +51,17 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
     }
 }
 
+/// Files that prove what the rest of a folder is: that Git ignores it, and that a tool made it.
+/// While anything else is left they have to stay, or the next scan would not find it. The one
+/// with the higher number goes last.
+pub fn is_proof(file: &OsStr) -> u8 {
+    if file.eq_ignore_ascii_case(".gitignore") {
+        2
+    } else {
+        u8::from(file.eq_ignore_ascii_case(VENV_PROOF))
+    }
+}
+
 fn has(files: &[String], name: &str) -> bool {
     files.iter().any(|file| file.eq_ignore_ascii_case(name))
 }

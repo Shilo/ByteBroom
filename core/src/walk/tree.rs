@@ -99,6 +99,15 @@ impl Tree {
         names.into_iter().collect()
     }
 
+    /// Every folder that holds a Git project, also a bare one.
+    pub fn repositories(&self) -> Vec<PathBuf> {
+        let folders = self.folders.iter().enumerate();
+        folders
+            .filter(|(_, folder)| folder.repository)
+            .map(|(id, _)| self.path(id))
+            .collect()
+    }
+
     /// The folder itself, then its parent, and so on.
     pub fn with_ancestors(&self, id: Id) -> impl Iterator<Item = Id> {
         std::iter::successors(Some(id), |&id| self.folders[id].parent)
@@ -221,7 +230,7 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             project_files.push(name.to_string_lossy().into_owned());
         }
     });
-    if task.parent.is_none() {
+    if task.path.parent().is_none() {
         folders.retain(|name| !SKIPPED.iter().any(|skip| name.eq_ignore_ascii_case(skip)));
     }
     let package = packages::can_be_made_again(&task.name, &task.beside, &project_files);
@@ -244,6 +253,19 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
         },
         links,
     }
+}
+
+/// Whether the walk would call this folder a repository, without looking further down.
+pub fn is_repository(folder: &Path) -> bool {
+    let task = Task {
+        id: 0,
+        parent: None,
+        name: folder.as_os_str().to_owned(),
+        path: folder.to_path_buf(),
+        beside: Vec::new(),
+    };
+    let found = read(task, &AtomicUsize::new(0), &mut Vec::new());
+    found.folder.repository
 }
 
 /// An empty or broken `.git` is no project, so it must not claim the folders around it.

@@ -14,13 +14,13 @@ use crate::model::{Event, Item, Keep, Kind};
 use crate::walk::drives::real_path;
 
 /// A folder with one project, `app`, that has a commit and ignores packages and `.env`.
-struct Lab {
+pub(crate) struct Lab {
     _folder: TempDir,
-    root: PathBuf,
+    pub(crate) root: PathBuf,
 }
 
 impl Lab {
-    fn new() -> Lab {
+    pub(crate) fn new() -> Lab {
         let folder = tempfile::tempdir().unwrap();
         let root = real_path(folder.path()).unwrap();
         let lab = Lab {
@@ -31,7 +31,7 @@ impl Lab {
         lab
     }
 
-    fn project(&self, name: &str) {
+    pub(crate) fn project(&self, name: &str) {
         self.write(&format!("{name}/package.json"), "{}");
         self.write(
             &format!("{name}/.gitignore"),
@@ -43,18 +43,18 @@ impl Lab {
         self.commit(name);
     }
 
-    fn path(&self, path: &str) -> PathBuf {
+    pub(crate) fn path(&self, path: &str) -> PathBuf {
         // `mklink` wants backslashes.
         self.root.join(path).components().collect()
     }
 
-    fn write(&self, path: &str, text: &str) {
+    pub(crate) fn write(&self, path: &str, text: &str) {
         let path = self.path(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
 
-    fn try_git(&self, folder: &str, args: &[&str]) -> bool {
+    pub(crate) fn try_git(&self, folder: &str, args: &[&str]) -> bool {
         Command::new("git")
             .args(["-c", "protocol.file.allow=always"])
             .args(args)
@@ -65,17 +65,17 @@ impl Lab {
             .success()
     }
 
-    fn git(&self, folder: &str, args: &[&str]) {
+    pub(crate) fn git(&self, folder: &str, args: &[&str]) {
         assert!(self.try_git(folder, args), "git {args:?} failed");
     }
 
-    fn commit(&self, folder: &str) {
+    pub(crate) fn commit(&self, folder: &str) {
         self.git(folder, &["add", "-A"]);
         self.git(folder, &["commit", "-q", "--allow-empty", "-m", "work"]);
     }
 
     /// Makes a worktree of `app` on a new branch.
-    fn copy(&self, name: &str) {
+    pub(crate) fn copy(&self, name: &str) {
         let folder = self.path(name);
         let name = name.replace('/', "-");
         self.git(
@@ -91,7 +91,7 @@ impl Lab {
         );
     }
 
-    fn junction(&self, link: &str, target: &str) {
+    pub(crate) fn junction(&self, link: &str, target: &str) {
         let made = Command::new("cmd")
             .args(["/C", "mklink", "/J"])
             .arg(self.path(link))
@@ -101,7 +101,7 @@ impl Lab {
         assert!(made.status.success());
     }
 
-    fn events_at(&self, now: SystemTime) -> Vec<Event> {
+    pub(crate) fn events_at(&self, now: SystemTime) -> Vec<Event> {
         let events = Mutex::new(Vec::new());
         let places = Places {
             home: self.path("no-home"),
@@ -113,7 +113,7 @@ impl Lab {
         events.into_inner().unwrap()
     }
 
-    fn scan_at(&self, now: SystemTime) -> Vec<Item> {
+    pub(crate) fn scan_at(&self, now: SystemTime) -> Vec<Item> {
         self.events_at(now)
             .into_iter()
             .flat_map(|event| match event {
@@ -124,23 +124,23 @@ impl Lab {
     }
 
     /// Scans an hour from now, so that files made by the test are not busy.
-    fn scan(&self) -> Vec<Item> {
+    pub(crate) fn scan(&self) -> Vec<Item> {
         self.scan_at(SystemTime::now() + Duration::from_secs(3600))
     }
 
     /// Scans and returns the one copy.
-    fn scan_copy(&self) -> Item {
+    pub(crate) fn scan_copy(&self) -> Item {
         let copies = of(&self.scan(), Kind::Copies);
         assert_eq!(copies.len(), 1);
         copies[0].clone()
     }
 
-    fn packages(&self) -> Vec<String> {
+    pub(crate) fn packages(&self) -> Vec<String> {
         names(&self.scan(), Kind::Packages)
     }
 }
 
-fn of(items: &[Item], kind: Kind) -> Vec<Item> {
+pub(crate) fn of(items: &[Item], kind: Kind) -> Vec<Item> {
     let mut items: Vec<_> = items
         .iter()
         .filter(|item| item.kind == kind)
@@ -677,7 +677,7 @@ fn uses_the_main_branch_the_remote_names() {
 
 impl Lab {
     /// Makes Git want to run a program that writes `marker`.
-    fn trap(&self, folder: &str, marker: &Path) {
+    pub(crate) fn trap(&self, folder: &str, marker: &Path) {
         let marker = marker.to_str().unwrap().replace('\\', "/");
         let run = format!("sh -c 'echo ran >> \"{marker}\"; cat'");
         for key in [

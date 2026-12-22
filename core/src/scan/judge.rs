@@ -147,13 +147,9 @@ impl<'a> Judge<'a> {
     }
 
     pub fn known(&self) -> Known {
-        let folders = self.tree.folders.iter().enumerate();
         let counted = self.counted.lock().unwrap();
         Known {
-            checkouts: folders
-                .filter(|(_, folder)| folder.repository)
-                .map(|(id, _)| self.tree.path(id))
-                .collect(),
+            checkouts: self.tree.repositories(),
             counted: counted.iter().map(|&id| self.tree.path(id)).collect(),
         }
     }

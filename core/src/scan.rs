@@ -2,10 +2,10 @@
 
 mod judge;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -91,6 +91,17 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
             unreadable: unreadable.into_inner().unwrap().into_iter().collect(),
         },
     });
+}
+
+/// Judges one checkout again, right before something in it is cleaned: its packages, and the
+/// checkout itself if it is a copy. Links from other folders take a whole scan to find, so for
+/// those the last scan has to do.
+pub fn again(checkout: &Path, git: &Git, places: &Places) -> Vec<Item> {
+    let tree = Tree::walk(&[checkout.to_path_buf()], &AtomicUsize::new(0));
+    let judge = Judge::new(&tree, git, places, SystemTime::now());
+    let mut items = judge.checkout(0).items;
+    items.extend(judge.outer_copies().items);
+    items
 }
 
 fn report_items(report: Report, ids: &AtomicU32, mut items: Vec<Item>) {

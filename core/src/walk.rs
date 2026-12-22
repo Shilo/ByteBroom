@@ -1,7 +1,7 @@
 //! Reads folders. Never follows junctions or symlinks.
 
 pub mod drives;
-mod packages;
+pub mod packages;
 pub mod tree;
 
 use std::collections::HashSet;

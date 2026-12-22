@@ -7,7 +7,7 @@
 mod apps;
 mod buffer;
 mod chats;
-pub mod details;
+mod details;
 mod handle;
 mod judge;
 mod look;
@@ -28,7 +28,7 @@ use details::details;
 use judge::{Case, Family, families, started};
 use reach::Reach;
 use shown::{Row, Shown, Stays, Stopped, What};
-use stop::{Held, NotHeld};
+use stop::Held;
 use world::{Running, World};
 
 /// Long enough to see that a program does something.
@@ -79,11 +79,15 @@ impl Look {
         let chosen = self.rows.iter().filter(|(row, _)| ids.contains(&row.id));
         let held: Vec<(u32, Vec<Result<Ready, Stays>>)> = chosen
             .map(|(row, families)| {
-                let hold = |family: &Family| Ready::hold(family.top(), now.as_deref(), reach);
+                let hold = |family: &Family| match family.stays {
+                    None => Ready::hold(family.top(), now.as_deref(), reach),
+                    // Nobody agreed to stop it.
+                    Some(stays) => Err(stays),
+                };
                 (row.id, families.iter().map(hold).collect())
             })
             .collect();
-        // Waits for none of them before all are told to end, so the check above is never old.
+        // Waits for none of them before all are told to end, so the check above does not get old.
         for ready in held.iter().flat_map(|(_, ready)| ready).flatten() {
             ready.held.end();
         }
@@ -135,7 +139,7 @@ impl Ready {
         // One of them could have started something in the last moment. Parts of a browser end by
         // themselves then.
         for _ in 0..20 {
-            let after = World::now().ok_or(Stays::Unchecked)?;
+            let after = World::now().ok_or(Stays::Refused)?;
             let is_left = |member| after.below(member).iter().any(ends_only_if_told);
             if !self.members.iter().any(is_left) {
                 return Ok(self.members.iter().map(|member| member.memory).sum());
@@ -149,16 +153,6 @@ impl Ready {
 /// `conhost.exe` belongs to Windows and ends with the program that it serves.
 fn ends_only_if_told(program: &&Running) -> bool {
     program.name != "conhost.exe"
-}
-
-impl From<NotHeld> for Stays {
-    fn from(reason: NotHeld) -> Stays {
-        match reason {
-            NotHeld::Changed => Stays::Changed,
-            NotHeld::Unchecked => Stays::Unchecked,
-            NotHeld::OutOfReach => Stays::Refused,
-        }
-    }
 }
 
 fn sum(id: u32, results: Vec<Result<u64, Stays>>) -> Stopped {

@@ -44,7 +44,9 @@ impl Case {
         case.listen(SERVER, 5173);
         let profile = case.folder.path().join("temp/profile");
         fs::create_dir_all(&profile).unwrap();
-        fs::create_dir_all(case.project()).unwrap();
+        let vite = case.project().join("node_modules/vite/bin");
+        fs::create_dir_all(&vite).unwrap();
+        fs::write(vite.join("vite.js"), "").unwrap();
         let profile = format!("--user-data-dir={}", profile.display());
         case.start(BROWSER, 4, "msedge.exe", &["--headless=new", &profile]);
         case.start(BROWSER + 1, BROWSER, "msedge.exe", &["--type=renderer"]);
@@ -116,6 +118,17 @@ impl Case {
             let remote = Some(remote);
             self.now.connections.push(Connection { id, local, remote });
         }
+    }
+
+    /// Another test browser of the same chat, that started this long ago.
+    fn another_browser(&mut self, id: u32, time: Duration) {
+        let details = &self.details[&BROWSER];
+        let (arguments, variables) = (details.arguments.clone(), details.variables.clone());
+        self.start(id, 4, "msedge.exe", &[]);
+        self.listen(id, id as u16);
+        self.program(id).created = ago(time);
+        self.details(id).arguments = arguments;
+        self.details(id).variables = variables;
     }
 
     /// Remembers this moment as the earlier look.
@@ -259,6 +272,9 @@ fn keeps_what_has_a_window() {
     let case = with(|case| case.now.windows.extend([SERVER, BROWSER + 1]));
     assert_eq!(case.server(), Some(Stay(Stays::Window)));
     assert_eq!(case.browser(), Some(Stay(Stays::Window)));
+    // A terminal keeps the number of the program that opened it, also after that one has ended.
+    let case = with(|case| _ = case.now.windows.insert(4));
+    assert_eq!(case.server(), Some(Stay(Stays::Window)));
 }
 
 #[test]
@@ -302,6 +318,18 @@ fn never_lists_a_browser_of_a_person() {
     }
     let case = with(|case| _ = case.details(BROWSER).arguments.remove(1));
     assert_eq!(case.browser(), None);
+    // The last one counts.
+    let kept = r"--user-data-dir=C:\code\bot\session";
+    let case = with(|case| case.details(BROWSER).arguments.push(kept.into()));
+    assert_eq!(case.browser(), None);
+    // The browser of Playwright can keep a login too.
+    let case = with(|case| {
+        for id in [BROWSER, BROWSER + 1] {
+            case.program(id).name = BROWSERS[0].into();
+        }
+        case.details(BROWSER).arguments[2] = kept.into();
+    });
+    assert_eq!(case.browser(), None);
 }
 
 #[test]
@@ -330,7 +358,7 @@ fn a_new_browser_stays() {
 }
 
 #[test]
-fn only_the_last_browser_of_a_chat_needs_the_chat_to_be_quiet() {
+fn only_the_last_browsers_of_a_chat_need_the_chat_to_be_quiet() {
     // Other apps do not say when a chat was used.
     let codex = HashMap::from([(CODEX_CHAT, "x".to_owned())]);
     let claude = Case::new().details[&BROWSER].variables.clone();
@@ -339,18 +367,31 @@ fn only_the_last_browser_of_a_chat_needs_the_chat_to_be_quiet() {
             case.transcript(CHAT, Duration::ZERO);
             case.details(BROWSER).variables.clone_from(&marks);
         });
+        // Helpers that work side by side can each have one.
+        for id in 1..LAST_BROWSERS as u32 {
+            case.another_browser(BROWSER + 50 * id, HOUR);
+        }
         assert_eq!(case.browser(), Some(Stay(last)));
-        let arguments = case.details(BROWSER).arguments.clone();
-        case.start(BROWSER + 50, 4, "msedge.exe", &[]);
-        case.listen(BROWSER + 50, 9223);
-        case.details(BROWSER + 50).arguments = arguments;
-        case.details(BROWSER + 50).variables = marks;
-        assert_eq!(case.browser(), Some(MayStop));
-        assert_eq!(case.verdict(BROWSER + 50), Some(Stay(last)));
         // One of another chat says nothing about this one.
-        case.mark(BROWSER + 50, T3_CHAT, "other");
+        case.another_browser(500, HOUR);
+        case.mark(500, T3_CHAT, "other");
         assert_eq!(case.browser(), Some(Stay(last)));
+        case.another_browser(550, HOUR);
+        assert_eq!(case.browser(), Some(MayStop));
+        for id in [250, 400, 500, 550] {
+            assert_eq!(case.verdict(id), Some(Stay(last)), "{id}");
+        }
     }
+}
+
+/// `/branch` goes on in a chat with a new name, and the old one is never written again.
+#[test]
+fn the_last_browser_stays_while_its_claude_code_goes_on_in_another_chat() {
+    let case = with(|case| {
+        case.transcript(OTHER, Duration::ZERO);
+        case.open(8, OTHER, r"C:\else".into(), Duration::ZERO);
+    });
+    assert_eq!(case.browser(), Some(Stay(Stays::ChatInUse)));
 }
 
 // Servers
@@ -364,8 +405,9 @@ fn never_lists_a_server_with_anything_else_in_it() {
         // Nobody can see what it does.
         ("bash.exe", &["-c", "x"]),
         ("msedge.exe", &["--headless"]),
-        // Without a command, a person types in it.
+        // A person types in these.
         ("cmd.exe", &[]),
+        ("cmd.exe", &["/k", "cd", "/code/app"]),
     ] {
         let case = with(|case| case.start(SERVER + 1, SERVER, name, arguments));
         assert_eq!(case.server(), None, "{name}");
@@ -393,6 +435,18 @@ fn finds_a_server_below_the_shells_that_wait_for_it() {
         case.program(SERVER).parent = TOP + 1;
     };
     assert_eq!(with(shells).verdict(TOP), Some(MayStop));
+    for typed in [
+        &["bash"][..],
+        &["bash", "--login"],
+        &["bash", "-li"],
+        &["bash", "-i", "x"],
+    ] {
+        let case = with(|case| {
+            shells(case);
+            case.details(TOP).arguments = typed.iter().map(ToString::to_string).collect();
+        });
+        assert_eq!(case.verdict(TOP), None, "{typed:?}");
+    }
     let case = with(|case| {
         shells(case);
         case.start(TOP + 2, TOP, "node.exe", &["deploy.js"]);
@@ -425,6 +479,8 @@ fn never_lists_a_script_a_debugger_or_a_shared_helper() {
     assert_eq!(case.server(), None);
     let case = with(|case| case.details(SERVER).arguments.push("--inspect=0".into()));
     assert_eq!(case.server(), None);
+    let case = with(|case| case.mark(SERVER, NODE_OPTIONS, "--no-warnings --inspect"));
+    assert_eq!(case.server(), None);
     let case = with(|case| case.mark(SERVER, PM2, "x"));
     assert_eq!(case.server(), None);
 }
@@ -439,11 +495,10 @@ fn a_server_stays_while_its_chat_is_in_use() {
     assert_eq!(case.server(), Some(MayStop));
 }
 
-/// `/branch` goes on in a chat with a new name, and the old one is never written again.
 #[test]
 fn a_server_stays_while_its_claude_code_goes_on_in_another_chat() {
     let elsewhere = |program| with(|case| case.open(program, OTHER, r"C:\else".into(), HOUR));
-    assert_eq!(elsewhere(8).server(), Some(Stay(Stays::OtherChat)));
+    assert_eq!(elsewhere(8).server(), Some(Stay(Stays::ChatInUse)));
     assert_eq!(elsewhere(12).server(), Some(MayStop));
 }
 
@@ -490,6 +545,17 @@ fn a_left_browser_does_not_keep_the_server_that_it_shows() {
         case.program(BROWSER).created = ago(Duration::ZERO);
         case.program(BROWSER + 1).created = ago(Duration::ZERO);
     });
+    assert_eq!(case.server(), Some(Stay(Stays::Connected)));
+    // An older browser of a chat at work can still look at it.
+    let case = with(|case| {
+        case.transcript(OTHER, Duration::ZERO);
+        case.mark(BROWSER, CLAUDE_CHAT, OTHER);
+        for id in 0..LAST_BROWSERS as u32 {
+            case.another_browser(300 + id, HOUR);
+        }
+        case.connect(BROWSER + 1, SERVER, 5173);
+    });
+    assert_eq!(case.browser(), Some(MayStop));
     assert_eq!(case.server(), Some(Stay(Stays::Connected)));
 }
 
@@ -550,6 +616,18 @@ fn servers_of_a_chat_stay_together() {
         case.mark(300, CLAUDE_CHAT, OTHER);
     });
     assert_eq!(case.server(), Some(MayStop));
+    // Nobody knows which chat this one belongs to.
+    let mut case = with(|case| {
+        case.start(300, 4, "python3.12.exe", &["test.py"]);
+        case.details.remove(&300);
+    });
+    assert_eq!(case.server(), Some(Stay(Stays::Unchecked)));
+    // It is only just starting, or has ended meanwhile.
+    case.program(300).created = ago(Duration::from_secs(1));
+    assert_eq!(case.server(), Some(MayStop));
+    // It hands on the address of the server to other people.
+    let case = with(|case| case.start(300, 4, "cloudflared.exe", &["tunnel"]));
+    assert_eq!(case.server(), Some(Stay(Stays::Together)));
 
     let second = |case: &mut Case| {
         case.start(300, 4, "node.exe", &["server.js"]);
@@ -570,19 +648,28 @@ fn servers_of_a_chat_stay_together() {
 fn names_the_tool_or_the_file_and_never_another_argument() {
     let runs = |arguments: &[&str]| {
         let case = with(|case| {
-            fs::write(case.project().join("server.js"), "").unwrap();
+            for file in [
+                "server.js",
+                "node_modules/.pnpm/vite@8/node_modules/vite/bin/vite.js",
+                "node_modules/@remix-run/dev/cli.js",
+                "node_modules/.bin/vite",
+            ] {
+                let file = case.project().join(file);
+                fs::create_dir_all(file.parent().unwrap()).unwrap();
+                fs::write(file, "").unwrap();
+            }
             let arguments = std::iter::once(&"node").chain(arguments);
             case.details(SERVER).arguments = arguments.map(ToString::to_string).collect();
         });
         let families = case.families();
         families.last().unwrap().runs.clone()
     };
-    let vite = r"C:\app\node_modules\.pnpm\vite@8\node_modules\vite\bin\vite.js";
+    let vite = r"node_modules\.pnpm\vite@8\node_modules\vite\bin\vite.js";
     assert_eq!(runs(&[vite, "--port", "1"]).as_deref(), Some("vite"));
     // How the start files of npm write it.
-    let vite = r"C:\app\node_modules\.bin\\..\vite\bin\vite.js";
+    let vite = r"node_modules\.bin\\..\vite\bin\vite.js";
     assert_eq!(runs(&[vite]).as_deref(), Some("vite"));
-    let scoped = r"C:\app\node_modules\@remix-run\dev\cli.js";
+    let scoped = r"node_modules\@remix-run\dev\cli.js";
     assert_eq!(runs(&[scoped]).as_deref(), Some("@remix-run/dev"));
     assert_eq!(
         runs(&["--no-warnings", "server.js"]).as_deref(),
@@ -593,4 +680,6 @@ fn names_the_tool_or_the_file_and_never_another_argument() {
     assert_eq!(runs(&[far]), None);
     assert_eq!(runs(&["--token", "secret"]), None);
     assert_eq!(runs(&["-e", "secret()"]), None);
+    let code = "require('./node_modules/ws');serve({token:'secret'});fetch('https://x')";
+    assert_eq!(runs(&["-e", code]), None);
 }

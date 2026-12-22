@@ -4,6 +4,7 @@
 //! servers. Whatever else runs is somebody's work until proven otherwise, and that proof does
 //! not exist. Nothing here asks Windows, so all of it is tested with invented programs.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Component, Path, PathBuf};
@@ -20,6 +21,7 @@ use crate::reach::stays_here;
 /// An agent can use several test browsers in turn. Between two scripts nobody is connected.
 /// Longer would hide a flood: once 60 of them came within 20 minutes and filled the memory.
 const BROWSER_IS_NEW: Duration = Duration::from_secs(15 * 60);
+const A_MOMENT: Duration = Duration::from_secs(60);
 /// What an idle server may do: a twentieth of one processor core, and write 1 KB each second or a
 /// few lines at once.
 const IDLE_CORE: u32 = 20;
@@ -27,13 +29,20 @@ const IDLE_WRITES: (u64, u64) = (1024, 4096);
 /// Windows counts the time of a processor in such steps. One step alone says nothing.
 const CLOCK_STEP: Duration = Duration::from_micros(15_625);
 
-const BROWSERS: [&str; 3] = ["chrome-headless-shell.exe", "chrome.exe", "msedge.exe"];
+/// The first two are the hidden browser of test tools, with its new and its old name.
+const BROWSERS: [&str; 4] = [
+    "chrome-headless-shell.exe",
+    "headless_shell.exe",
+    "chrome.exe",
+    "msedge.exe",
+];
 const SERVERS: [&str; 2] = ["node.exe", "bun.exe"];
 /// `npm` and Git Bash wait above the server that they started.
 const SHELLS: [&str; 3] = ["cmd.exe", "bash.exe", "sh.exe"];
 /// How the names of other programs begin that a chat starts by itself. One of them can still need
 /// the chat's server.
-const COMMANDS: [&str; 4] = ["node.", "bun.", "deno.", "python"];
+/// The last two hand on its address to other people.
+const COMMANDS: [&str; 6] = ["node.", "bun.", "deno.", "python", "cloudflared.", "ngrok."];
 
 const CLAUDE_PID: &str = "CLAUDE_PID";
 const CLAUDE_CHAT: &str = "CLAUDE_CODE_SESSION_ID";
@@ -42,14 +51,19 @@ const CODEX_CHAT: &str = "CODEX_THREAD_ID";
 const OPEN_CODE_CHAT: &str = "OPENCODE_SESSION_ID";
 /// On what the process manager PM2 keeps running on purpose.
 const PM2: &str = "PM2_HOME";
+/// Arguments for Node.js that are not in the command line.
+const NODE_OPTIONS: &str = "NODE_OPTIONS";
+/// Helpers of a chat can work side by side, each with a test browser of its own.
+const LAST_BROWSERS: usize = 5;
 /// What is read of a program's environment, and nothing else.
-pub const VARIABLES: [&str; 6] = [
+pub const VARIABLES: [&str; 7] = [
     CLAUDE_PID,
     CLAUDE_CHAT,
     T3_CHAT,
     CODEX_CHAT,
     OPEN_CODE_CHAT,
     PM2,
+    NODE_OPTIONS,
 ];
 
 /// A program and everything below it.
@@ -123,15 +137,14 @@ fn browser(case: &Case, top: &Running) -> Option<Family> {
     if !members.iter().all(is_part) {
         return None;
     }
-    let is_hidden = top.name == BROWSERS[0]
-        || details.has_argument("--headless") && is_throwaway(case, &details);
+    let is_hidden = details.has_argument("--headless") && is_throwaway(case, &details);
     let ports = case.now.ports(top.id);
     // Without a port only the program that started it could use it, and that one is gone.
     if !is_hidden || ports.is_empty() || !details.is_ordinary() {
         return None;
     }
     let (app, chat) = details.app()?;
-    let used = details.claude_chat().and_then(|chat| case.chats.used(chat));
+    let used = last_used(case, &details);
     let stays = if is_connected(case, &members, &[]) {
         Some(Stays::Connected)
     } else if age(top, case.time)? < BROWSER_IS_NEW {
@@ -169,13 +182,14 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         let details = (case.read)(member)?;
         let name = &*member.name;
         let allowed = if SHELLS.contains(&name) {
-            // One that a person types in has no command. With more than one child it does
-            // something else too.
-            has_one_child(case, member, &members)
-                && (name != "cmd.exe" || details.has_argument("/c"))
+            // With more than one child it does something else too.
+            has_one_child(case, member, &members) && details.is_command(name)
         } else if SERVERS.contains(&name) {
             // With a debugger, any script listens.
-            !details.has_argument("--inspect") && !details.variables.contains_key(PM2)
+            let options = details.variable(NODE_OPTIONS).unwrap_or_default();
+            !details.has_argument("--inspect")
+                && !options.contains("--inspect")
+                && !details.variables.contains_key(PM2)
         } else {
             name == "esbuild.exe"
         };
@@ -196,7 +210,7 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
     {
         return None;
     }
-    let used = case.chats.used(&session);
+    let used = last_used(case, details);
     let stays = if case.chats.unclear || used.is_none() || is_unlisted(case, top, details) {
         Some(Stays::Unchecked)
     } else if used.is_some_and(|used| !is_quiet(used, case.time)) {
@@ -249,17 +263,38 @@ pub fn started(program: &Running) -> Option<u64> {
     (program.created / 10_000).checked_sub(TO_1970)
 }
 
+/// When its Claude chat was last used. `/branch` goes on in the same Claude Code with a new chat.
+fn last_used(case: &Case, details: &Details) -> Option<u64> {
+    let used = case.chats.used(details.claude_chat()?)?;
+    let same_claude = case
+        .chats
+        .open
+        .iter()
+        .filter(|chat| details.is_from(chat.program));
+    same_claude
+        .map(|chat| case.chats.used_now(chat))
+        .fold(used, u64::max)
+        .into()
+}
+
 fn has_window(case: &Case, members: &[Running]) -> bool {
-    members.iter().any(|member| case.now.has_window(member.id))
+    // The window of a terminal keeps the number of the program that opened it, also after that
+    // one has ended.
+    case.now.has_window(members[0].parent)
+        || members.iter().any(|member| case.now.has_window(member.id))
 }
 
 /// Whether anybody outside of the family is or just was connected to it.
 fn is_connected(case: &Case, members: &[Running], browsers: &[Family]) -> bool {
+    let is_left = |browser: &Family| {
+        let is_quiet = browser.used.is_some_and(|used| is_quiet(used, case.time));
+        browser.stays.is_none() && is_quiet
+    };
     let is_nobody = |id: &u32| {
         members.iter().any(|member| member.id == *id)
             || browsers
                 .iter()
-                .any(|browser| browser.stays.is_none() && browser.has(*id))
+                .any(|browser| browser.has(*id) && is_left(browser))
     };
     members.iter().any(|member| {
         let clients = case.now.clients(member.id);
@@ -295,38 +330,37 @@ fn is_working(case: &Case, members: &[Running]) -> bool {
 /// Claude Code lists all of its open chats. If the one that started the server runs and is not in
 /// the list, then nobody knows what else is missing there.
 fn is_unlisted(case: &Case, top: &Running, server: &Details) -> bool {
-    let owner = |id: u32| server.variable(CLAUDE_PID) == Some(&id.to_string());
     let mut programs = case.now.programs.iter();
-    programs.any(|program| owner(program.id) && program.created <= top.created)
-        && !case.chats.open.iter().any(|chat| owner(chat.program))
+    programs.any(|program| server.is_from(program.id) && program.created <= top.created)
+        && !case
+            .chats
+            .open
+            .iter()
+            .any(|chat| server.is_from(chat.program))
 }
 
-/// The person can go on in a new chat in the same window. And a new chat in the same project
-/// finds the server running and uses it.
+/// A new chat in the same project finds the server running and uses it.
 fn is_used_by_another_chat(case: &Case, server: &Details) -> bool {
     let home = ai_apps::real(&case.places.home);
     let folder = ai_apps::real(&server.folder);
-    let owner = server.variable(CLAUDE_PID);
     case.chats.open.iter().any(|chat| {
         let other = ai_apps::real(&chat.folder);
         // A chat in the home folder does not work on everything below it.
         let is_near = ai_apps::inside(&other, &folder)
             || ai_apps::inside(&folder, &other) && !ai_apps::inside(&home, &other);
-        let is_owner = owner == Some(&chat.program.to_string());
-        (is_owner || is_near) && case.chats.is_in_use(chat, case.time)
+        is_near && !is_quiet(case.chats.used_now(chat), case.time)
     })
 }
 
 /// An agent can come back to its test browser after a long pause, with a new script. Nothing shows
 /// that, but it comes back to the last one that it started.
 fn keep_last_browsers(case: &Case, browsers: &mut [Family]) {
-    let mut last: BTreeMap<String, u64> = BTreeMap::new();
-    for browser in browsers.iter() {
-        let started = last.entry(browser.chat.clone()).or_default();
-        *started = browser.top().created.max(*started);
-    }
+    browsers.sort_by_key(|browser| Reverse(browser.top().created));
+    let mut newer: BTreeMap<String, usize> = BTreeMap::new();
     for browser in browsers {
-        if browser.stays.is_none() && last[&browser.chat] == browser.top().created {
+        let newer = newer.entry(browser.chat.clone()).or_default();
+        *newer += 1;
+        if browser.stays.is_none() && *newer <= LAST_BROWSERS {
             browser.stays = match browser.used {
                 Some(used) if is_quiet(used, case.time) => None,
                 Some(_) => Some(Stays::ChatInUse),
@@ -342,6 +376,7 @@ fn keep_together(case: &Case, servers: &mut [Family], browsers: &[Family]) {
     for server in servers.iter() {
         *sessions.entry(server.chat.clone()).or_default() |= server.stays.is_some();
     }
+    let mut is_unknown = false;
     let is_command =
         |program: &&Running| COMMANDS.iter().any(|name| program.name.starts_with(name));
     for program in case.now.programs.iter().filter(is_command) {
@@ -349,16 +384,25 @@ fn keep_together(case: &Case, servers: &mut [Family], browsers: &[Family]) {
         if known.any(|family| family.has(program.id)) || sessions.values().all(|stays| *stays) {
             continue;
         }
-        let details = (case.read)(program);
-        let session = details.as_ref().and_then(Details::claude_chat);
+        let Some(details) = (case.read)(program) else {
+            // It can belong to any chat of this person. One that has just started cannot be read
+            // for a moment, and a short one has ended meanwhile.
+            let is_new = age(program, case.time).is_none_or(|age| age < A_MOMENT);
+            is_unknown |= program.session == case.now.session && !is_new;
+            continue;
+        };
+        let session = details.claude_chat();
         if let Some(stays) = session.and_then(|session| sessions.get_mut(session)) {
             *stays = true;
         }
     }
     for server in servers {
-        if sessions[&server.chat] {
-            server.stays = server.stays.or(Some(Stays::Together));
-        }
+        let reason = if sessions[&server.chat] {
+            Some(Stays::Together)
+        } else {
+            is_unknown.then_some(Stays::Unchecked)
+        };
+        server.stays = server.stays.or(reason);
     }
 }
 
@@ -376,11 +420,28 @@ impl Details {
         self.arguments.iter().skip(1).any(is_it)
     }
 
+    /// Whether this shell runs a command. A person types in the others.
+    fn is_command(&self, name: &str) -> bool {
+        let mut arguments = self.arguments.iter().skip(1).map(String::as_str);
+        if name == "cmd.exe" {
+            return arguments.any(|argument| argument.eq_ignore_ascii_case("/c"));
+        }
+        let options: Vec<&str> = arguments.take_while(|one| one.starts_with('-')).collect();
+        // Such as `-i` or `-li`.
+        let is_typed = |option: &&str| !option.starts_with("--") && option.contains('i');
+        !options.iter().any(is_typed) && self.arguments.len() > options.len() + 1
+    }
+
+    /// Whether the Claude Code with this number started it.
+    fn is_from(&self, claude: u32) -> bool {
+        self.variable(CLAUDE_PID) == Some(&claude.to_string())
+    }
+
     fn variable(&self, name: &str) -> Option<&str> {
         self.variables.get(name).map(String::as_str)
     }
 
-    /// Both marks are only on what a chat started. One alone is also on helpers of the app.
+    /// Both marks are only on commands and hooks of a chat. One alone is also on helpers of the app.
     fn claude_chat(&self) -> Option<&str> {
         self.variable(CLAUDE_PID)?;
         self.variable(CLAUDE_CHAT)
@@ -410,6 +471,11 @@ impl Details {
     fn runs(&self) -> Option<String> {
         let mut arguments = self.arguments.iter().skip(1);
         let script = Path::new(arguments.find(|argument| !argument.starts_with('-'))?);
+        // It can also be the text of a program, with a password in it.
+        let file = self.folder.join(script);
+        if !stays_here(&file) || !file.is_file() {
+            return None;
+        }
         let mut parts = Vec::new();
         for part in script.components() {
             // The start files of npm go up from their own folder first.
@@ -423,11 +489,7 @@ impl Details {
         match packages.map(|place| &parts[place + 1..]) {
             Some([scope, name, ..]) if scope.starts_with('@') => Some(format!("{scope}/{name}")),
             Some([name, _, ..]) => Some(name.to_string()),
-            _ => {
-                let file = self.folder.join(script);
-                let is_file = stays_here(&file) && file.is_file();
-                is_file.then(|| parts.last().map(ToString::to_string))?
-            }
+            _ => parts.last().map(ToString::to_string),
         }
     }
 }
@@ -435,7 +497,8 @@ impl Details {
 /// Whether the browser keeps its data in a folder below TEMP, so that nothing of a person is in it.
 fn is_throwaway(case: &Case, details: &Details) -> bool {
     const FOLDER: &str = "--user-data-dir=";
-    let mut arguments = details.arguments.iter();
+    // The browser takes the last one too.
+    let mut arguments = details.arguments.iter().rev();
     let folder = arguments.find_map(|argument| argument.strip_prefix(FOLDER));
     let temp = ai_apps::real(&case.places.temp);
     folder.is_some_and(|folder| {

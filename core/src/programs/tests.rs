@@ -16,7 +16,7 @@ use tempfile::TempDir;
 use super::details::details;
 use super::reach::{OnlyJob, Reach};
 use super::shown::Stays;
-use super::stop::{Held, NotHeld};
+use super::stop::Held;
 use super::world::{Running, World};
 use super::{Look, look};
 use crate::ai_apps::Places;
@@ -233,7 +233,7 @@ fn runs(program: &Running) -> bool {
     find(program.id).is_some_and(|now| now.is(program))
 }
 
-fn refusal(members: &[&Running], reach: &Reach) -> Option<NotHeld> {
+fn refusal(members: &[&Running], reach: &Reach) -> Option<Stays> {
     Held::open(members.iter().copied(), reach).err()
 }
 
@@ -333,7 +333,7 @@ fn refuses_what_is_not_the_program_that_was_seen() {
     assert_eq!(refusal(&[&program.running], &stage.reach), None);
     let mut other = program.running.clone();
     other.created -= 1;
-    assert_eq!(refusal(&[&other], &stage.reach), Some(NotHeld::Changed));
+    assert_eq!(refusal(&[&other], &stage.reach), Some(Stays::Changed));
     assert!(runs(&program.running));
 }
 
@@ -345,13 +345,13 @@ fn refuses_a_program_that_has_ended() {
     // `Child` still holds it, so Windows still opens it.
     program.child.wait().unwrap();
     let refused = refusal(&[&program.running], &stage.reach);
-    assert_eq!(refused, Some(NotHeld::Changed));
+    assert_eq!(refused, Some(Stays::Changed));
     assert!(details(&program.running, &[]).is_none());
     let Pretend { child, running } = program;
     drop(child);
     assert!(details(&running, &[]).is_none());
     let refused = refusal(&[&running], &stage.reach);
-    assert_eq!(refused, Some(NotHeld::Changed));
+    assert_eq!(refused, Some(Stays::Changed));
 }
 
 #[test]
@@ -384,6 +384,24 @@ fn stops_a_left_server_and_nothing_else() {
     // It is gone, so the same number cannot stop anything any more.
     let again = look.stop(&[old], &left.places, &left.stage.reach);
     assert_eq!((again[0].count, again[0].stays), (0, Some(Stays::Changed)));
+}
+
+#[test]
+fn never_stops_a_row_that_was_shown_as_staying() {
+    let left = Left::new();
+    let look = left.look();
+    let rows = look.shown().rows;
+    let id = rows.iter().find(|row| row.stays.is_some()).unwrap().id;
+    // Its chat gets quiet after the look.
+    let chats = left.places.home.join(".claude/projects/C--app");
+    for file in fs::read_dir(chats).unwrap() {
+        let night = Duration::from_secs(9 * 60 * 60);
+        set_time(&file.unwrap().path(), SystemTime::now() - night);
+    }
+    let results = look.stop(&[id], &left.places, &left.stage.reach);
+    let outcome = (results[0].count, results[0].stays);
+    assert_eq!(outcome, (0, Some(Stays::ChatInUse)));
+    assert!(runs(&left.new));
 }
 
 #[test]
@@ -420,7 +438,7 @@ fn reaches_only_programs_in_its_own_job() {
     for stranger in [&outside, &me] {
         // One stranger is enough to leave the others alone.
         for members in [&[stranger][..], &[&inside, stranger]] {
-            assert_eq!(refusal(members, &stage.reach), Some(NotHeld::OutOfReach));
+            assert_eq!(refusal(members, &stage.reach), Some(Stays::Refused));
         }
     }
     assert!(runs(&inside) && runs(&outside));

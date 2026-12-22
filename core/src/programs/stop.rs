@@ -9,17 +9,8 @@ use windows::Win32::System::Threading::{
 
 use super::handle::Handle;
 use super::reach::Reach;
+use super::shown::Stays;
 use super::world::Running;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NotHeld {
-    /// One of them has ended.
-    Changed,
-    /// Windows does not let us look at one of them, or stop it.
-    Unchecked,
-    /// This build may not stop one of them.
-    OutOfReach,
-}
 
 /// Programs that are held open. Until they are let go, their numbers go to nobody else, so
 /// `World::below` still finds what they started after they ended.
@@ -30,17 +21,17 @@ impl Held {
     pub fn open<'a>(
         members: impl Iterator<Item = &'a Running>,
         reach: &Reach,
-    ) -> Result<Held, NotHeld> {
+    ) -> Result<Held, Stays> {
         let rights = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE | PROCESS_TERMINATE;
         let mut held = Vec::new();
         for program in members {
             let handle = Handle::open(program, rights)?;
             if !reach.holds(&handle) {
-                return Err(NotHeld::OutOfReach);
+                return Err(Stays::Refused);
             }
             // Somebody else can hold an ended program open, so it can still be here.
             if handle.ends_within(0) {
-                return Err(NotHeld::Changed);
+                return Err(Stays::Changed);
             }
             held.push((program.clone(), handle));
         }

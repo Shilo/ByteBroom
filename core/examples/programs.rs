@@ -25,6 +25,6 @@ fn main() {
         println!("{what}: {count}, {} MB", memory >> 20);
     }
     for app in shown.apps {
-        println!("{:?}: {} MB, {:?}", app.app, app.memory >> 20, app.most);
+        println!("{:?}: {} MB", app.app, app.memory >> 20);
     }
 }

@@ -151,7 +151,10 @@ fn copy_of(program: &Path, what: &[&str]) -> Command {
 }
 
 fn start_and_leave(what: &str) -> Result<()> {
-    stdin().read_line(&mut String::new())?;
+    // Without a line, this one is not in the job.
+    if stdin().read_line(&mut String::new())? == 0 {
+        return Err("not told to start".into());
+    }
     copy_of(&env::current_exe()?, &[what]).spawn()?;
     Ok(())
 }

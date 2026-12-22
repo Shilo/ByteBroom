@@ -16,8 +16,8 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId,
-    IsWindowVisible, WS_EX_TOOLWINDOW,
+    EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowTextLengthW,
+    GetWindowThreadProcessId, IsWindowVisible, WS_EX_TOOLWINDOW,
 };
 use windows::core::BOOL;
 
@@ -199,9 +199,15 @@ fn is_seen(window: HWND) -> bool {
             GetWindowLongW(window, GWL_EXSTYLE) as u32,
         )
     };
-    // Windows makes such a window for every program in a modern terminal. Nobody can see it.
+    // Windows makes such a window for every program in a console. It can be seen only if it belongs
+    // to the window of a terminal.
     let is_helper = title == 0 && style & WS_EX_TOOLWINDOW.0 != 0;
-    visible && !is_helper
+    if is_helper {
+        // SAFETY: only asks.
+        let terminal = unsafe { GetWindow(window, GW_OWNER) };
+        return terminal.is_ok_and(is_seen);
+    }
+    visible
 }
 
 fn owner(window: HWND) -> u32 {

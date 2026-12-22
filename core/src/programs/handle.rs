@@ -17,26 +17,26 @@ use windows::Win32::UI::Shell::CommandLineToArgvW;
 use windows::core::{PCWSTR, PWSTR};
 
 use super::buffer::Buffer;
-use super::stop::NotHeld;
+use super::shown::Stays;
 use super::world::Running;
 
 pub(super) struct Handle(OwnedHandle);
 
 impl Handle {
     /// Only the program that was seen: its id can have gone to another one since then.
-    pub fn open(program: &Running, rights: PROCESS_ACCESS_RIGHTS) -> Result<Handle, NotHeld> {
+    pub fn open(program: &Running, rights: PROCESS_ACCESS_RIGHTS) -> Result<Handle, Stays> {
         // SAFETY: takes only numbers, and `Handle` closes what it returns.
         let opened = unsafe { OpenProcess(rights, false, program.id) };
         let handle = opened.map_err(|error| match error.code() {
-            code if code == ERROR_INVALID_PARAMETER.to_hresult() => NotHeld::Changed,
-            _ => NotHeld::Unchecked,
+            code if code == ERROR_INVALID_PARAMETER.to_hresult() => Stays::Changed,
+            _ => Stays::Unchecked,
         })?;
         // SAFETY: the handle is new, and nobody else closes it.
         let handle = Handle(unsafe { OwnedHandle::from_raw_handle(handle.0) });
         match handle.created() {
             Some(created) if created == program.created => Ok(handle),
-            Some(_) => Err(NotHeld::Changed),
-            None => Err(NotHeld::Unchecked),
+            Some(_) => Err(Stays::Changed),
+            None => Err(Stays::Unchecked),
         }
     }
 

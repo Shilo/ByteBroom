@@ -1,7 +1,8 @@
 //! Which Claude chats are in use. Reads only what Claude Code writes about its open chats, and
 //! when a chat last wrote something. Never what is in a chat.
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -14,13 +15,26 @@ use crate::walk;
 
 /// People go on with a chat after a night, also if its Claude Code has ended meanwhile.
 const QUIET: Duration = Duration::from_secs(8 * 60 * 60);
+/// The programs that Claude Code can run as. The last two are for the one from npm.
+const CLAUDE: [&str; 3] = ["claude.exe", "node.exe", "bun.exe"];
 
 pub struct Chats {
-    projects: PathBuf,
+    /// One for each project, with the transcripts of its chats.
+    folders: Vec<PathBuf>,
+    /// What was read of a chat. Dozens of programs can belong to one.
+    past: RefCell<HashMap<String, Past>>,
     pub open: Vec<Open>,
     /// Claude Code runs, but what it wrote about a chat cannot be read. Then nobody knows which
     /// chats are open.
     pub unclear: bool,
+}
+
+/// What the files of a chat say.
+#[derive(Clone, Default)]
+struct Past {
+    /// When the chat or one of its helpers last wrote something. `None` if that is not certain.
+    written: Option<u64>,
+    worked_in: Option<PathBuf>,
 }
 
 /// A chat that a running Claude Code has open.
@@ -31,21 +45,29 @@ pub struct Open {
     pub session: String,
     /// The folder it works in.
     pub folder: PathBuf,
-    /// When it last began or ended some work, in milliseconds since 1970.
+    /// When it was last at work, in milliseconds since 1970. A chat that waits for a permission is
+    /// at work too.
     pub since: u64,
 }
 
 pub fn is_quiet(used: u64, now: SystemTime) -> bool {
-    let used = UNIX_EPOCH + Duration::from_millis(used);
     // A date in the future says that a clock was wrong, and nothing about the chat.
-    now.duration_since(used).is_ok_and(|time| time >= QUIET)
+    let used = UNIX_EPOCH.checked_add(Duration::from_millis(used));
+    let quiet_for = used.and_then(|used| now.duration_since(used).ok());
+    quiet_for.is_some_and(|time| time >= QUIET)
 }
 
 impl Chats {
     pub fn read(home: &Path, world: &World) -> Chats {
         let folder = home.join(".claude");
+        let folders = fs::read_dir(claude::projects_root(home)).and_then(|folders| {
+            let folders = folders.map(|folder| Ok(folder?.path()));
+            folders.collect::<Result<_, _>>()
+        });
         let mut chats = Chats {
-            projects: claude::projects_root(home),
+            // Without them, no chat can be found, so none counts as quiet.
+            folders: folders.unwrap_or_default(),
+            past: RefCell::default(),
             open: Vec::new(),
             unclear: false,
         };
@@ -54,7 +76,11 @@ impl Chats {
             chats.unclear = true;
             return chats;
         };
-        for file in files.flatten() {
+        for file in files {
+            let Ok(file) = file else {
+                chats.unclear = true;
+                continue;
+            };
             let path = file.path();
             let id: Option<u32> = path
                 .file_stem()
@@ -72,7 +98,7 @@ impl Chats {
                 // Another program has the number now.
                 Some((created, _)) if created.abs_diff(owner.created) > 10_000 => {}
                 Some((_, chat)) => chats.open.push(chat),
-                None => chats.unclear |= owner.name == "claude.exe",
+                None => chats.unclear |= CLAUDE.contains(&&*owner.name),
             }
         }
         chats
@@ -81,52 +107,82 @@ impl Chats {
     /// When the chat was last used, in milliseconds since 1970. `None` if it wrote nothing that can
     /// be found, so nobody can say.
     pub fn used(&self, session: &str) -> Option<u64> {
-        let written = self.written(session)?;
+        let written = self.past(session).written?;
         let open = self.open.iter().filter(|chat| chat.session == session);
         Some(open.map(|chat| chat.since).fold(written, u64::max))
     }
 
-    /// An open chat that was used not long ago. A new one has written nothing yet.
-    pub fn is_in_use(&self, chat: &Open, now: SystemTime) -> bool {
-        !is_quiet(self.used(&chat.session).unwrap_or(chat.since), now)
-    }
-
-    /// When the chat or one of its helpers last wrote something.
-    fn written(&self, session: &str) -> Option<u64> {
-        let folder = self.folder_of(session)?;
-        let transcript = folder.join(format!("{session}.jsonl"));
-        let own = walk::changed(&fs::metadata(transcript).ok()?);
-        let helpers = folder.join(session);
-        let helpers = helpers
-            .is_dir()
-            .then(|| walk::measure(&helpers, &HashSet::new()).newest);
-        own.max(helpers.flatten())
+    /// When an open chat was last used. A new one has written nothing yet.
+    pub fn used_now(&self, chat: &Open) -> u64 {
+        self.used(&chat.session).unwrap_or(chat.since)
     }
 
     /// The folder the chat was started in, from its first lines.
     pub fn worked_in(&self, session: &str) -> Option<PathBuf> {
-        claude::working_folder(&self.folder_of(session)?, &[session.to_owned()])
+        self.past(session).worked_in
     }
 
-    fn folder_of(&self, session: &str) -> Option<PathBuf> {
+    fn past(&self, session: &str) -> Past {
+        let mut past = self.past.borrow_mut();
+        let past = past.entry(session.to_owned());
+        past.or_insert_with(|| self.read_past(session)).clone()
+    }
+
+    fn read_past(&self, session: &str) -> Past {
         // It comes from a program, so it could be any text, also a path.
         if !claude::is_session(session) {
-            return None;
+            return Past::default();
         }
-        let folders = fs::read_dir(&self.projects).ok()?.flatten();
-        let mut folders = folders.map(|folder| folder.path());
-        folders.find(|folder| folder.join(format!("{session}.jsonl")).is_file())
+        let transcript = format!("{session}.jsonl");
+        // A chat that moved to another folder is in both.
+        let folders = self.folders.iter();
+        let folders: Vec<_> = folders
+            .filter(|folder| folder.join(&transcript).is_file())
+            .collect();
+        let written: Option<Vec<_>> = folders
+            .iter()
+            .map(|folder| written(folder, session))
+            .collect();
+        let first = folders.first();
+        Past {
+            written: written.and_then(|times| times.into_iter().max()),
+            worked_in: first
+                .and_then(|folder| claude::working_folder(folder, &[session.to_owned()])),
+        }
     }
+}
+
+fn written(folder: &Path, session: &str) -> Option<u64> {
+    let transcript = fs::metadata(folder.join(format!("{session}.jsonl"))).ok()?;
+    let own = walk::changed(&transcript);
+    let helpers = folder.join(session);
+    if !helpers.is_dir() {
+        return own;
+    }
+    let helpers = walk::measure(&helpers, &HashSet::new());
+    // One that cannot be read can be at work.
+    helpers
+        .unreadable
+        .is_empty()
+        .then(|| own.max(helpers.newest))?
 }
 
 /// When its Claude Code was started, in the units of `Running::created`, and the chat.
 fn open(program: u32, file: &Value) -> Option<(u64, Open)> {
     let created = file["procStart"].as_str()?.parse().ok()?;
+    let since = if file["status"].as_str()? == "idle" {
+        file["statusUpdatedAt"].as_u64()?
+    } else {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_millis() as u64
+    };
     let chat = Open {
         program,
         session: file["sessionId"].as_str()?.to_owned(),
         folder: file["cwd"].as_str()?.into(),
-        since: file["statusUpdatedAt"].as_u64()?,
+        since,
     };
     Some((created, chat))
 }
@@ -169,6 +225,7 @@ mod tests {
                 "sessionId": CHAT,
                 "procStart": created.to_string(),
                 "cwd": r"C:\app",
+                "status": "idle",
                 "statusUpdatedAt": since.as_millis() as u64,
             });
             self.write(&format!("sessions/{id}.json"), &text.to_string());
@@ -216,11 +273,36 @@ mod tests {
     }
 
     #[test]
+    fn a_chat_that_is_not_idle_is_in_use() {
+        let home = Home::new();
+        home.transcript(&format!("{CHAT}.jsonl"), HOUR * 9);
+        home.session(8, 134_424_170_082_803_796, HOUR * 9);
+        assert_eq!(home.is_quiet(), Some(true));
+        // For example, it waits for a permission since yesterday.
+        let file = home.0.path().join(".claude/sessions/8.json");
+        let text = fs::read_to_string(&file).unwrap();
+        fs::write(&file, text.replace("idle", "busy")).unwrap();
+        assert_eq!(home.is_quiet(), Some(false));
+        // Nanoseconds, or whatever comes next.
+        assert!(!is_quiet(u64::MAX, SystemTime::now()));
+    }
+
+    #[test]
+    fn a_chat_that_moved_to_another_folder_counts_with_its_newest_file() {
+        let home = Home::new();
+        home.transcript(&format!("{CHAT}.jsonl"), HOUR * 9);
+        let moved = home.write(&format!("projects/D--moved/{CHAT}.jsonl"), "{}");
+        assert_eq!(home.is_quiet(), Some(false));
+        set_time(&moved, SystemTime::now() - HOUR * 9);
+        assert_eq!(home.is_quiet(), Some(true));
+    }
+
+    #[test]
     fn a_new_chat_is_in_use_before_it_wrote_anything() {
         let home = Home::new();
         home.session(8, 134_424_170_082_803_796, HOUR);
         let chats = home.chats();
-        assert!(chats.is_in_use(&chats.open[0], SystemTime::now()));
+        assert!(!is_quiet(chats.used_now(&chats.open[0]), SystemTime::now()));
         assert_eq!(chats.open[0].program, 8);
     }
 

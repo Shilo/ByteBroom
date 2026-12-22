@@ -1,6 +1,6 @@
 <h1 align="center">ByteBroom</h1>
 
-<p align="center"><strong>Sweep away dev trash. Turn wasted bytes into free space.</strong></p>
+<p align="center"><strong>Sweep away dev trash and turn wasted bytes into free space.</strong></p>
 
 Find, review, and remove stale AI conversations, Git branches, worktrees, caches, and leftover files across your
 development environment.

@@ -39,6 +39,8 @@ German, French, Korean, Turkish, and Indonesian.
 3. **Confirm.** See what is deleted for good and what goes to the Recycle Bin.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
 
+Programs left running have their own page. Stopping them frees memory, not disk space.
+
 ## Try it
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.12 or newer, and [Rust](https://rustup.rs).
@@ -48,12 +50,12 @@ npm ci
 npm run tauri -- build --no-bundle
 ```
 
-Then open `target/release/bytebroom.exe`. It deletes nothing until you confirm. A scan takes from half a minute to a few minutes,
-depending on how many folders you have and how busy your PC is.
+Then open `target/release/bytebroom.exe`. It deletes and stops nothing until you confirm. A scan takes
+from half a minute to a few minutes, depending on how many folders you have and how busy your PC is.
 
 ## Built to protect your work
 
-- **You decide.** Nothing is deleted without your confirmation.
+- **You decide.** Nothing is deleted or stopped without your confirmation.
 - **Unsaved work stays safe.** Uncommitted changes, unpushed commits, and items in use are protected. Private files such
   as `.env` go to the Recycle Bin with their copy, so you can get them back.
 - **When in doubt, keep it.** If ByteBroom is unsure about an item, it keeps it and tells you why.

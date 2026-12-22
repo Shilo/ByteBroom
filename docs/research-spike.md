@@ -70,7 +70,7 @@ There is no deletion mode setting. The kind of item decides.
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
 | **Data of a test browser** | It is in the TEMP folder, has the shape and name that test tools give it, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
-| **Program left running** | It is a hidden test browser or a server that a chat started, nobody uses it, and its chat is over by every sign. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
+| **Program left running** | It is a hidden test browser or a server that a chat started, and nobody uses it by every sign we have. A server's chat was quiet for 8 hours. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
 
 For every item, right before deleting:

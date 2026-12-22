@@ -18,6 +18,7 @@ const MB = 1024 ** 2;
 
 // Product names are the same in every language.
 const APPS: Record<App, string> = { t3: 'T3 Code', claude: 'Claude Code', codex: 'Codex', openCode: 'OpenCode' };
+export const appName = (app: App) => APPS[app];
 
 export const isHidden = (view: View) => view.found && view.groups.every((group) => group.items.length === 0);
 

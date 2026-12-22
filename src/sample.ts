@@ -63,7 +63,7 @@ const inApp = (app: App, name: string, bytes: number) =>
 const inCopy = (owner: Item, name: string, bytes: number, keep: Keep | null = null) =>
   item('packages', name, owner.project, bytes, { copy: owner.name, path: `${owner.path}\\${name}`, keep });
 
-function busyPc(): Item[] {
+export function busyPc(): Item[] {
   const items: Item[] = [];
   const copies = Array.from({ length: 75 }, (_, i) => copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
   items.push(...copies);

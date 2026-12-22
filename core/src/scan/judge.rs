@@ -181,7 +181,7 @@ impl<'a> Judge<'a> {
             } else if self.linked.contains(&id) {
                 Some(Keep::Linked)
             } else {
-                self.is_busy(&size).then_some(Keep::Busy)
+                self.is_busy(size.newest).then_some(Keep::Busy)
             };
             // Copies share their project's heading, so the row has to say which copy it is.
             let is_copy = self.copies.contains_key(&checkout);
@@ -203,6 +203,9 @@ impl<'a> Judge<'a> {
         let project_changed = self.tree.size(checkout, &others).newest;
         for item in &mut items {
             item.project_changed = project_changed;
+            // A session that works in the project needs its packages, even when they are old.
+            let is_busy = self.is_busy(project_changed).then_some(Keep::Busy);
+            item.keep = item.keep.or(is_busy);
         }
         self.counted.lock().unwrap().extend(accepted);
         items
@@ -248,7 +251,7 @@ impl<'a> Judge<'a> {
             loose,
         } = facts;
         // Packages count here too: a running build is a sign of work.
-        let is_busy = || self.is_busy(&self.tree.size(id, &HashSet::new()));
+        let is_busy = || self.is_busy(self.tree.size(id, &HashSet::new()).newest);
         [
             (!place.belongs_to(folder), Keep::Unknown),
             (place.is_locked(), Keep::Locked),
@@ -322,8 +325,8 @@ impl<'a> Judge<'a> {
             .collect())
     }
 
-    fn is_busy(&self, size: &Size) -> bool {
-        size.newest.is_some_and(|newest| newest > self.busy_since)
+    fn is_busy(&self, changed: Option<u64>) -> bool {
+        changed.is_some_and(|changed| changed > self.busy_since)
     }
 
     /// The main project folder: for a copy, the one it was made from.

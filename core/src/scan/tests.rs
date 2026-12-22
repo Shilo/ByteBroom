@@ -469,6 +469,25 @@ fn keeps_a_copy_that_changed_minutes_ago() {
     assert_eq!(of(&items, Kind::Packages)[0].keep, Some(Keep::Busy));
 }
 
+/// A session that works in a project needs its packages, even when they are old.
+#[test]
+fn keeps_packages_of_a_project_that_changed_minutes_ago() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    let old = SystemTime::now() - Duration::from_secs(90 * 86400);
+    let set = |path: &str, time| {
+        let file = fs::File::options().write(true).open(lab.path(path));
+        file.unwrap().set_modified(time).unwrap();
+    };
+    for file in ["package.json", ".gitignore", "node_modules/x"] {
+        set(&format!("app/{file}"), old);
+    }
+    let keep = || of(&lab.scan_at(SystemTime::now()), Kind::Packages)[0].keep;
+    assert_eq!(keep(), None);
+    set("app/package.json", SystemTime::now());
+    assert_eq!(keep(), Some(Keep::Busy));
+}
+
 #[test]
 fn a_copy_without_its_main_project_is_unchecked_but_has_a_size() {
     let lab = Lab::new();

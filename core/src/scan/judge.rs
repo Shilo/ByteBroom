@@ -10,7 +10,7 @@ use crate::git::checkout::{Place, State, main_of_linked};
 use crate::git::{Answer, Failed, Git, Repo};
 use crate::model::{Item, Keep, Kind};
 use crate::walk::tree::{Id, Tree};
-use crate::walk::{self, Size};
+use crate::walk::{self, Size, packages};
 
 /// An agent may still be working where a file changed this recently.
 const BUSY: Duration = Duration::from_secs(10 * 60);
@@ -61,6 +61,7 @@ impl<'a> Judge<'a> {
             if folder.package
                 && !folder.repository
                 && let Some(checkout) = tree.checkout_of(id)
+                && !packages::is_part_of_program(&tree.path(id))
             {
                 candidates.entry(checkout).or_default().push(id);
             }

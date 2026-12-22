@@ -720,6 +720,25 @@ fn keeps_packages_that_another_checkout_links_into() {
 }
 
 #[test]
+fn leaves_out_packages_of_a_finished_program() {
+    let lab = Lab::new();
+    for part in [
+        // npm, as Node.js brings it.
+        "scratch/node/node_modules/npm",
+        // A finished Electron app, and an extension that comes with it.
+        "scratch/chat/resources/app",
+        "scratch/editor/Resources/App/extensions/git",
+        // Only the names are similar.
+        "scratch/resources/app-two",
+    ] {
+        lab.write(&format!("app/{part}/package.json"), "{}");
+        lab.write(&format!("app/{part}/node_modules/dep/index.js"), "x");
+    }
+    let own = "scratch/resources/app-two/node_modules";
+    assert_eq!(lab.packages(), [own]);
+}
+
+#[test]
 fn leaves_out_packages_without_a_project_file() {
     let lab = Lab::new();
     lab.write("app/scratch/node_modules/x", "x");

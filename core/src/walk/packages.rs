@@ -1,6 +1,7 @@
 //! Which folder names mean "a tool can make this again", and the file that proves it.
 
 use std::ffi::OsStr;
+use std::path::Path;
 
 /// Project files worth remembering while a folder is read.
 const EXACT: [&str; 11] = [
@@ -90,6 +91,20 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
         ]),
         _ => false,
     }
+}
+
+/// Whether a folder is a part of a finished program, which stops working without it. Nobody can
+/// install only this part again: it came with the program.
+pub fn is_part_of_program(folder: &Path) -> bool {
+    let above = folder.parent().into_iter().flat_map(Path::components);
+    let above: Vec<_> = above.map(|part| part.as_os_str()).collect();
+    let is = |part: &OsStr, name: &str| part.eq_ignore_ascii_case(name);
+    // An installed package, such as npm in the folder of Node.js.
+    above.iter().any(|part| is(part, "node_modules"))
+        // Where every Electron app has its own files.
+        || above
+            .windows(2)
+            .any(|parts| is(parts[0], "resources") && is(parts[1], "app"))
 }
 
 /// Whether a folder like this can hold files that no tool can make again.

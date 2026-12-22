@@ -938,6 +938,27 @@ fn a_temporary_folder_comes_back_when_the_bin_refuses() {
     assert!(lab.path("home/.t3/userdata/logs/a.log").exists());
 }
 
+#[test]
+fn the_scratch_folder_of_a_running_chat_stays() {
+    let lab = Lab::new();
+    let chat = "0a1b2c3d-0000-4000-8000-000000000001";
+    lab.write(&format!("temp/claude/one/{chat}/scratchpad/plan"), "x");
+    let chat = format!("home/.claude/projects/C--app/{chat}");
+    lab.write(&format!("{chat}.jsonl"), "{}");
+    let scratch = of(&lab.aged(), Kind::Temp).remove(0);
+    assert_eq!(scratch.keep, None);
+    // Claude Code writes to the first one with every step, and to the other for a helper agent.
+    for file in [".jsonl", "/subagents/agent-1.jsonl"] {
+        let file = format!("{chat}{file}");
+        lab.write(&file, "{}");
+        assert_eq!(of(&lab.look(), Kind::Temp)[0].keep, Some(Keep::Busy));
+        let result = lab.clean_one(&scratch, &FakeBin::new());
+        assert_eq!(kept(&result), stays(Keep::Busy));
+        set_time(&lab.path(&file), old());
+    }
+    assert_eq!(lab.clean_one(&scratch, &FakeBin::new()).keep, None);
+}
+
 // Branches
 
 #[test]

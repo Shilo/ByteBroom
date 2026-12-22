@@ -1,6 +1,6 @@
 //! Scratch folders, screenshots, and logs. Only places where an app itself deletes old files.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 
@@ -11,8 +11,8 @@ use super::{
 };
 use crate::clean::set_aside::first_name;
 use crate::model::{App, Item, Keep, Kind};
-use crate::walk;
 use crate::walk::tree::{Tree, is_repository};
+use crate::walk::{self, Size};
 
 /// T3 Code makes these once and then expects them.
 const T3_FOLDERS: [&str; 2] = ["browser-artifacts", "logs"];
@@ -51,7 +51,10 @@ pub fn temp_again(places: &Places, folder: &Path) -> Option<Item> {
         ..Known::default()
     };
     let home = real(&places.home);
-    temp_item(&mut Found::default(), &known, &home, App::Claude, folder)
+    let found = &mut Found::default();
+    let item = temp_item(found, &known, &home, App::Claude, folder)?;
+    let owners = SessionOwners::read(found, &home);
+    Some(chat_keeps(found, &owners, item))
 }
 
 /// Whether the app expects this folder to exist, even if it is empty.
@@ -89,6 +92,15 @@ fn scratch(found: &mut Found, known: &Known, home: &Path, root: &Path) {
     }
 }
 
+/// Not only what a chat wrote here counts: it can work for a long time and need these files later.
+fn chat_keeps(found: &mut Found, owners: &SessionOwners, item: Item) -> Item {
+    let keep = || busy_or_unchecked(&owners.chats(found, Path::new(&item.path)));
+    Item {
+        keep: item.keep.or_else(keep),
+        ..item
+    }
+}
+
 fn scratch_item(
     found: &mut Found,
     known: &Known,
@@ -98,6 +110,7 @@ fn scratch_item(
     part: &Path,
 ) -> Option<Item> {
     let item = temp_item(found, known, home, App::Claude, part)?;
+    let item = chat_keeps(found, owners, item);
     Some(match owners.working_folder(found, part) {
         Some(worked_in) => {
             let (project, project_path) = project_of(home, &worked_in);
@@ -182,13 +195,34 @@ impl SessionOwners {
         let (project, sessions) = &self.projects[*owner];
         claude::working_folder(project, sessions)
     }
+
+    /// What the chats with files in this scratch folder wrote themselves, helper agents included.
+    fn chats(&self, found: &mut Found, scratch: &Path) -> Size {
+        let mut size = Size::default();
+        for folder in found.folders(scratch) {
+            let id = name(&folder);
+            // A chat that moved to another folder is in two projects.
+            let projects = self.projects.iter().filter(|(_, ids)| ids.contains(&id));
+            for (project, _) in projects {
+                let transcript = project.join(format!("{id}.jsonl"));
+                match transcript.symlink_metadata() {
+                    Ok(meta) => size.add_file(&meta),
+                    Err(_) => size.unreadable.push(transcript),
+                }
+                let helpers = project.join(&id);
+                if helpers.is_dir() {
+                    size.add(walk::measure(&helpers, &HashSet::new()));
+                }
+            }
+        }
+        size
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::testing::{Home, set_age};
     use super::*;
-    use std::collections::HashSet;
     use std::fs;
     use std::time::Duration;
 

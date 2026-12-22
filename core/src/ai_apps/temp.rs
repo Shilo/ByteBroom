@@ -2,14 +2,20 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicUsize;
 
 use super::copies::{join_headings, project_of};
 use super::{
     CLAUDE, Found, Known, Places, T3, busy_or_unchecked, claude, for_each, inside, item, name,
-    real, text,
+    real, same, text,
 };
+use crate::clean::set_aside::first_name;
 use crate::model::{App, Item, Keep, Kind};
 use crate::walk;
+use crate::walk::tree::{Tree, is_repository};
+
+/// T3 Code makes these once and then expects them.
+const T3_FOLDERS: [&str; 2] = ["browser-artifacts", "logs"];
 
 pub fn temp(places: &Places, known: &Known) -> Found {
     let home = real(&places.home);
@@ -17,9 +23,10 @@ pub fn temp(places: &Places, known: &Known) -> Found {
     scratch(&mut found, known, &home, &real(&places.temp).join("claude"));
     join_headings(&home, &mut found.items);
 
-    let data = home.join(".t3").join("userdata");
+    let data = t3_data(&home);
     for folder in found.folders(&data) {
-        if matches!(name(&folder).as_str(), "browser-artifacts" | "logs")
+        // Also one that a cleanup renamed and then could not finish.
+        if T3_FOLDERS.contains(&first_name(&name(&folder)))
             && let Some(item) = temp_item(&mut found, known, &home, App::T3, &folder)
         {
             found.items.push(Item {
@@ -30,6 +37,33 @@ pub fn temp(places: &Places, known: &Known) -> Found {
         }
     }
     found
+}
+
+/// Judges one of these folders again, right before it is cleaned.
+pub fn temp_again(places: &Places, folder: &Path) -> Option<Item> {
+    let tree = Tree::walk(&[folder.to_path_buf()], &AtomicUsize::new(0));
+    let above = folder.ancestors().skip(1).filter(|f| is_repository(f));
+    let known = Known {
+        checkouts: above
+            .map(Path::to_path_buf)
+            .chain(tree.repositories())
+            .collect(),
+        ..Known::default()
+    };
+    let home = real(&places.home);
+    temp_item(&mut Found::default(), &known, &home, App::Claude, folder)
+}
+
+/// Whether the app expects this folder to exist, even if it is empty.
+pub fn needs_folder(places: &Places, folder: &Path) -> bool {
+    let data = t3_data(&real(&places.home));
+    T3_FOLDERS
+        .iter()
+        .any(|name| same(folder.as_os_str(), data.join(name).as_os_str()))
+}
+
+fn t3_data(home: &Path) -> PathBuf {
+    home.join(".t3").join("userdata")
 }
 
 /// One row for each folder Claude Code worked in. Its scratch folders are named after a hash of

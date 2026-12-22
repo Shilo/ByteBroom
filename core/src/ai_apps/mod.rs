@@ -17,7 +17,7 @@ use crate::walk::Size;
 
 pub use chats::chats;
 pub use copies::{forgotten, maker};
-pub use temp::temp;
+pub use temp::{needs_folder, temp, temp_again};
 
 const T3: &str = "T3 Code";
 const CODEX: &str = "Codex";

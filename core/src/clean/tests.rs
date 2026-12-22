@@ -1,0 +1,1013 @@
+//! Cleans real throwaway repositories, with a bin that is just another throwaway folder.
+
+use std::fs::{self, File};
+use std::os::windows::fs::OpenOptionsExt;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::process::{Command, Stdio};
+use std::sync::Mutex;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use tempfile::TempDir;
+
+use super::*;
+use crate::model::Event;
+use crate::scan::tests::{Lab, of};
+use set_aside::long;
+
+struct FakeBin {
+    folder: TempDir,
+    room: bool,
+    refuse: Option<NotMoved>,
+    /// Runs when the bin gets the folder, before it takes or refuses it.
+    meanwhile: Box<dyn Fn(&Path) + Sync + Send>,
+    taken: Mutex<Vec<u64>>,
+}
+
+impl Bin for FakeBin {
+    fn has_room(&self, folder: &Path, _bytes: u64) -> bool {
+        assert!(folder.is_dir());
+        self.room
+    }
+
+    fn take(&self, folder: &Path, bytes: u64) -> Result<(), NotMoved> {
+        (self.meanwhile)(folder);
+        if let Some(reason) = self.refuse {
+            return Err(reason);
+        }
+        let mut taken = self.taken.lock().unwrap();
+        fs::rename(folder, self.folder.path().join(taken.len().to_string())).unwrap();
+        taken.push(bytes);
+        Ok(())
+    }
+}
+
+impl FakeBin {
+    fn new() -> FakeBin {
+        FakeBin {
+            folder: tempfile::tempdir().unwrap(),
+            room: true,
+            refuse: None,
+            meanwhile: Box::new(|_| {}),
+            taken: Mutex::default(),
+        }
+    }
+
+    fn refusing(reason: NotMoved) -> FakeBin {
+        FakeBin {
+            refuse: Some(reason),
+            ..FakeBin::new()
+        }
+    }
+
+    fn meanwhile(job: impl Fn(&Path) + Sync + Send + 'static) -> FakeBin {
+        FakeBin {
+            meanwhile: Box::new(job),
+            ..FakeBin::new()
+        }
+    }
+
+    fn path(&self, path: &str) -> PathBuf {
+        self.folder.path().join(path)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.taken.lock().unwrap().is_empty()
+    }
+}
+
+/// Long ago, so that nothing is busy. Always the same, so that it changes nothing twice.
+fn old() -> SystemTime {
+    UNIX_EPOCH + Duration::from_secs(1_700_000_000)
+}
+
+fn set_time(file: &Path, time: SystemTime) {
+    let file = File::options().write(true).open(file).unwrap();
+    file.set_modified(time).unwrap();
+}
+
+/// Makes all files old, except those in repositories.
+fn age(folder: &Path) {
+    for entry in fs::read_dir(folder).unwrap() {
+        let entry = entry.unwrap();
+        let kind = entry.file_type().unwrap();
+        let is_repository = entry.file_name().to_string_lossy().ends_with(".git");
+        if kind.is_dir() && !is_repository {
+            age(&entry.path());
+        } else if kind.is_file() {
+            set_time(&entry.path(), old());
+        }
+    }
+}
+
+impl Lab {
+    fn places(&self) -> Places {
+        Places {
+            home: self.path("home"),
+            temp: self.path("temp"),
+        }
+    }
+
+    /// What the window would show now, with these files as they are.
+    fn look(&self) -> Vec<Item> {
+        let items = Mutex::new(Vec::new());
+        let roots = std::slice::from_ref(&self.root);
+        scan::run_in(roots, &self.places(), &|event| {
+            if let Event::Items { items: found } = event {
+                items.lock().unwrap().extend(found);
+            }
+        });
+        items.into_inner().unwrap()
+    }
+
+    fn aged(&self) -> Vec<Item> {
+        age(&long(&self.root));
+        self.look()
+    }
+
+    fn clean(&self, items: &[Item], bin: &FakeBin) -> Vec<Cleaned> {
+        self.clean_until(items, bin, &AtomicBool::new(false))
+    }
+
+    fn clean_until(&self, items: &[Item], bin: &FakeBin, stop: &AtomicBool) -> Vec<Cleaned> {
+        let events = Mutex::new(Vec::new());
+        run_in(items.to_vec(), &self.places(), bin, stop, &|event| {
+            events.lock().unwrap().push(event);
+        });
+        let mut events = events.into_inner().unwrap();
+        assert!(matches!(events.pop(), Some(CleanEvent::Done { .. })));
+        events
+            .into_iter()
+            .map(|event| match event {
+                CleanEvent::Cleaned { result } => result,
+                CleanEvent::Done { .. } => panic!("done twice"),
+            })
+            .collect()
+    }
+
+    fn clean_one(&self, item: &Item, bin: &FakeBin) -> Cleaned {
+        let mut results = self.clean(std::slice::from_ref(item), bin);
+        assert_eq!(results.len(), 1);
+        results.remove(0)
+    }
+
+    fn ask(&self, folder: &str, args: &[&str]) -> String {
+        let output = Command::new("git")
+            .args(args)
+            .current_dir(self.path(folder))
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    /// Whether Git lists a copy of `app` at this path, even a missing one.
+    fn knows(&self, copy: &str) -> bool {
+        let path = self.path(copy).to_str().unwrap().replace('\\', "/");
+        self.ask("app", &["worktree", "list", "--porcelain"])
+            .lines()
+            .any(|line| line == format!("worktree {path}"))
+    }
+
+    fn has_branch(&self, name: &str) -> bool {
+        !self.ask("app", &["branch", "--list", name]).is_empty()
+    }
+
+    /// Names in the lab's folder that a cleanup left behind.
+    fn set_aside(&self) -> usize {
+        let entries = fs::read_dir(&self.root).unwrap();
+        entries
+            .filter(|entry| {
+                let name = entry.as_ref().unwrap().file_name();
+                name.to_string_lossy().contains("ByteBroom")
+            })
+            .count()
+    }
+}
+
+/// Runs all cases at once, because each one waits for Git most of the time.
+fn each<T: Send>(cases: impl IntoIterator<Item = T>, check: impl Fn(T) + Sync) {
+    std::thread::scope(|scope| {
+        for case in cases {
+            let check = &check;
+            scope.spawn(move || check(case));
+        }
+    });
+}
+
+fn find(items: &[Item], kind: Kind, name: &str) -> Item {
+    let found = items
+        .iter()
+        .find(|item| item.kind == kind && item.name == name);
+    found.unwrap_or_else(|| panic!("no {name}")).clone()
+}
+
+fn kept(result: &Cleaned) -> (Option<Keep>, u64, u64, Option<&str>) {
+    (
+        result.keep,
+        result.freed,
+        result.binned,
+        result.left.as_deref(),
+    )
+}
+
+fn stays(keep: Keep) -> (Option<Keep>, u64, u64, Option<&'static str>) {
+    (Some(keep), 0, 0, None)
+}
+
+// Checking again
+
+#[test]
+fn a_copy_that_changed_after_the_scan_stays() {
+    type Change = fn(&Lab);
+    let changes: [(&str, Keep, Change); 10] = [
+        ("new file", Keep::Changed, |lab| {
+            lab.write("copy/new", "x");
+            set_time(&lab.path("copy/new"), old());
+        }),
+        ("empty new file", Keep::Changed, |lab| {
+            lab.write("copy/new", "");
+            set_time(&lab.path("copy/new"), old());
+        }),
+        ("edited new file", Keep::Changed, |lab| {
+            lab.write("copy/notes", "y");
+            set_time(&lab.path("copy/notes"), old() + Duration::from_secs(1));
+        }),
+        ("renamed new file", Keep::Changed, |lab| {
+            fs::rename(lab.path("copy/notes"), lab.path("copy/other")).unwrap();
+        }),
+        ("edited file", Keep::Edits, |lab| {
+            lab.write("copy/package.json", "[]");
+            set_time(&lab.path("copy/package.json"), old());
+        }),
+        ("new commit", Keep::LooseCommits, |lab| {
+            lab.git("copy", &["commit", "-q", "--allow-empty", "-m", "new"]);
+        }),
+        ("lock", Keep::Locked, |lab| {
+            lab.git("app", &["worktree", "lock", "../copy"]);
+        }),
+        ("busy", Keep::Busy, |lab| lab.write("copy/notes", "x")),
+        ("busy packages", Keep::Busy, |lab| {
+            lab.write("copy/node_modules/x", "x");
+        }),
+        ("project inside", Keep::InnerProject, |lab| {
+            lab.git("copy", &["init", "-q", "scratch/inner"]);
+        }),
+    ];
+    each(changes, |(name, keep, change)| {
+        let lab = Lab::new();
+        lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);
+        lab.write("copy/notes", "x");
+        lab.write("copy/scratch/a", "x");
+        lab.write("copy/node_modules/x", "x");
+        let copy = find(&lab.aged(), Kind::Copies, "copy");
+        assert_eq!(copy.keep, None);
+        change(&lab);
+        let bin = FakeBin::new();
+        assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(keep), "{name}");
+        assert!(bin.is_empty() && lab.knows("copy"), "{name}");
+        assert!(lab.path("copy/node_modules/x").exists(), "{name}");
+    });
+}
+
+#[test]
+fn notices_a_commit_or_lock_that_came_during_the_check() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    let bin = FakeBin::new();
+    let cleaner = Cleaner {
+        git: Git::find(),
+        places: &lab.places(),
+        bin: &bin,
+    };
+    let place = cleaner.git.open(lab.path("copy")).place().unwrap();
+    let commit = cleaner.commit(&place).unwrap();
+    // It has to answer while the copy has another name.
+    fs::rename(lab.path("copy"), lab.path("aside")).unwrap();
+    let check = |commit| {
+        let result = cleaner.check_history(&place, commit);
+        result.err().map(|stays| stays.keep)
+    };
+    assert_eq!(check(&commit), None);
+    assert_eq!(check("another"), Some(Keep::Changed));
+    lab.git("app", &["worktree", "lock", "../copy"]);
+    assert_eq!(check(&commit), Some(Keep::Locked));
+}
+
+#[test]
+fn packages_that_changed_after_the_scan_stay() {
+    type Change = fn(&Lab);
+    let changes: [(&str, Keep, Change); 5] = [
+        ("new file", Keep::Changed, |lab| {
+            lab.write("app/node_modules/y", "x");
+            set_time(&lab.path("app/node_modules/y"), old());
+        }),
+        ("tracked", Keep::Changed, |lab| {
+            lab.git("app", &["add", "-f", "node_modules/x"]);
+        }),
+        ("not ignored", Keep::Changed, |lab| {
+            lab.write("app/.gitignore", "")
+        }),
+        ("project inside", Keep::Changed, |lab| {
+            lab.git("app", &["init", "-q", "node_modules/dep"]);
+        }),
+        ("busy", Keep::Busy, |lab| {
+            lab.write("app/node_modules/x", "x")
+        }),
+    ];
+    each(changes, |(name, keep, change)| {
+        let lab = Lab::new();
+        lab.write("app/node_modules/x", "x");
+        let packages = find(&lab.aged(), Kind::Packages, "node_modules");
+        change(&lab);
+        let result = lab.clean_one(&packages, &FakeBin::new());
+        assert_eq!(kept(&result), stays(keep), "{name}");
+        assert!(lab.path("app/node_modules/x").exists(), "{name}");
+    });
+}
+
+#[test]
+fn a_link_that_took_the_place_of_a_folder_is_not_followed() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("app/node_modules/x", "x");
+    lab.write("temp/claude/one/a", "x");
+    let items = lab.aged();
+    for (folder, moved) in [
+        ("app/node_modules", "moved1"),
+        ("temp/claude/one", "moved2"),
+        ("copy", "moved3"),
+    ] {
+        fs::rename(lab.path(folder), lab.path(moved)).unwrap();
+        lab.junction(folder, moved);
+    }
+    let bin = FakeBin::new();
+    let results = lab.clean(&items, &bin);
+    assert_eq!(results.len(), 3);
+    for result in &results {
+        assert_eq!(kept(result), stays(Keep::Changed));
+    }
+    assert!(lab.path("moved1/x").exists() && lab.path("moved2/a").exists());
+    assert!(lab.path("moved3/package.json").exists() && bin.is_empty());
+}
+
+// Copies
+
+#[test]
+fn a_copy_goes_to_the_bin_whole_and_only_its_packages_are_deleted() {
+    let lab = Lab::new();
+    for name in ["copy", "second", "missing"] {
+        lab.copy(name);
+    }
+    fs::rename(lab.path("missing"), lab.path("elsewhere")).unwrap();
+    lab.write("copy/.env", "secret");
+    lab.write("copy/src/new.txt", "new");
+    lab.write("copy/scratch/a/b", "12345");
+    fs::create_dir_all(lab.path("copy/scratch/empty")).unwrap();
+    // Not one of the folders that belong to Windows.
+    lab.write("copy/Windows/tool", "x");
+    lab.write("copy/node_modules/dep/index.js", "1234567890");
+    lab.write("copy/tool/Cargo.toml", "");
+    lab.write("copy/tool/target/debug/x", "12345");
+    let copy = find(&lab.aged(), Kind::Copies, "copy");
+    assert_eq!(copy.keep, None);
+
+    let bin = FakeBin::new();
+    let result = lab.clean_one(&copy, &bin);
+    assert_eq!(kept(&result), (None, 15, copy.bytes, None));
+    assert_eq!(*bin.taken.lock().unwrap(), [copy.bytes]);
+    assert!(!lab.path("copy").exists());
+    assert_eq!(lab.set_aside(), 0);
+    for (file, text) in [
+        (".env", "secret"),
+        ("src/new.txt", "new"),
+        ("scratch/a/b", "12345"),
+        ("package.json", "{}"),
+        ("Windows/tool", "x"),
+    ] {
+        assert_eq!(fs::read_to_string(bin.path("0").join(file)).unwrap(), text);
+    }
+    assert!(bin.path("0/scratch/empty").is_dir());
+    assert!(!bin.path("0/node_modules").exists());
+    assert!(!bin.path("0/tool/target").exists());
+
+    assert!(!lab.knows("copy") && lab.has_branch("copy"));
+    assert!(lab.knows("second") && lab.knows("missing"));
+    assert!(lab.path("second/package.json").exists());
+}
+
+#[test]
+fn a_copy_of_a_bare_repository_can_go() {
+    let lab = Lab::new();
+    lab.git("app", &["branch", "done"]);
+    lab.git("app", &["clone", "-q", "--bare", ".", "../store.git"]);
+    lab.git("store.git", &["worktree", "add", "-q", "-b", "x", "../x"]);
+    let mut items = lab.aged();
+    items.retain(|item| item.project == "store.git");
+    assert_eq!(items.len(), 2);
+    for result in lab.clean(&items, &FakeBin::new()) {
+        assert_eq!(result.keep, None);
+    }
+    let list = lab.ask("store.git", &["worktree", "list"]);
+    assert_eq!(list.lines().count(), 1);
+    let branches = lab.ask("store.git", &["branch", "--format=%(refname:short)"]);
+    assert_eq!(branches.lines().collect::<Vec<_>>(), ["main", "x"]);
+}
+
+#[test]
+fn a_copy_stays_when_its_packages_have_to() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "x");
+    lab.write("copy/tool/Cargo.toml", "");
+    lab.write("copy/tool/target/x", "x");
+    lab.write("other/link", "x");
+    let copy = find(&lab.aged(), Kind::Copies, "copy");
+
+    set_time(&lab.path("copy/tool/target/x"), SystemTime::now());
+    let result = lab.clean_one(&copy, &FakeBin::new());
+    assert_eq!(kept(&result), stays(Keep::Busy));
+    assert!(lab.path("copy/node_modules/x").exists());
+
+    // A link from another folder is found by the scan, for the copy too.
+    lab.junction("other/node_modules", "copy/node_modules");
+    let items = lab.aged();
+    for item in &items {
+        let result = lab.clean_one(item, &FakeBin::new());
+        if item.name.contains("target") {
+            assert_eq!(result.keep, None);
+        } else {
+            assert_eq!(kept(&result), stays(Keep::Linked));
+        }
+    }
+    assert!(lab.path("copy/node_modules/x").exists());
+}
+
+#[test]
+fn without_room_a_copy_keeps_even_its_packages() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "x");
+    let copy = find(&lab.aged(), Kind::Copies, "copy");
+    let bin = FakeBin {
+        room: false,
+        ..FakeBin::new()
+    };
+    assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(Keep::BinFull));
+    assert!(lab.path("copy/node_modules/x").exists());
+    assert_eq!(find(&lab.look(), Kind::Copies, "copy").keep, None);
+}
+
+#[test]
+fn a_copy_comes_back_when_the_bin_refuses() {
+    let reasons = [
+        (NotMoved::Full, Keep::BinFull),
+        (NotMoved::InUse, Keep::InUse),
+        (NotMoved::Failed, Keep::Failed),
+    ];
+    each(reasons, |(reason, keep)| {
+        let lab = Lab::new();
+        lab.copy("copy");
+        lab.write("copy/.env", "x");
+        lab.write("copy/node_modules/x", "12345");
+        let copy = find(&lab.aged(), Kind::Copies, "copy");
+        let result = lab.clean_one(&copy, &FakeBin::refusing(reason));
+        assert_eq!(kept(&result), (Some(keep), 5, 0, None));
+        assert!(lab.path("copy/.env").exists() && lab.knows("copy"));
+        assert!(!lab.path("copy/node_modules").exists());
+        // Nothing else changed, so it can be cleaned right away.
+        assert_eq!(lab.clean_one(&copy, &FakeBin::new()).keep, None);
+    });
+}
+
+#[test]
+fn a_folder_that_left_although_the_bin_failed_is_not_put_back() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "12345");
+    lab.write("temp/claude/one/a", "x");
+    let items = lab.aged();
+    let bin_folder = lab.path("home/bin");
+    fs::create_dir_all(&bin_folder).unwrap();
+    for (kind, freed) in [(Kind::Copies, 5), (Kind::Temp, 0)] {
+        let moved = bin_folder.join(freed.to_string());
+        let bin = FakeBin {
+            refuse: Some(NotMoved::Failed),
+            ..FakeBin::meanwhile(move |folder| fs::rename(folder, &moved).unwrap())
+        };
+        let item = &of(&items, kind)[0];
+        let result = lab.clean_one(item, &bin);
+        assert_eq!(kept(&result), (Some(Keep::Failed), freed, 0, None));
+        assert!(!Path::new(&item.path).exists());
+    }
+    // Nobody knows where the copy is, so Git does not forget it either.
+    assert!(lab.knows("copy") && lab.set_aside() == 0);
+    assert!(bin_folder.join("5/package.json").exists());
+}
+
+#[test]
+fn never_replaces_what_took_the_old_name() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/.env", "old");
+    lab.write("temp/claude/one/a", "old");
+    let items = lab.aged();
+    for (item, file) in [
+        (find(&items, Kind::Copies, "copy"), ".env"),
+        (of(&items, Kind::Temp)[0].clone(), "a"),
+    ] {
+        let folder = PathBuf::from(&item.path);
+        let new = folder.join(file);
+        let bin = FakeBin {
+            refuse: Some(NotMoved::InUse),
+            ..FakeBin::meanwhile(move |_| {
+                fs::create_dir(&folder).unwrap();
+                fs::write(folder.join("new"), "new").unwrap();
+            })
+        };
+        let result = lab.clean_one(&item, &bin);
+        assert_eq!(result.keep, Some(Keep::InUse));
+        let left = PathBuf::from(result.left.unwrap());
+        assert_eq!(left, PathBuf::from(format!("{} (ByteBroom)", item.path)));
+        assert_eq!(fs::read_to_string(left.join(file)).unwrap(), "old");
+        assert!(!new.exists() && new.with_file_name("new").exists());
+    }
+}
+
+#[test]
+fn says_so_when_git_does_not_forget_the_copy() {
+    // Locked in the last moment, or something new in the old place.
+    for lock in [true, false] {
+        let lab = Lab::new();
+        lab.copy("copy");
+        let copy = find(&lab.aged(), Kind::Copies, "copy");
+        let (app, path) = (lab.path("app"), lab.path("copy"));
+        let bin = FakeBin::meanwhile(move |_| {
+            if lock {
+                let locked = Command::new("git")
+                    .args(["worktree", "lock", "../copy"])
+                    .current_dir(&app)
+                    .status();
+                assert!(locked.unwrap().success());
+            } else {
+                fs::create_dir(&path).unwrap();
+            }
+        });
+        let result = lab.clean_one(&copy, &bin);
+        let expected = (Some(Keep::Refused), 0, copy.bytes, None);
+        assert_eq!(kept(&result), expected);
+        assert!(bin.path("0/package.json").exists() && lab.knows("copy"));
+        assert_eq!(lab.path("copy").exists(), !lock);
+    }
+}
+
+// In use
+
+#[test]
+fn everything_a_program_uses_stays_as_it_was() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/src/open", "x");
+    lab.write("app/node_modules/dep/open", "x");
+    lab.write("temp/claude/one/open", "x");
+    let items = lab.aged();
+    assert_eq!(items.len(), 3);
+    let files = [
+        "copy/src/open",
+        "app/node_modules/dep/open",
+        "temp/claude/one/open",
+    ];
+
+    let open = files.map(|file| File::open(lab.path(file)).unwrap());
+    let bin = FakeBin::new();
+    for result in lab.clean(&items, &bin) {
+        assert_eq!(kept(&result), stays(Keep::InUse));
+    }
+    drop(open);
+
+    let folders = files.map(|file| lab.path(file).parent().unwrap().to_path_buf());
+    let mut working = folders.map(|folder| {
+        let command = &mut Command::new("ping");
+        let command = command.args(["-n", "60", "127.0.0.1"]).current_dir(folder);
+        command.stdout(Stdio::null()).spawn().unwrap()
+    });
+    // Until the programs really run.
+    std::thread::sleep(Duration::from_secs(1));
+    let results = lab.clean(&items, &bin);
+    for program in &mut working {
+        program.kill().unwrap();
+        program.wait().unwrap();
+    }
+    for result in &results {
+        assert_eq!(kept(result), stays(Keep::InUse));
+    }
+
+    assert!(bin.is_empty() && lab.knows("copy"));
+    assert!(files.iter().all(|file| lab.path(file).exists()));
+    assert_eq!(
+        items.iter().map(|item| &item.path).collect::<HashSet<_>>(),
+        lab.look().iter().map(|item| &item.path).collect()
+    );
+    for result in lab.clean(&items, &bin) {
+        assert_eq!(result.keep, None);
+    }
+}
+
+// Packages
+
+#[test]
+fn deletes_read_only_files_and_long_paths_but_nothing_behind_a_link() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/dep/read-only", "12345");
+    lab.write("outside/file", "x");
+    lab.junction("app/node_modules/link", "outside");
+    lab.junction("app/node_modules/broken", "nowhere");
+    let long_folder = long(&lab.path("app/node_modules"))
+        .join("a".repeat(150))
+        .join("b".repeat(150));
+    fs::create_dir_all(&long_folder).unwrap();
+    fs::write(long_folder.join("deep"), "12345").unwrap();
+    // Only this form can have such a name.
+    fs::write(long_folder.join("dot."), "12345").unwrap();
+    let items = lab.aged();
+    for path in ["dep/read-only", "dep"] {
+        let path = lab.path("app/node_modules").join(path);
+        let mut rights = fs::metadata(&path).unwrap().permissions();
+        rights.set_readonly(true);
+        fs::set_permissions(path, rights).unwrap();
+    }
+    let packages = find(&items, Kind::Packages, "node_modules");
+    let result = lab.clean_one(&packages, &FakeBin::new());
+    assert_eq!(kept(&result), (None, 15, 0, None));
+    assert!(!lab.path("app/node_modules").exists());
+    assert!(lab.path("outside/file").exists());
+    assert!(lab.path("app/package.json").exists());
+}
+
+#[test]
+fn packages_that_went_away_are_gone() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    let packages = find(&lab.aged(), Kind::Packages, "node_modules");
+    fs::remove_dir_all(lab.path("app/node_modules")).unwrap();
+    let result = lab.clean_one(&packages, &FakeBin::new());
+    assert_eq!(kept(&result), (None, 0, 0, None));
+
+    // The whole project can also just be somewhere else.
+    fs::rename(lab.path("app"), lab.path("moved")).unwrap();
+    let result = lab.clean_one(&packages, &FakeBin::new());
+    assert_eq!(kept(&result), stays(Keep::Changed));
+}
+
+fn rights(path: &Path, change: &[&str]) {
+    let changed = Command::new("icacls").arg(path).args(change).output();
+    assert!(changed.unwrap().status.success());
+}
+
+#[test]
+fn a_partial_failure_reports_what_really_went() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    for project in ["app", "copy"] {
+        lab.write(&format!("{project}/node_modules/dep/gone"), "12345");
+        lab.write(&format!("{project}/node_modules/dep/stuck"), "123");
+    }
+    let items = lab.aged();
+    let (packages, copies) = (of(&items, Kind::Packages), of(&items, Kind::Copies));
+    let packages = packages.iter().find(|item| item.copy.is_none()).unwrap();
+    let everyone = "*S-1-1-0:";
+    let stuck = ["app", "copy"].map(|project| lab.path(project).join("node_modules/dep"));
+    for folder in &stuck {
+        rights(folder, &["/deny", &format!("{everyone}(DC)")]);
+        let file = folder.join("stuck");
+        rights(&file, &["/deny", &format!("{everyone}(DE)")]);
+    }
+    let bin = FakeBin::new();
+    let results = [packages, &copies[0]].map(|item| lab.clean_one(item, &bin));
+    let after = lab.look();
+    for folder in &stuck {
+        rights(folder, &["/reset", "/T"]);
+    }
+
+    for result in &results {
+        assert_eq!(kept(result), (Some(Keep::Failed), 5, 0, None));
+    }
+    assert!(bin.is_empty() && lab.knows("copy"));
+    for folder in &stuck {
+        assert!(folder.join("stuck").exists() && !folder.join("gone").exists());
+    }
+    let left = of(&after, Kind::Packages);
+    assert_eq!(left.iter().map(|item| item.bytes).sum::<u64>(), 6);
+}
+
+#[test]
+fn what_is_left_of_packages_still_counts_as_packages() {
+    let lab = Lab::new();
+    lab.write("app/pyproject.toml", "");
+    lab.write("app/.venv/pyvenv.cfg", "x");
+    lab.write("app/.venv/.gitignore", "*");
+    lab.write("app/.venv/a-file", "12345");
+    lab.write("app/.venv/Lib/open", "123");
+    lab.commit("app");
+    let venv = lab.path("app/.venv");
+    let open = File::options()
+        .read(true)
+        .share_mode(1)
+        .open(venv.join("Lib/open"));
+    let deleted = delete(&venv);
+    drop(open.unwrap());
+    let expected = delete::Deleted {
+        bytes: 5,
+        all: false,
+    };
+    assert_eq!(deleted, expected);
+    let rest = find(&lab.aged(), Kind::Packages, ".venv");
+    assert_eq!((rest.bytes, rest.keep), (5, None));
+    let result = lab.clean_one(&rest, &FakeBin::new());
+    assert_eq!(kept(&result), (None, 5, 0, None));
+}
+
+// Temporary files
+
+#[test]
+fn temporary_files_go_to_the_bin_and_t3_gets_empty_folders_back() {
+    let lab = Lab::new();
+    lab.write("temp/claude/one/deep/a", "x");
+    lab.write("home/.t3/userdata/logs/a.log", "x");
+    lab.write("home/.t3/userdata/browser-artifacts/a.png", "x");
+    let items = lab.aged();
+    assert_eq!(items.len(), 3);
+    let bin = FakeBin::new();
+    for result in lab.clean(&items, &bin) {
+        assert_eq!(kept(&result), (None, 0, 1, None));
+    }
+    assert_eq!(bin.taken.lock().unwrap().len(), 3);
+    assert!(!lab.path("temp/claude/one").exists());
+    for name in ["logs", "browser-artifacts"] {
+        let folder = lab.path("home/.t3/userdata").join(name);
+        assert_eq!(fs::read_dir(folder).unwrap().count(), 0, "{name}");
+    }
+}
+
+#[test]
+fn a_temporary_folder_that_changed_after_the_scan_stays() {
+    type Change = fn(&Lab);
+    let changes: [(&str, Keep, Change); 7] = [
+        ("new file", Keep::Changed, |lab| {
+            lab.write("temp/claude/one/new", "");
+            set_time(&lab.path("temp/claude/one/new"), old());
+        }),
+        ("edited file", Keep::Changed, |lab| {
+            let file = lab.path("temp/claude/one/a");
+            set_time(&file, old() + Duration::from_secs(1));
+        }),
+        ("busy", Keep::Busy, |lab| {
+            lab.write("temp/claude/one/a", "x")
+        }),
+        ("gone", Keep::Changed, |lab| {
+            fs::remove_dir_all(lab.path("temp/claude/one")).unwrap();
+        }),
+        ("project inside", Keep::InnerProject, |lab| {
+            lab.git("temp/claude/one", &["init", "-q", "deep/inner"]);
+        }),
+        ("bare project inside", Keep::InnerProject, |lab| {
+            lab.git("temp/claude/one", &["init", "-q", "--bare", "Windows"]);
+        }),
+        ("project above", Keep::InnerProject, |lab| {
+            lab.git("temp", &["init", "-q"]);
+        }),
+    ];
+    each(changes, |(name, keep, change)| {
+        let lab = Lab::new();
+        lab.write("temp/claude/one/a", "x");
+        let item = find(&lab.aged(), Kind::Temp, "one");
+        change(&lab);
+        let bin = FakeBin::new();
+        assert_eq!(kept(&lab.clean_one(&item, &bin)), stays(keep), "{name}");
+        assert!(bin.is_empty());
+        assert_eq!(lab.path("temp/claude/one/a").exists(), name != "gone");
+    });
+}
+
+#[test]
+fn a_temporary_folder_comes_back_when_the_bin_refuses() {
+    let lab = Lab::new();
+    lab.write("home/.t3/userdata/logs/a.log", "x");
+    let item = find(&lab.aged(), Kind::Temp, "logs");
+    let full = FakeBin {
+        room: false,
+        ..FakeBin::new()
+    };
+    assert_eq!(kept(&lab.clean_one(&item, &full)), stays(Keep::BinFull));
+    let refusing = FakeBin::refusing(NotMoved::Failed);
+    assert_eq!(kept(&lab.clean_one(&item, &refusing)), stays(Keep::Failed));
+    assert!(lab.path("home/.t3/userdata/logs/a.log").exists());
+}
+
+// Branches
+
+#[test]
+fn only_a_branch_that_is_still_finished_goes() {
+    let lab = Lab::new();
+    for name in ["done", "grown", "used"] {
+        lab.git("app", &["branch", name]);
+    }
+    let items = of(&lab.aged(), Kind::Branches);
+    assert_eq!(items.len(), 3);
+    lab.git("app", &["worktree", "add", "-q", "../copy", "used"]);
+    lab.git("app", &["checkout", "-q", "grown"]);
+    lab.commit("app");
+    lab.git("app", &["checkout", "-q", "main"]);
+
+    let results = lab.clean(&items, &FakeBin::new());
+    let keeps: Vec<_> = results.iter().map(|result| result.keep).collect();
+    assert_eq!(keeps, [None, Some(Keep::Changed), Some(Keep::Changed)]);
+    assert!(!lab.has_branch("done"));
+    assert!(lab.has_branch("grown") && lab.has_branch("used"));
+}
+
+#[test]
+fn a_branch_stays_when_git_refuses() {
+    let lab = Lab::new();
+    lab.commit("app");
+    lab.git("app", &["branch", "done"]);
+    // Finished, but `git branch -d` compares with what is checked out.
+    lab.git("app", &["checkout", "-q", "--detach", "HEAD~"]);
+    let done = find(&lab.aged(), Kind::Branches, "done");
+    let result = lab.clean_one(&done, &FakeBin::new());
+    assert_eq!(kept(&result), stays(Keep::Refused));
+    assert!(lab.has_branch("done"));
+}
+
+// Several items
+
+#[test]
+fn cleans_a_whole_project_in_one_run() {
+    let lab = Lab::new();
+    for name in ["one", "two"] {
+        lab.copy(name);
+        lab.write(&format!("{name}/node_modules/x"), "12345");
+        lab.write(&format!("{name}/scratch/try/package.json"), "{}");
+        lab.write(&format!("{name}/scratch/try/node_modules/x"), "12345");
+    }
+    lab.git("app", &["branch", "done"]);
+    let mut items = lab.aged();
+    items.sort_by_key(|item| std::cmp::Reverse(item.id));
+    assert_eq!(items.len(), 7);
+    let all: Vec<_> = items.iter().chain(&items).cloned().collect();
+
+    let bin = FakeBin::new();
+    let results = lab.clean(&all, &bin);
+    // The same number twice is one item.
+    assert_eq!(results.len(), 7);
+    assert!(results.iter().all(|result| result.keep.is_none()));
+    assert_eq!(results.iter().map(|result| result.freed).sum::<u64>(), 20);
+    assert_eq!(bin.taken.lock().unwrap().len(), 2);
+    // The copies' branches stay, and now nothing uses them.
+    let after = lab.look();
+    assert_eq!(after.len(), 2);
+    assert_eq!(of(&after, Kind::Branches).len(), 2);
+
+    // Asked again with the same old answer, nothing else happens.
+    for (item, result) in in_order(items).iter().zip(lab.clean(&all, &bin)) {
+        let gone = item.kind == Kind::Packages && item.copy.is_none();
+        assert_eq!(result.keep.is_none(), gone);
+        assert_eq!((result.freed, result.binned), (0, 0));
+    }
+}
+
+#[test]
+fn stops_after_the_current_item() {
+    let lab = Lab::new();
+    lab.write("temp/claude/one/a", "x");
+    lab.write("temp/claude/two/a", "x");
+    let items = lab.aged();
+    let stop = std::sync::Arc::new(AtomicBool::new(false));
+    let bin = FakeBin::meanwhile({
+        let stop = stop.clone();
+        move |_| stop.store(true, Relaxed)
+    });
+    let results = lab.clean_until(&items, &bin, &stop);
+    assert_eq!(results.len(), 1);
+    assert_eq!(kept(&results[0]), (None, 0, 1, None));
+    assert_eq!(lab.look().len(), 1);
+}
+
+#[test]
+fn never_touches_chats_or_what_has_to_stay() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("app/node_modules/x", "x");
+    lab.write("temp/claude/one/a", "x");
+    let items = lab.aged();
+    assert_eq!(items.len(), 3);
+    let bin = FakeBin::new();
+    for item in &items {
+        let kept_item = Item {
+            keep: Some(Keep::Linked),
+            ..item.clone()
+        };
+        let result = lab.clean_one(&kept_item, &bin);
+        assert_eq!(kept(&result), stays(Keep::Linked));
+        let chat = Item {
+            kind: Kind::Chats,
+            ..item.clone()
+        };
+        let result = lab.clean_one(&chat, &bin);
+        assert_eq!(kept(&result), stays(Keep::OnlyInApp));
+    }
+    assert!(bin.is_empty());
+    // A scan reports its items in any order.
+    for kind in [Kind::Copies, Kind::Packages, Kind::Temp] {
+        let seen = |items: &[Item]| of(items, kind).pop().map(|item| Item { id: 0, ..item });
+        assert_eq!(seen(&lab.look()), seen(&items));
+    }
+}
+
+#[test]
+fn never_runs_a_hook_or_a_configured_program() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.git("app", &["branch", "done"]);
+    lab.git("app", &["branch", "proof"]);
+    let marker = lab.path("marker");
+    lab.trap("copy", &marker);
+    let run = format!(
+        "echo ran >> '{}'",
+        marker.to_str().unwrap().replace('\\', "/")
+    );
+    for event in [
+        "reference-transaction",
+        "post-checkout",
+        "post-index-change",
+    ] {
+        let hook = format!("#!/bin/sh\n{run}\n");
+        lab.write(&format!("app/.git/hooks/{event}"), &hook);
+        lab.git("app", &["config", &format!("hook.a.{event}.event"), event]);
+        lab.git("app", &["config", &format!("hook.a.{event}.command"), &run]);
+    }
+    // Setting the traps already sprang some.
+    let _ = fs::remove_file(&marker);
+    let mut items = lab.aged();
+    items.retain(|item| item.name != "proof");
+    assert_eq!(items.len(), 2);
+    for result in lab.clean(&items, &FakeBin::new()) {
+        assert_eq!(result.keep, None);
+    }
+    assert!(!marker.exists());
+    // Each of the two traps works by itself.
+    lab.try_git("app", &["-c", "core.hooksPath=/dev/null", "branch", "a"]);
+    assert!(marker.exists());
+    fs::remove_file(&marker).unwrap();
+    lab.git(
+        "app",
+        &["config", "--remove-section", "hook.a.reference-transaction"],
+    );
+    lab.try_git("app", &["branch", "b"]);
+    assert!(marker.exists());
+}
+
+// Stopped half way, as by a power cut
+
+#[test]
+fn the_next_scan_shows_what_a_stopped_cleanup_left() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/.env", "x");
+    lab.write("copy/node_modules/x", "x");
+    lab.write("temp/claude/one/a", "x");
+    lab.write("home/.t3/userdata/logs/a.log", "x");
+    let items = lab.aged();
+    assert_eq!(items.len(), 4);
+    for item in items.iter().filter(|item| item.kind != Kind::Packages) {
+        let bin = FakeBin::meanwhile(|_| panic!("power cut"));
+        assert!(catch_unwind(AssertUnwindSafe(|| lab.clean_one(item, &bin))).is_err());
+    }
+
+    let after = lab.look();
+    assert_eq!(after.len(), 3);
+    for item in &after {
+        assert!(item.path.ends_with(" (ByteBroom)"), "{}", item.path);
+    }
+    // Git still means the old folder, so the copy stays until a person looks.
+    let copy = find(&after, Kind::Copies, "copy");
+    assert_eq!(copy.keep, Some(Keep::Unknown));
+    assert!(Path::new(&copy.path).join(".env").exists());
+    fs::rename(&copy.path, lab.path("copy")).unwrap();
+    assert_eq!(find(&lab.look(), Kind::Copies, "copy").keep, None);
+
+    let temp = of(&after, Kind::Temp);
+    let bin = FakeBin::new();
+    for result in lab.clean(&temp, &bin) {
+        assert_eq!(kept(&result), (None, 0, 1, None));
+    }
+}
+
+#[test]
+fn packages_in_a_copy_that_was_left_can_still_go() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/node_modules/x", "x");
+    fs::rename(lab.path("copy"), lab.path("copy (ByteBroom)")).unwrap();
+    let packages = find(&lab.aged(), Kind::Packages, "node_modules");
+    let result = lab.clean_one(&packages, &FakeBin::new());
+    assert_eq!(kept(&result), (None, 1, 0, None));
+}

@@ -1,9 +1,15 @@
-<h1 align="center">ByteBroom</h1>
+<h1 align="center">
+  <a href="https://github.com/Shilo/ByteBroom/releases/latest">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="public/brand/stacked.svg">
+      <img src="public/brand/stacked-light.svg" width="224" alt="ByteBroom">
+    </picture>
+  </a>
+</h1>
 
-<p align="center"><strong>Sweep away dev trash and turn wasted bytes into free space.</strong></p>
+**Sweep away dev trash and turn wasted bytes into free space.** Find, review, and remove stale AI conversations, Git branches, worktrees, processes, caches, and leftover files across your development environment.
 
-Find, review, and remove stale AI conversations, Git branches, worktrees, processes, caches, and leftover files across
-your development environment.
+**[Download for Windows](https://github.com/Shilo/ByteBroom/releases/latest)** · [What it cleans up](#what-it-cleans-up) · [How it works](#how-it-works) · [Build it yourself](#try-it) · [Safety](#built-to-protect-your-work) · [Brand assets](docs/brand.md)
 
 > [!NOTE]
 > ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches,
@@ -70,4 +76,4 @@ Read [AGENTS.md](AGENTS.md) for the project's principles, safety rules, and comm
 
 ## License
 
-ByteBroom is [MIT-licensed](LICENSE).
+[MIT](LICENSE) · [Terms & privacy](https://github.com/Shilo/Shilo/blob/main/TERMS.md)

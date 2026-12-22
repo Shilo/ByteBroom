@@ -12,6 +12,7 @@ Status: scans and cleans packages, project copies, temporary files, and finished
 ## Read when needed
 
 - Product overview: README.md
+- Logos, social preview, and product copy: docs/brand.md
 - Decisions and evidence, before any design or code: docs/research-spike.md
 - Before changing how programs are found or stopped: docs/system-cleanup-research.md
 

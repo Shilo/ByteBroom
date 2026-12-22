@@ -30,6 +30,8 @@ pub struct State {
     pub submodule: bool,
     pub hidden_edits: bool,
     pub edits: bool,
+    /// The branch that is checked out.
+    pub branch: Option<String>,
     /// The commit, when no branch is checked out.
     pub detached: Option<String>,
 }
@@ -211,13 +213,14 @@ impl Repo<'_> {
         let text = self.ask_with(&self.filters_off()?, &args)?;
         let (mut untracked, mut ignored) = (Vec::new(), Vec::new());
         let mut commit = None;
-        let mut detached = false;
         for entry in text.split_terminator('\0') {
             let (kind, rest) = entry.split_once(' ').ok_or(Failed)?;
             match kind {
                 "#" => {
-                    detached |= rest == "branch.head (detached)";
                     commit = commit.or(rest.strip_prefix("branch.oid "));
+                    if let Some(branch) = rest.strip_prefix("branch.head ") {
+                        state.branch = (branch != "(detached)").then(|| branch.to_owned());
+                    }
                 }
                 "1" | "u" => state.edits = true,
                 "?" | "!" => {
@@ -234,7 +237,7 @@ impl Repo<'_> {
         }
         state.untracked = Paths::new(untracked);
         state.ignored = Paths::new(ignored);
-        if detached {
+        if state.branch.is_none() {
             state.detached = Some(commit.ok_or(Failed)?.to_owned());
         }
         Ok(())

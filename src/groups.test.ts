@@ -8,6 +8,7 @@ const NOW = 1_000 * DAY;
 const item = (more: Partial<Item>): Item => ({
   kind: 'copies',
   name: 'copy',
+  copy: null,
   project: 'tidepool',
   projectPath: 'C:\\Projects\\tidepool',
   path: 'C:\\Projects\\tidepool\\copy',

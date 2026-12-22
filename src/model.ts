@@ -6,6 +6,7 @@ export type Keep =
   | 'edits'
   | 'hiddenEdits'
   | 'looseCommits'
+  | 'linked'
   | 'unfinished'
   | 'innerProject'
   | 'locked'
@@ -17,6 +18,7 @@ export type Keep =
 export interface Item {
   kind: Kind;
   name: string;
+  copy: string | null;
   project: string;
   projectPath: string;
   path: string;

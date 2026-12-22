@@ -82,6 +82,7 @@
   },
   "item": {
     "changed": "Last changed {when}",
+    "inCopy": "In the copy {copy}",
     "madeBy": "Made by {app}",
     "extras": {
       "one": "Git does not have {n} file in here: {names}",
@@ -100,6 +101,7 @@
     "edits": "It has changes that were never saved in Git. They would be lost.",
     "hiddenEdits": "It has changes that Git was told not to show. They would be lost.",
     "looseCommits": "It has saved work that is not on any branch. That work could be lost.",
+    "linked": "Something else on this PC uses files in it through a link, and would break.",
     "unfinished": "Git was in the middle of combining work here and never finished. That work could be lost.",
     "innerProject": "Another Git project is mixed in with it, and its work could be lost.",
     "locked": "You or an app locked it in Git so that it would not be removed.",

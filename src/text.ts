@@ -74,6 +74,7 @@ export function projectLine(kind: Kind, project: Project): string[] {
 
 export function itemLine(item: Item, now: number): string[] {
   const parts: string[] = [];
+  if (item.copy) parts.push(t('item.inCopy', { copy: item.copy }));
   if (item.kind === 'copies' && item.app) parts.push(t('item.madeBy', { app: APPS[item.app] }));
   if (item.kind === 'chats' && item.count > 0) parts.push(t('counts.chats', plural(item.count)));
   if (item.kind === 'temp' && item.count > 0) parts.push(t('counts.files', plural(item.count)));

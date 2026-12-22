@@ -36,6 +36,8 @@ pub enum Keep {
     HiddenEdits,
     /// Commits that no branch holds.
     LooseCommits,
+    /// A link in another folder leads into it, so something else would break.
+    Linked,
     /// A merge, rebase, or similar that was never finished.
     Unfinished,
     /// Another Git project or a submodule inside.
@@ -55,8 +57,10 @@ pub enum Keep {
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     pub kind: Kind,
-    /// The row: a folder, a branch, or a month.
+    /// The row: a folder, a branch, or a month. A copy has the name of its branch.
     pub name: String,
+    /// The name of the copy that these packages are in.
+    pub copy: Option<String>,
     /// The heading the row belongs to: a project or an app.
     pub project: String,
     /// Tells apart two projects with the same name.

@@ -10,7 +10,7 @@ const PROJECTS = [
 ];
 const TASKS = ['login-page', 'fix-search', 'dark-mode', 'faster-start', 'new-icons', 'export-pdf', 'map-zoom'];
 const KEEPS: Keep[] = [
-  'edits', 'hiddenEdits', 'looseCommits', 'unfinished', 'innerProject', 'locked', 'busy', 'unknown', 'unchecked',
+  'edits', 'hiddenEdits', 'looseCommits', 'linked', 'unfinished', 'innerProject', 'locked', 'busy', 'unknown', 'unchecked',
 ];
 
 let seed = 7;
@@ -24,6 +24,7 @@ function item(kind: Kind, name: string, owner: string, bytes: number, more: Part
   return {
     kind,
     name,
+    copy: null,
     project: owner,
     projectPath,
     path: `${projectPath}\\${name}`,
@@ -55,9 +56,11 @@ function busyPc(): Item[] {
   const items: Item[] = [];
   for (let i = 0; i < 1700; i++) {
     const folder = pick(['node_modules', 'dist', 'target', '.next', 'packages/web/node_modules', 'tools/build']);
-    items.push(item('packages', folder, project(), random() ** 4 * 130 * MB));
+    items.push(item('packages', folder, project(), random() ** 4 * 130 * MB, {
+      copy: random() < 0.4 ? `${pick(TASKS)}-${i}` : null,
+    }));
   }
-  for (let i = 0; i < 75; i++) items.push(copy(i, i % 9 < 5 ? null : KEEPS[(i * 5) % KEEPS.length]));
+  for (let i = 0; i < 75; i++) items.push(copy(i, i % 9 < 5 ? null : KEEPS[(i * 3) % KEEPS.length]));
   for (let i = 0; i < 240; i++) items.push(item('branches', `agent/${pick(TASKS)}-${i}`, project(), 0));
   items.push(
     item('branches', 'agent/a-very-long-branch-name-that-an-agent-made-up-while-it-was-fixing-the-search-page', 'tidepool', 0),

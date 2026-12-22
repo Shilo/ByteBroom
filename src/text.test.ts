@@ -11,6 +11,7 @@ const GB = 1024 ** 3;
 const item = (more: Partial<Item> = {}): Item => ({
   kind: 'copies',
   name: 'fix-search',
+  copy: null,
   project: 'tidepool',
   projectPath: 'C:\\Projects\\tidepool',
   path: 'C:\\Projects\\tidepool-copy',
@@ -84,6 +85,10 @@ test('branches show their number, chats count conversations', () => {
   expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
 });
 
+test('packages in a copy say which copy', () => {
+  expect(itemLine(item({ kind: 'packages', copy: 'fix/search' }), 0)).toEqual(['In the copy fix/search']);
+});
+
 test('files Git does not have are named, and the rest counted', () => {
   expect(extrasLine(item({ count: 1, extras: ['.env'] }))).toBe('Git does not have 1 file in here: .env');
   expect(extrasLine(item({ count: 12, extras: ['.env', 'notes.md'] }))).toBe(
@@ -95,7 +100,7 @@ test('files Git does not have are named, and the rest counted', () => {
 test('every reason to keep something has its own sentence', () => {
   const reasons = Object.keys(en.keep).filter((key) => key !== 'onlyInSomeApp') as Keep[];
   const sentences = reasons.map((keep) => reason(item({ keep, app: 't3' })));
-  expect(new Set(sentences).size).toBe(10);
+  expect(new Set(sentences).size).toBe(11);
   expect(reason(item({ keep: 'onlyInApp', app: 't3' }))).toContain('Only T3 Code can');
   expect(reason(item())).toBeNull();
 });

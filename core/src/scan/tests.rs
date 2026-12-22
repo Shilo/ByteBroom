@@ -186,7 +186,7 @@ fn a_clean_copy_can_go_and_lists_what_git_does_not_have() {
 
     let packages = &of(&items, Kind::Packages)[0];
     assert_eq!((packages.bytes, packages.keep), (10, None));
-    assert_eq!(packages.name, "copy/node_modules");
+    assert_eq!(packages.name, "node_modules");
     assert_eq!(packages.project, "app");
     // No byte is counted twice.
     let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
@@ -318,7 +318,7 @@ fn a_copy_inside_a_copy_is_counted_once() {
     lab.copy("copy");
     lab.copy("copy/scratch/deep");
     let copies = of(&lab.scan(), Kind::Copies);
-    assert_eq!(names(&copies, Kind::Copies), ["copy", "deep"]);
+    assert_eq!(names(&copies, Kind::Copies), ["copy", "copy-scratch-deep"]);
     assert_eq!(copies[0].keep, Some(Keep::InnerProject));
     assert_eq!(copies[1].keep, None);
     let all = crate::walk::measure(&lab.path("copy"), &Default::default()).bytes;
@@ -383,10 +383,41 @@ fn a_copy_that_was_duplicated_by_hand_is_unknown() {
 }
 
 #[test]
-fn copies_named_after_the_project_show_the_folder_around_them() {
+fn a_copy_has_the_name_of_its_branch() {
     let lab = Lab::new();
-    lab.git("app", &["worktree", "add", "-q", "-b", "x", "../ab12/app"]);
+    lab.git(
+        "app",
+        &["worktree", "add", "-q", "-b", "fix/search", "../ab12/app"],
+    );
+    lab.write("ab12/app/node_modules/x", "x");
+    let items = lab.scan();
+    assert_eq!(names(&items, Kind::Copies), ["fix/search"]);
+    let packages = of(&items, Kind::Packages);
+    assert_eq!(packages[0].name, "node_modules");
+    assert_eq!(packages[0].copy.as_deref(), Some("fix/search"));
+}
+
+#[test]
+fn a_copy_without_a_branch_has_the_name_of_its_folder() {
+    let lab = Lab::new();
+    lab.git("app", &["worktree", "add", "-q", "--detach", "../copy"]);
+    assert_eq!(lab.scan_copy().name, "copy");
+    lab.git("app", &["worktree", "remove", "../copy"]);
+    // Codex names the folder after the project.
+    lab.git("app", &["worktree", "add", "-q", "--detach", "../ab12/app"]);
     assert_eq!(lab.scan_copy().name, "ab12/app");
+}
+
+#[test]
+fn keeps_a_copy_that_a_link_from_elsewhere_leads_into() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/lib/x", "x");
+    lab.commit("copy");
+    lab.junction("copy/node_modules", "copy/lib");
+    assert_eq!(lab.scan_copy().keep, None);
+    lab.junction("app/node_modules", "copy/lib");
+    assert_eq!(lab.scan_copy().keep, Some(Keep::Linked));
 }
 
 // Packages
@@ -456,23 +487,29 @@ fn an_empty_or_broken_git_folder_is_not_a_project() {
     let items = lab.scan();
     assert_eq!(of(&items, Kind::Copies)[0].keep, None);
     let packages = of(&items, Kind::Packages);
-    assert_eq!(names(&packages, Kind::Packages), ["copy/node_modules"]);
+    assert_eq!(names(&packages, Kind::Packages), ["node_modules"]);
     assert_eq!(packages[0].keep, None);
+
+    // Broken, but commits may still be in there.
+    fs::create_dir(lab.path("copy/scratch/broken/.git/objects")).unwrap();
+    assert_eq!(lab.scan_copy().keep, Some(Keep::InnerProject));
 }
 
 #[test]
-fn leaves_out_packages_that_another_checkout_links_into() {
+fn keeps_packages_that_another_checkout_links_into() {
     let lab = Lab::new();
     lab.write("app/node_modules/dep/x", "x");
     lab.write("app/scratch/own", "x");
     lab.junction("app/scratch/link", "app/node_modules/dep");
-    assert_eq!(lab.packages(), ["node_modules"]);
+    assert_eq!(of(&lab.scan(), Kind::Packages)[0].keep, None);
 
     lab.project("other");
     lab.write("other/node_modules/own", "x");
     lab.junction("other/node_modules/dep", "app/node_modules/dep");
-    assert_eq!(names(&lab.scan(), Kind::Packages), ["node_modules"]);
-    assert_eq!(of(&lab.scan(), Kind::Packages)[0].project, "other");
+    let mut packages = of(&lab.scan(), Kind::Packages);
+    packages.sort_by(|a, b| a.project.cmp(&b.project));
+    let keeps: Vec<_> = packages.iter().map(|item| item.keep).collect();
+    assert_eq!(keeps, [Some(Keep::Linked), None]);
 }
 
 #[test]

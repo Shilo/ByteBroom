@@ -36,7 +36,7 @@ pub struct Places {
 /// What the Git scan already knows, so that no byte is counted twice.
 #[derive(Clone, Debug, Default)]
 pub struct Known {
-    /// Every folder that holds a `.git`.
+    /// Every folder that holds a Git project, also a bare one.
     pub checkouts: Vec<PathBuf>,
     /// Folders that other items already count: packages and copies.
     pub counted: HashSet<PathBuf>,
@@ -113,6 +113,7 @@ fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
     Item {
         kind,
         name: name(path),
+        copy: None,
         project: String::new(),
         project_path: String::new(),
         path: text(path),

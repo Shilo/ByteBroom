@@ -9,10 +9,12 @@ use std::sync::{Condvar, Mutex};
 use super::{Size, drives::real_path, packages, read_folder};
 
 /// Folders directly under a drive that belong to Windows or to installed programs.
-const SKIPPED: [&str; 5] = [
+const SKIPPED: [&str; 7] = [
     "Windows",
     "Program Files",
     "Program Files (x86)",
+    "ProgramData",
+    "Config.Msi",
     "$Recycle.Bin",
     "System Volume Information",
 ];
@@ -28,7 +30,8 @@ pub struct Folder {
     own: Size,
     /// Holds a `.git` that Git can use.
     pub checkout: bool,
-    /// A checkout, or Git storage itself, such as a bare repository.
+    /// A checkout, or anything else that may hold commits: a bare repository, or a `.git` that is
+    /// broken but still has its objects.
     pub repository: bool,
     /// Named like packages or build output, with the project file that proves it.
     pub package: bool,
@@ -201,12 +204,13 @@ struct Found {
 fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
     let mut own = Size::default();
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
-    let mut checkout = false;
+    let (mut checkout, mut has_history) = (false, false);
     let mut storage_parts = 0;
     read_folder(&task.path, &mut own, |entry, meta| {
         let name = entry.file_name();
         if name.eq_ignore_ascii_case(".git") {
             checkout = is_usable(&entry.path());
+            has_history = entry.path().join("objects").is_dir();
         }
         storage_parts += usize::from(name == "HEAD" || name == "objects" || name == "refs");
         if meta.is_symlink() {
@@ -235,7 +239,7 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             name: task.name,
             own,
             checkout,
-            repository: checkout || storage_parts == 3,
+            repository: checkout || has_history || storage_parts == 3,
             package,
         },
         links,

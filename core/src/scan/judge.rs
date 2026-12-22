@@ -151,7 +151,7 @@ impl<'a> Judge<'a> {
         let counted = self.counted.lock().unwrap();
         Known {
             checkouts: folders
-                .filter(|(_, folder)| folder.checkout)
+                .filter(|(_, folder)| folder.repository)
                 .map(|(id, _)| self.tree.path(id))
                 .collect(),
             counted: counted.iter().map(|&id| self.tree.path(id)).collect(),
@@ -171,7 +171,6 @@ impl<'a> Judge<'a> {
             let relative = self.relative(checkout, id);
             if inside_other
                 || self.around_project.contains(&id)
-                || self.linked.contains(&id)
                 || state.is_some_and(|state| !state.ignores(&relative.to_lowercase()))
             {
                 continue;
@@ -183,17 +182,16 @@ impl<'a> Judge<'a> {
             accepted.insert(id);
             let keep = if state.is_none() || !size.unreadable.is_empty() {
                 Some(Keep::Unchecked)
+            } else if self.linked.contains(&id) {
+                Some(Keep::Linked)
             } else {
                 self.is_busy(&size).then_some(Keep::Busy)
             };
             // Copies share their project's heading, so the row has to say which copy it is.
-            let name = if self.copies.contains_key(&checkout) {
-                format!("{}/{relative}", self.copy_name(checkout))
-            } else {
-                relative
-            };
-            let item = self.item(checkout, Kind::Packages, name);
+            let is_copy = self.copies.contains_key(&checkout);
+            let item = self.item(checkout, Kind::Packages, relative);
             items.push(Item {
+                copy: is_copy.then(|| self.copy_name(checkout, state)),
                 path: text(&self.tree.path(id)),
                 bytes: size.bytes,
                 last_changed: size.newest,
@@ -226,7 +224,11 @@ impl<'a> Judge<'a> {
             last_changed: size.newest,
             app: ai_apps::maker(self.places, &folder),
             keep,
-            ..self.item(id, Kind::Copies, self.copy_name(id))
+            ..self.item(
+                id,
+                Kind::Copies,
+                self.copy_name(id, facts.as_ref().ok().map(|facts| &facts.state)),
+            )
         }
     }
 
@@ -250,6 +252,7 @@ impl<'a> Judge<'a> {
             (state.hidden_edits, Keep::HiddenEdits),
             (state.edits, Keep::Edits),
             (*loose, Keep::LooseCommits),
+            (self.linked.contains(&id), Keep::Linked),
             (!size.unreadable.is_empty(), Keep::Unchecked),
             (is_busy(), Keep::Busy),
         ]
@@ -316,8 +319,12 @@ impl<'a> Judge<'a> {
         }
     }
 
-    /// Codex names every copy after the project, so then the folder around it tells them apart.
-    fn copy_name(&self, checkout: Id) -> String {
+    /// The branch says what a copy was for. Without one, its folder has to do.
+    fn copy_name(&self, checkout: Id, state: Option<&State>) -> String {
+        if let Some(branch) = state.and_then(|state| state.branch.clone()) {
+            return branch;
+        }
+        // Codex names every copy after the project, so then the folder around it tells them apart.
         let folder = self.tree.path(checkout);
         let name = folder_name(&folder);
         match folder.parent() {
@@ -339,6 +346,7 @@ impl<'a> Judge<'a> {
         Item {
             kind,
             name,
+            copy: None,
             project: folder_name(&project),
             project_path: text(&project),
             path: String::new(),

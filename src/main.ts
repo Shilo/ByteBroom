@@ -13,6 +13,7 @@ import { icon } from './icons';
 import type { Item, ScanEvent, Summary } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
+import { programs } from './programs';
 import { search } from './search';
 import { chatsLine, chosenLine, driveLines, droppedLine, headline, hiddenLine, newerLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, limitTicks, onTick, showItems, syncTicks } from './ticks';
@@ -37,6 +38,8 @@ let scanEnded = 0;
 let failure = '';
 /** Why something is not ticked any more. Said until the next tick. */
 let dropped = '';
+/** The page of the programs is open. The scan goes on, and its result waits. */
+let away = false;
 let redraw: ReturnType<typeof setTimeout> | undefined;
 let quiet: ReturnType<typeof setTimeout> | undefined;
 
@@ -74,7 +77,17 @@ const slot = el('div', { class: 'slot' }, find.element, progress);
 
 const message = el('div', { class: 'message' });
 const unreadable = el('details', { class: 'unreadable' }, el('summary', {}, el('span'), icon('arrow')), el('ul'));
-const page = el('div', {}, ages.element, slot, message, list, unreadable);
+const left = programs({
+  leaveList: () => {
+    away = true;
+  },
+  backToList: () => {
+    away = false;
+    showList();
+    scrollTo(0, 0);
+  },
+});
+const page = el('div', {}, left.element, ages.element, slot, message, list, unreadable);
 
 function searchLine(): string {
   // Also says when only the age filter hides the matches.
@@ -138,6 +151,7 @@ function drawList() {
 }
 
 function showList() {
+  if (away) return;
   show({
     title: headline(view),
     facts: statusLine(),
@@ -282,7 +296,7 @@ function receive(event: ScanEvent) {
 function end(next: Phase) {
   phase = next;
   draw();
-  announceHeader();
+  if (!away) announceHeader();
 }
 
 async function start() {
@@ -298,6 +312,7 @@ async function start() {
   announce(t('header.looking'));
   drawUnreadable([]);
   draw();
+  void left.look();
   try {
     await scan(receive);
   } catch (error) {

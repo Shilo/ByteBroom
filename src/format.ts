@@ -4,7 +4,9 @@ import { getLocale } from './i18n';
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 const TB = 1024 ** 4;
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 export const number = (value: number) => formatNumber(value, undefined, getLocale());
 
@@ -41,6 +43,13 @@ export function ago(time: number, now: number): string {
   const [value, name]: [number, Intl.RelativeTimeFormatUnit] =
     days < 60 ? [days, 'day'] : days < 730 ? [Math.max(2, days / 30.44), 'month'] : [Math.max(2, days / 365.25), 'year'];
   return intl('RelativeTimeFormat', { numeric: 'auto' }, getLocale()).format(-Math.floor(value), name);
+}
+
+/** "40 minutes", "19 hours", "2 days". Never more exact than a person needs. */
+export function duration(time: number): string {
+  const [length, unit]: [number, string] =
+    time < 1.5 * HOUR ? [MINUTE, 'minute'] : time < 2 * DAY ? [HOUR, 'hour'] : [DAY, 'day'];
+  return formatNumber(Math.max(1, Math.round(time / length)), { style: 'unit', unit, unitDisplay: 'long' }, getLocale());
 }
 
 export const fullDate = (time: number) => formatDate(time, { dateStyle: 'long', timeStyle: 'short' }, getLocale());

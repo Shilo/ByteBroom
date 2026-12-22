@@ -65,7 +65,7 @@
     "temp": {
       "name": "Temporary files",
       "happens": "Go to the Recycle Bin.",
-      "about": "Scratch folders, screenshots, and logs left behind by AI apps."
+      "about": "Scratch folders, screenshots, logs, and data of test browsers left behind by AI apps."
     },
     "branches": {
       "name": "Finished branches",
@@ -228,6 +228,59 @@
   "old": {
     "title": "This list is too old",
     "hint": "Things may have changed since the scan. Nothing was deleted."
+  },
+  "programs": {
+    "title": "Programs left running",
+    "looking": "Looking at programs",
+    "none": "No programs left running",
+    "failed": "Programs could not be checked",
+    "found": {
+      "one": "You can stop {n} program. This is not disk space.",
+      "other": "You can stop {n} programs. This is not disk space."
+    },
+    "memory": "{size} of memory",
+    "hint": "AI apps started these and did not stop them. Stopping them frees memory (RAM), not disk space, and deletes no files.",
+    "mayStop": "You can stop these",
+    "nothing": "There is nothing to stop right now.",
+    "lost": "What they kept only in memory is gone then, and the address of a server stops working. Need one again? Ask your AI app to start it.",
+    "haveToStay": "These have to stay for now",
+    "apps": "AI apps that are open",
+    "appsHint": "This is what each app holds, with everything it started. ByteBroom cannot tell what your chats still need, so it stops nothing here. To free this memory, wait until no chat is working. Then quit the app and open it again.",
+    "server": "Server",
+    "serverFor": "Server for \"{project}\"",
+    "browser": { "one": "Test browser", "other": "{n} test browsers" },
+    "browserFor": { "one": "Test browser for \"{project}\"", "other": "{n} test browsers for \"{project}\"" },
+    "hidden": "Hidden, not the browser you use",
+    "startedBy": "Started by {app}",
+    "running": "Running for {time}",
+    "chatUsed": "Its chat was last used {time} ago",
+    "most": "Mostly {list}",
+    "sameName": "{n} {name}",
+    "stays": {
+      "connected": "Something uses it, or did a moment ago. If that is a browser tab, close the tab and wait 2 minutes.",
+      "new": "It started less than an hour ago, so a chat may still use it.",
+      "window": "It has an open window.",
+      "chatInUse": "Its chat was used in the last 8 hours, so it may still need it.",
+      "otherChat": "A chat that was used in the last 8 hours works in the same place and may need it.",
+      "together": "Another program of the same chat is still in use and may need it.",
+      "working": "It is working on something right now.",
+      "unchecked": "ByteBroom could not check it, so it stays to be safe.",
+      "changed": "It changed since you looked, so it stays.",
+      "refused": "Windows did not let ByteBroom stop all of it."
+    },
+    "noneChosen": "Nothing chosen",
+    "chosen": "{size} of memory chosen",
+    "stop": "Stop programs",
+    "stopCount": { "one": "Stop {n} program", "other": "Stop {n} programs" },
+    "stopping": "Checking again and stopping",
+    "stopped": { "one": "{n} program stopped", "other": "{n} programs stopped" },
+    "noneStopped": "No program was stopped",
+    "stopFailed": "Something went wrong while stopping",
+    "held": {
+      "one": "It held {size} of memory. That is free now.",
+      "other": "They held {size} of memory. That is free now."
+    },
+    "stillRunning": { "one": "{n} program is still running", "other": "{n} programs are still running" }
   },
   "question": {
     "keep": "Please look at a project folder on my PC and tell me if I still need it. Only read. Do not change anything.\n\nFolder: \"{path}\"\nProject: \"{project}\"\nWhy I am asking: a cleanup tool wants to keep this folder. It says: \"{reason}\"\n\nPlease answer in plain words. I may not know Git well.\n1. What is the unfinished or unsaved work in this folder?\n2. Is the same work already saved somewhere else, for example in the main branch?\n3. Do I still need this folder, and what would I lose without it?",

@@ -779,6 +779,64 @@ h3 {
   margin-block: -0.4rem;
 }
 
+/* Programs: the way to their page, and the page */
+
+.programs-way {
+  margin-bottom: 0.75rem;
+}
+
+.programs-way > .link {
+  font-size: 0.8125rem;
+}
+
+.strip {
+  padding-inline: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* Only a lot of memory may ask for attention. */
+.strip.big {
+  background: var(--sheet);
+  border-color: var(--edge);
+}
+
+.strip:not(.big) h2 {
+  font-weight: 400;
+}
+
+.strip > .row {
+  min-height: 3.25rem;
+}
+
+.strip > .row > .arrow {
+  rotate: -90deg;
+}
+
+.strip .size.big {
+  font-size: 1.0625rem;
+}
+
+/* No box here, so the name takes its place. */
+.strip > .row > .text,
+.programs .group > .row > .text {
+  grid-column: 1 / 3;
+}
+
+/* No arrow and no folder button, so the sizes stand at the edge. */
+.programs {
+  --end: 0.5rem;
+}
+
+.programs .group.open {
+  margin-block: 0 0.75rem;
+}
+
+
+.chosen.aside {
+  text-align: end;
+}
+
 /* Review and done */
 
 .parts {
@@ -933,6 +991,12 @@ summary > .arrow {
     align-items: center;
   }
 
+  .strip > .row > .text {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: center;
+  }
+
   .group.open > .row,
   .project.open > .row {
     position: sticky;
@@ -962,6 +1026,17 @@ summary > .arrow {
 
   :is(.group, .project).open > .row:hover {
     background: var(--hover);
+  }
+
+  /* These headings do nothing, and nothing opens under them. */
+  .programs .group > .row,
+  .programs .group > .row:hover {
+    position: static;
+    background: none;
+  }
+
+  .programs .group > .row > .text {
+    display: block;
   }
 }
 
@@ -1033,6 +1108,26 @@ summary > .arrow {
   .bar > .stacked {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+}
+
+/* "3.8 GB of memory" is longer than a size. */
+@container (max-width: 27rem) {
+  .strip > .row > .text > *,
+  .programs .group > .row > .text > * {
+    grid-column: 1 / 4;
+  }
+
+  .strip > .row > .size,
+  .programs .group > .row > .size {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    padding: 0;
+    text-align: start;
+  }
+
+  .chosen.aside {
+    text-align: start;
   }
 }
 

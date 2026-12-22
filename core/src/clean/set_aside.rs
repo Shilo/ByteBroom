@@ -1,11 +1,18 @@
 //! Renames folders. Windows refuses that while a program has a file open inside or works there,
-//! and nobody can write to a folder whose name they do not know.
+//! and nobody can write to a folder whose name they do not know. Only a program that runs from the
+//! folder does not stop a rename, so this looks for those first.
 
+use std::collections::HashSet;
+use std::ffi::OsStr;
+use std::fs::File;
 use std::io::{Error, ErrorKind, Result};
 use std::iter::once;
 use std::os::windows::ffi::OsStrExt;
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+use crate::walk::visit_files;
 
 const MARK: &str = " (ByteBroom";
 
@@ -24,6 +31,7 @@ impl SetAside {
     pub fn new(old: &Path) -> Result<SetAside> {
         let name = old.file_name().and_then(|name| name.to_str());
         let name = first_name(name.ok_or(ErrorKind::InvalidInput)?);
+        check_nothing_runs(old)?;
         for number in 1..100 {
             let folder = old.with_file_name(match number {
                 1 => format!("{name}{MARK})"),
@@ -77,6 +85,7 @@ pub fn first_name(name: &str) -> &str {
 /// same folder to Windows and Git. So nothing can take its place, and Git ignores it all the time.
 pub fn check_unused(folder: &Path) -> Result<()> {
     let name = folder.file_name().ok_or(ErrorKind::InvalidInput)?;
+    check_nothing_runs(folder)?;
     let mut other = name.to_ascii_uppercase();
     if other == name {
         other = name.to_ascii_lowercase();
@@ -84,6 +93,42 @@ pub fn check_unused(folder: &Path) -> Result<()> {
     let other = folder.with_file_name(other);
     rename(folder, &other)?;
     patiently(|| rename(&other, folder))
+}
+
+/// Fails if a program or library in the folder is running. Windows then refuses to open it for
+/// writing. Nothing is written, so no date changes.
+fn check_nothing_runs(folder: &Path) -> Result<()> {
+    const SHARE_ALL: u32 = 7;
+    const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const SHARING_VIOLATION: i32 = 32;
+    let mut running = Ok(());
+    // Whether every folder could be read is checked before and after this.
+    visit_files(&long(folder), &HashSet::new(), |file| {
+        if running.is_err() || !can_run(&file.file_name()) {
+            return;
+        }
+        let opened = File::options()
+            .write(true)
+            .share_mode(SHARE_ALL)
+            .custom_flags(OPEN_REPARSE_POINT)
+            .open(file.path());
+        // Any other error, such as for a read-only file, does not mean that it runs.
+        if let Err(error) = opened
+            && error.raw_os_error() == Some(SHARING_VIOLATION)
+        {
+            running = Err(error);
+        }
+    });
+    running
+}
+
+fn can_run(file: &OsStr) -> bool {
+    let end = Path::new(file).extension();
+    end.is_some_and(|end| {
+        ["exe", "dll", "node", "pyd"]
+            .iter()
+            .any(|known| end.eq_ignore_ascii_case(known))
+    })
 }
 
 /// A virus scanner can hold a new or renamed folder for a moment.
@@ -151,6 +196,48 @@ mod tests {
         // What a stopped cleanup left gets no second mark.
         let again = SetAside::new(&left).unwrap();
         assert!(again.folder.ends_with("a (ByteBroom 3)"));
+    }
+
+    #[test]
+    fn looks_for_running_programs_without_changing_or_following_anything() {
+        let root = tempfile::tempdir().unwrap();
+        let path = |name: &str| root.path().join(name);
+        fs::create_dir_all(path("packages/dep")).unwrap();
+        fs::create_dir(path("outside")).unwrap();
+        for file in [
+            "packages/dep/a.DLL",
+            "packages/read-only.exe",
+            "outside/b.node",
+        ] {
+            fs::write(path(file), "x").unwrap();
+        }
+        let read_only = path("packages/read-only.exe");
+        let mut rights = fs::metadata(&read_only).unwrap().permissions();
+        rights.set_readonly(true);
+        fs::set_permissions(&read_only, rights).unwrap();
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .args([path("packages").join("link"), path("outside")])
+            .output();
+        assert!(made.unwrap().status.success());
+
+        // Like Windows for a running program: others may only read.
+        let hold = |file| File::options().read(true).share_mode(1).open(path(file));
+        let _outside = hold("outside/b.node").unwrap();
+        let times = || {
+            let file = fs::metadata(path("packages/dep/a.DLL")).unwrap();
+            (
+                file.modified().unwrap(),
+                file.created().unwrap(),
+                file.accessed().unwrap(),
+            )
+        };
+        let before = times();
+        check_nothing_runs(&path("packages")).unwrap();
+        assert_eq!(times(), before);
+
+        let _inside = hold("packages/dep/a.DLL").unwrap();
+        assert!(check_nothing_runs(&path("packages")).is_err());
     }
 
     #[test]

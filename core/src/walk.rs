@@ -37,6 +37,15 @@ impl Size {
 
 /// Adds up a folder, leaving out the folders in `skip` because other items count them.
 pub fn measure(folder: &Path, skip: &HashSet<PathBuf>) -> Size {
+    visit_files(folder, skip, |_| {})
+}
+
+/// Measures a folder and shows every file in it to `visit`.
+pub fn visit_files(
+    folder: &Path,
+    skip: &HashSet<PathBuf>,
+    mut visit: impl FnMut(&DirEntry),
+) -> Size {
     let mut size = Size::default();
     let mut folders = vec![folder.to_path_buf()];
     while let Some(folder) = folders.pop() {
@@ -46,6 +55,8 @@ pub fn measure(folder: &Path, skip: &HashSet<PathBuf>) -> Size {
                 if !skip.contains(&path) {
                     folders.push(path);
                 }
+            } else if meta.is_file() {
+                visit(entry);
             }
         });
     }

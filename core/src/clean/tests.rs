@@ -709,6 +709,46 @@ fn everything_a_program_uses_stays_as_it_was() {
     }
 }
 
+#[test]
+fn a_program_that_runs_from_a_folder_keeps_it() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("app/Cargo.toml", "");
+    let programs = [
+        "app/target/release/app.exe",
+        "copy/tools/app.exe",
+        "temp/claude/one/app.exe",
+    ];
+    for program in programs {
+        lab.write(program, "");
+        fs::copy(r"C:\Windows\System32\PING.EXE", lab.path(program)).unwrap();
+    }
+    lab.write("app/target/release/data", "x");
+    lab.commit("app");
+    lab.commit("copy");
+    let items = lab.aged();
+    assert_eq!(items.len(), 3);
+
+    let mut running = programs.map(|program| {
+        let mut command = Command::new(lab.path(program));
+        let command = command.args(["-n", "60", "127.0.0.1"]).current_dir(r"C:\");
+        command.stdout(Stdio::null()).spawn().unwrap()
+    });
+    std::thread::sleep(Duration::from_secs(1));
+    let results = lab.clean(&items, &FakeBin::new());
+    let mut ran = Vec::new();
+    for program in &mut running {
+        ran.push(program.try_wait().unwrap().is_none());
+        program.kill().unwrap();
+        program.wait().unwrap();
+    }
+    assert_eq!(ran, [true; 3]);
+    for result in &results {
+        assert_eq!(kept(result), stays(Keep::InUse));
+    }
+    assert!(lab.path("app/target/release/data").exists());
+}
+
 // Packages
 
 #[test]

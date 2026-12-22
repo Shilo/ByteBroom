@@ -24,7 +24,7 @@ Ranked by how often it happens and how much it wastes.
 |---|---|---|---|---|
 | 1 | Extra helper programs of open apps (Codex, Claude Desktop, VS Code): `node`, `python`, `claude` | 3 to 29 GB (R), 6 GB here once. Each open Claude chat holds 0.2 to 0.3 GB, used or not (P) | The app keeps a full set for each chat (R) | **Shows** the memory of Claude, Codex, OpenCode, and T3 Code, and says to quit the app and open it again. Does not show VS Code |
 | 2 | Hidden test browsers | 8 to 10 GB here (P), up to 10 processor cores (R) | Their script ends the wrong program, or is stopped before it can end the browser. See "One cause to report" (P) | **Stops** after 15 minutes |
-| 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** after 8 quiet hours |
+| 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
 | 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see below |
 | 6 | Folders that game engines can make again (Unity `Library`, Godot `.godot`) | 13.3 GB here (P) | Same as `node_modules` | Later, same rules as packages |
@@ -54,7 +54,7 @@ No single sign is enough. A program is offered only if **all** signs for its kin
 
 **Server:** `node` or `bun` with an address on this PC, with no debugger and no process manager. If one server, script (`node`, `bun`, `deno`, `python`), or tunnel of a chat has to stay, all of its servers stay. A chat that waits for a permission is in use, however long it waits.
 
-Both can be below the shells that started them and wait, such as those of Git Bash, but never below a shell that a person types in.
+Both can be below the shells that started them and wait (Git Bash, PowerShell, `cmd`), but not below one that looks like a person types in it. What Codex or OpenCode started below a Claude chat has the marks of both, so it is treated like the rest of Codex or OpenCode.
 
 Everything that ByteBroom cannot read or does not know stays, and mostly is not listed at all. If Claude Code's list of open chats is missing or lacks a chat that runs, all of its servers stay. Codex, OpenCode, and T3 Code do not say when a chat was used, so with only their marks no server is offered, and the last 5 browsers of a chat always stay.
 
@@ -118,6 +118,8 @@ The two worst piles very likely had one cause. (G) Windows puts the setting `__C
 - A server can be used by something that connects rarely, such as a phone or another project. The page shows its address.
 - `node` can also run a bot or a small database that looks idle, for example a bot that reaches the internet only through another program on this PC. The page says that what is only in memory is gone.
 - A shell can run a loop beside the server that it started. Windows does not show that. (P)
+- If a chat opened a Git Bash window or an editor for a person, and the person starts a server there, it looks like one of the chat. (P)
+- One `node` or `python` program that ByteBroom cannot read, such as a 32-bit one, keeps the servers of all chats while it runs.
 - A person can keep a browser profile in TEMP on purpose. It goes to the Recycle Bin like other temporary files.
 - Claude Code before 2.1.214 does not say which program it is, so none of its servers are offered.
 - No app promises to keep the marks or the list of open chats. If they change, ByteBroom should offer less, not more. (G)

@@ -69,7 +69,7 @@ There is no deletion mode setting. The kind of item decides.
 | **Project copy** | No uncommitted or hidden edits, no commit that is on no branch (also none that only the copy's own history log remembers), no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git, or with packages to look at first, waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
-| **Data of a test browser** | It is in the TEMP folder, has the shape and name that test tools give it, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
+| **Data of a test browser** | It is in the TEMP folder, has the name that test tools give it or the shape of browser data, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
 | **Program left running** | It is a hidden test browser or a server that a chat started, and nobody uses it by every sign we have. A server's chat was quiet for 8 hours. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
 
@@ -98,7 +98,7 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
 
-Programs left running came forward from release 3, because they are the only leftover that can stop work at once. Release 1 finds two exact kinds, not everything "linked to a project or an AI app": such a link does not show that something is unneeded. A log of 9 weeks and a look at a busy PC replaced the planned read-only test on real workdays. The reasons are in [system-cleanup-research.md](system-cleanup-research.md).
+Programs left running came forward from release 3, because they can stop work at once. Release 1 finds two exact kinds, not everything "linked to a project or an AI app": such a link does not show that something is unneeded. A log of 9 weeks and a look at a busy PC replaced the planned read-only test on real workdays. The reasons are in [system-cleanup-research.md](system-cleanup-research.md).
 
 **Never:** general CPU, GPU, or RAM optimizing, automatic cleaning, editing app databases, forced removal, squash or pull request detection, backup refs, quarantine folders, treemaps, plugins, accounts, telemetry.
 

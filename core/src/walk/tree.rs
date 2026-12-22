@@ -1,0 +1,324 @@
+//! One parallel walk that remembers every folder, so later questions need no second walk.
+
+use std::collections::{HashMap, HashSet};
+use std::ffi::{OsStr, OsString};
+use std::path::{Component, Path, PathBuf, Prefix};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Condvar, Mutex};
+
+use super::{Size, drives::real_path, packages, read_folder};
+
+/// Folders directly under a drive that belong to Windows or to installed programs.
+const SKIPPED: [&str; 5] = [
+    "Windows",
+    "Program Files",
+    "Program Files (x86)",
+    "$Recycle.Bin",
+    "System Volume Information",
+];
+
+/// A folder's place in `Tree::folders`. A parent always comes before its children.
+pub type Id = usize;
+
+pub struct Folder {
+    parent: Option<Id>,
+    /// The full path for a root.
+    name: OsString,
+    /// Only the files directly inside.
+    own: Size,
+    /// Holds a `.git`, even a damaged one.
+    pub dot_git: bool,
+    /// Holds a `.git` that Git can use.
+    pub checkout: bool,
+    /// Holds a `.git` or is Git storage itself, such as a bare repository.
+    pub repository: bool,
+    /// Named like packages or build output, with the project file that proves it.
+    pub package: bool,
+}
+
+pub struct Tree {
+    pub folders: Vec<Folder>,
+    children: Vec<Vec<Id>>,
+    /// The folder each link is in, and where the link leads.
+    pub links: Vec<(Id, PathBuf)>,
+}
+
+impl Folder {
+    /// The folder itself if it could not be read.
+    pub fn unreadable(&self) -> &[PathBuf] {
+        &self.own.unreadable
+    }
+}
+
+impl Tree {
+    /// `seen` counts folders while the walk runs.
+    pub fn walk(roots: &[PathBuf], seen: &AtomicUsize) -> Tree {
+        let tasks = roots.iter().map(|root| Task {
+            id: seen.fetch_add(1, Relaxed),
+            parent: None,
+            name: root.clone().into_os_string(),
+            path: root.clone(),
+            beside: Vec::new(),
+        });
+        let queue = Queue::new(tasks.collect());
+        // Half the processor, so the PC stays usable.
+        let workers = std::thread::available_parallelism().map_or(4, |n| n.get().div_ceil(2));
+        let mut found: Vec<Found> = std::thread::scope(|scope| {
+            let running: Vec<_> = (0..workers)
+                .map(|_| scope.spawn(|| queue.work(seen)))
+                .collect();
+            running
+                .into_iter()
+                .flat_map(|worker| worker.join().expect("a walker stopped"))
+                .collect()
+        });
+        found.sort_unstable_by_key(|found| found.id);
+
+        let mut tree = Tree {
+            children: vec![Vec::new(); found.len()],
+            folders: Vec::with_capacity(found.len()),
+            links: Vec::new(),
+        };
+        for Found { id, folder, links } in found {
+            if let Some(parent) = folder.parent {
+                tree.children[parent].push(id);
+            }
+            tree.folders.push(folder);
+            tree.links.extend(links.into_iter().map(|link| (id, link)));
+        }
+        tree
+    }
+
+    pub fn path(&self, id: Id) -> PathBuf {
+        let mut names: Vec<_> = self
+            .with_ancestors(id)
+            .map(|id| &self.folders[id].name)
+            .collect();
+        names.reverse();
+        names.into_iter().collect()
+    }
+
+    /// The folder itself, then its parent, and so on.
+    pub fn with_ancestors(&self, id: Id) -> impl Iterator<Item = Id> {
+        std::iter::successors(Some(id), |&id| self.folders[id].parent)
+    }
+
+    /// The innermost checkout this folder is in, which may be the folder itself.
+    pub fn checkout_of(&self, id: Id) -> Option<Id> {
+        self.with_ancestors(id)
+            .find(|&id| self.folders[id].checkout)
+    }
+
+    /// Adds up a folder, leaving out the folders in `skip`.
+    pub fn size(&self, id: Id, skip: &HashSet<Id>) -> Size {
+        let mut size = Size::default();
+        let mut folders = vec![id];
+        while let Some(id) = folders.pop() {
+            size.add(self.folders[id].own.clone());
+            folders.extend(
+                self.children[id]
+                    .iter()
+                    .filter(|child| !skip.contains(child)),
+            );
+        }
+        size
+    }
+
+    /// Finds a folder by its path below another one. Windows ignores letter case, so this does too.
+    pub fn below(&self, id: Id, path: &Path) -> Option<Id> {
+        path.components()
+            .try_fold(id, |id, name| self.child(id, name.as_os_str()))
+    }
+
+    /// Links that lead into a folder from another checkout, or from outside any checkout.
+    /// Holds each folder on the way from the link's target up to its checkout.
+    pub fn linked_from_elsewhere(&self) -> HashSet<Id> {
+        let roots: HashMap<&OsStr, Id> = self
+            .folders
+            .iter()
+            .enumerate()
+            .take_while(|(_, folder)| folder.parent.is_none())
+            .map(|(id, folder)| (folder.name.as_os_str(), id))
+            .collect();
+        let mut linked = HashSet::new();
+        for (from, target) in &self.links {
+            let Some(target) = self.deepest(&roots, target) else {
+                continue;
+            };
+            let checkout = self.checkout_of(target);
+            if checkout.is_some() && checkout != self.checkout_of(*from) {
+                linked.extend(
+                    self.with_ancestors(target)
+                        .take_while(|id| Some(*id) != checkout),
+                );
+                linked.extend(checkout);
+            }
+        }
+        linked
+    }
+
+    /// The deepest known folder on the way to a path, because a link can lead to a file.
+    fn deepest(&self, roots: &HashMap<&OsStr, Id>, path: &Path) -> Option<Id> {
+        let (root, mut id) = path
+            .ancestors()
+            .find_map(|folder| Some((folder, *roots.get(folder.as_os_str())?)))?;
+        for name in path.strip_prefix(root).ok()?.components() {
+            let Some(child) = self.child(id, name.as_os_str()) else {
+                break;
+            };
+            id = child;
+        }
+        Some(id)
+    }
+
+    fn child(&self, id: Id, name: &OsStr) -> Option<Id> {
+        let same = |child: &Id| {
+            let known = &self.folders[*child].name;
+            known == name || lower(known) == lower(name)
+        };
+        self.children[id].iter().copied().find(same)
+    }
+}
+
+fn lower(name: &OsStr) -> String {
+    name.to_string_lossy().to_lowercase()
+}
+
+struct Task {
+    id: Id,
+    parent: Option<Id>,
+    name: OsString,
+    path: PathBuf,
+    /// Project files next to this folder.
+    beside: Vec<String>,
+}
+
+struct Found {
+    id: Id,
+    folder: Folder,
+    links: Vec<PathBuf>,
+}
+
+/// Reads one folder and queues the folders in it.
+fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
+    let mut own = Size::default();
+    let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut dot_git, mut checkout) = (false, false);
+    let mut storage_parts = 0;
+    read_folder(&task.path, &mut own, |entry, meta| {
+        let name = entry.file_name();
+        // Python's uv leaves an empty `.git` file in its cache. That is no project.
+        if name.eq_ignore_ascii_case(".git") && !(meta.is_file() && meta.len() == 0) {
+            dot_git = true;
+            checkout = is_usable(&entry.path());
+        }
+        storage_parts += usize::from(name == "HEAD" || name == "objects" || name == "refs");
+        if meta.is_symlink() {
+            links.extend(target(&entry.path()));
+        } else if meta.is_dir() {
+            folders.push(name);
+        } else if packages::is_project_file(&name) {
+            project_files.push(name.to_string_lossy().into_owned());
+        }
+    });
+    if task.parent.is_none() {
+        folders.retain(|name| !SKIPPED.iter().any(|skip| name.eq_ignore_ascii_case(skip)));
+    }
+    let package = packages::can_be_made_again(&task.name, &task.beside, &project_files);
+    next.extend(folders.into_iter().map(|name| Task {
+        id: seen.fetch_add(1, Relaxed),
+        parent: Some(task.id),
+        path: task.path.join(&name),
+        name,
+        beside: project_files.clone(),
+    }));
+    Found {
+        id: task.id,
+        folder: Folder {
+            parent: task.parent,
+            name: task.name,
+            own,
+            dot_git,
+            checkout,
+            repository: dot_git || storage_parts == 3,
+            package,
+        },
+        links,
+    }
+}
+
+/// Git cannot use a `.git` that is neither a repository nor a file pointing to one. Clearing old
+/// files from a temp folder leaves such ones behind.
+fn is_usable(dot_git: &Path) -> bool {
+    dot_git.join("HEAD").exists()
+        || std::fs::read_to_string(dot_git).is_ok_and(|text| text.starts_with("gitdir:"))
+}
+
+/// Where a link finally leads. `None` when it leads nowhere or to another computer,
+/// which could make the scan wait for a network.
+fn target(link: &Path) -> Option<PathBuf> {
+    let next = std::fs::read_link(link).ok()?;
+    if let Some(Component::Prefix(prefix)) = next.components().next()
+        && matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
+    {
+        return None;
+    }
+    real_path(link)
+}
+
+/// Shares folders between workers. Each worker goes deep on its own and gives half of its
+/// list away when another one has nothing to do.
+struct Queue {
+    shared: Mutex<Shared>,
+    changed: Condvar,
+    waiting: AtomicUsize,
+}
+
+struct Shared {
+    tasks: Vec<Task>,
+    busy: usize,
+}
+
+impl Queue {
+    fn new(tasks: Vec<Task>) -> Queue {
+        Queue {
+            shared: Mutex::new(Shared { tasks, busy: 0 }),
+            changed: Condvar::new(),
+            waiting: AtomicUsize::new(0),
+        }
+    }
+
+    fn work(&self, seen: &AtomicUsize) -> Vec<Found> {
+        let mut found = Vec::new();
+        while let Some(task) = self.take() {
+            let mut own = vec![task];
+            while let Some(task) = own.pop() {
+                found.push(read(task, seen, &mut own));
+                if own.len() > 1 && self.waiting.load(Relaxed) > 0 {
+                    let rest = own.split_off(own.len() / 2);
+                    let mut shared = self.shared.lock().unwrap();
+                    shared.tasks.append(&mut std::mem::replace(&mut own, rest));
+                    self.changed.notify_all();
+                }
+            }
+            self.shared.lock().unwrap().busy -= 1;
+            self.changed.notify_all();
+        }
+        found
+    }
+
+    /// Waits for a folder to read. `None` when nobody can add another one.
+    fn take(&self) -> Option<Task> {
+        self.waiting.fetch_add(1, Relaxed);
+        let mut shared = self
+            .changed
+            .wait_while(self.shared.lock().unwrap(), |shared| {
+                shared.tasks.is_empty() && shared.busy > 0
+            })
+            .unwrap();
+        self.waiting.fetch_sub(1, Relaxed);
+        let task = shared.tasks.pop()?;
+        shared.busy += 1;
+        Some(task)
+    }
+}

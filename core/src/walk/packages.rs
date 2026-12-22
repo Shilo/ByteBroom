@@ -1,0 +1,90 @@
+//! Which folder names mean "a tool can make this again", and the file that proves it.
+
+use std::ffi::OsStr;
+
+/// Project files worth remembering while a folder is read.
+const EXACT: [&str; 10] = [
+    "package.json",
+    "Cargo.toml",
+    "pom.xml",
+    "pyproject.toml",
+    "requirements.txt",
+    "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
+    VENV_PROOF,
+];
+const DOTNET: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
+/// Python writes this into every virtual environment it makes.
+const VENV_PROOF: &str = "pyvenv.cfg";
+
+pub fn is_project_file(name: &OsStr) -> bool {
+    EXACT.iter().any(|file| name.eq_ignore_ascii_case(file))
+        || DOTNET.iter().any(|end| ends_with(name, end))
+}
+
+/// Whether a folder can be made again, judged by the project files beside it and inside it.
+///
+/// `dist` is missing on purpose: people keep finished releases there.
+pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -> bool {
+    let next_to = |files: &[&str]| files.iter().any(|file| has(beside, file));
+    match folder.to_ascii_lowercase().to_str() {
+        Some("node_modules" | ".next" | ".nuxt" | ".svelte-kit" | ".turbo") => {
+            next_to(&["package.json"])
+        }
+        Some("target") => next_to(&["Cargo.toml", "pom.xml"]),
+        Some(".venv" | "venv") => {
+            next_to(&["pyproject.toml", "requirements.txt"]) && has(inside, VENV_PROOF)
+        }
+        Some("bin" | "obj") => beside
+            .iter()
+            .any(|file| DOTNET.iter().any(|end| ends_with(OsStr::new(file), end))),
+        Some("build") => next_to(&["build.gradle", "build.gradle.kts"]),
+        Some(".gradle") => next_to(&[
+            "build.gradle",
+            "build.gradle.kts",
+            "settings.gradle",
+            "settings.gradle.kts",
+        ]),
+        _ => false,
+    }
+}
+
+fn has(files: &[String], name: &str) -> bool {
+    files.iter().any(|file| file.eq_ignore_ascii_case(name))
+}
+
+fn ends_with(name: &OsStr, end: &str) -> bool {
+    name.to_ascii_lowercase()
+        .to_str()
+        .is_some_and(|name| name.ends_with(end))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(folder: &str, beside: &str, inside: &str) -> bool {
+        can_be_made_again(OsStr::new(folder), &[beside.into()], &[inside.into()])
+    }
+
+    #[test]
+    fn needs_the_matching_project_file() {
+        assert!(check("node_modules", "package.json", ""));
+        assert!(check("target", "Cargo.toml", ""));
+        assert!(check("obj", "App.csproj", ""));
+        assert!(check("build", "build.gradle.kts", ""));
+        assert!(!check("node_modules", "Cargo.toml", ""));
+        assert!(!check("target", "package.json", ""));
+        assert!(!check("bin", "package.json", ""));
+        assert!(!check("dist", "package.json", ""));
+    }
+
+    #[test]
+    fn a_python_environment_also_needs_the_file_python_wrote() {
+        assert!(check(".venv", "pyproject.toml", "pyvenv.cfg"));
+        assert!(!check(".venv", "pyproject.toml", ""));
+        assert!(!check(".venv", "", "pyvenv.cfg"));
+    }
+}

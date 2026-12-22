@@ -1,7 +1,11 @@
 //! Reads folders. Never follows junctions or symlinks.
 
+pub mod drives;
+mod packages;
+pub mod tree;
+
 use std::collections::HashSet;
-use std::fs::Metadata;
+use std::fs::{DirEntry, Metadata};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -36,31 +40,36 @@ pub fn measure(folder: &Path, skip: &HashSet<PathBuf>) -> Size {
     let mut size = Size::default();
     let mut folders = vec![folder.to_path_buf()];
     while let Some(folder) = folders.pop() {
-        let Ok(entries) = std::fs::read_dir(&folder) else {
-            size.unreadable.push(folder);
-            continue;
-        };
-        for entry in entries {
-            // On Windows this comes from the folder listing and describes the link, not its target.
-            let Ok((entry, meta)) = entry.and_then(|entry| entry.metadata().map(|m| (entry, m)))
-            else {
-                size.unreadable.push(folder.clone());
-                continue;
-            };
-            if meta.is_symlink() {
-                continue;
+        read_folder(&folder, &mut size, |entry, meta| {
+            if meta.is_dir() {
+                let path = entry.path();
+                if !skip.contains(&path) {
+                    folders.push(path);
+                }
             }
-            if !meta.is_dir() {
-                size.add_file(&meta);
-                continue;
-            }
-            let path = entry.path();
-            if !skip.contains(&path) {
-                folders.push(path);
-            }
-        }
+        });
     }
     size
+}
+
+/// Shows every entry of one folder to `visit` and adds its files to `size`.
+/// Links are shown too, but `is_dir` is false for them, so nobody walks through one.
+fn read_folder(folder: &Path, size: &mut Size, mut visit: impl FnMut(&DirEntry, &Metadata)) {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        size.unreadable.push(folder.to_path_buf());
+        return;
+    };
+    for entry in entries {
+        // On Windows this comes from the folder listing and describes the link, not its target.
+        let Ok((entry, meta)) = entry.and_then(|entry| entry.metadata().map(|m| (entry, m))) else {
+            size.unreadable.push(folder.to_path_buf());
+            continue;
+        };
+        if meta.is_file() {
+            size.add_file(&meta);
+        }
+        visit(&entry, &meta);
+    }
 }
 
 pub fn changed(file: &Metadata) -> Option<u64> {

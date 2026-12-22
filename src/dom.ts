@@ -28,6 +28,17 @@ export function action(attributes: Record<string, string>, onClick: () => void, 
   return element;
 }
 
+/** A name with the parts that a search found. */
+export function marked(text: string, marks: [start: number, end: number][] = []): Child[] {
+  let done = 0;
+  const parts = marks.flatMap(([start, end]) => {
+    const before = text.slice(done, start);
+    done = end;
+    return [before, el('mark', {}, text.slice(start, end))];
+  });
+  return [...parts, text.slice(done)];
+}
+
 /** Leaves the page alone when nothing changed, so a scan does not disturb a text selection or a screen reader. */
 export function setText(element: Element, text: string) {
   if (element.textContent !== text) element.textContent = text;

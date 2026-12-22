@@ -8,14 +8,17 @@ import { groupRow } from './group-row';
 import { filterByAge, groupItems, KINDS, type MinDays } from './groups';
 import { t } from './i18n';
 import type { Item, ScanEvent, Summary } from './model';
-import { chatsLine, chosenLine, driveLines, headline, isHidden, type Phase, type View } from './text';
-import { clearTicks, currentTicks, limitTicks, onTick, syncTicks } from './ticks';
+import { search } from './search';
+import { chatsLine, chosenLine, driveLines, headline, hiddenLine, isHidden, type Phase, type View } from './text';
+import { clearTicks, currentTicks, limitTicks, onTick, showItems, syncTicks } from './ticks';
 
 let phase: Phase = 'scanning';
 /** Starts with the safest choice. */
 let days: MinDays = 30;
 let items: Item[] = [];
-/** What the filter leaves. Only this can be ticked and cleaned. */
+/** What the age filter leaves. Only this can be cleaned. */
+let allowed: Item[] = [];
+/** What the search leaves of `allowed`. Only this can be ticked. */
 let shown: Item[] = [];
 let inside: Inside = new Map();
 let view: View;
@@ -30,7 +33,8 @@ const scanButton = action({ class: 'button' }, start);
 const reviewButton = action({ class: 'button' }, review, t('choose.review'));
 const chosen = el('p', { class: 'chosen' });
 const along = el('p', { class: 'along' }, t('choose.along'));
-const bar = el('div', { class: 'inner' }, el('div', {}, chosen, along), reviewButton);
+const hidden = el('p', { class: 'along' });
+const bar = el('div', { class: 'inner' }, el('div', {}, chosen, along, hidden), reviewButton);
 
 const rows = KINDS.map(groupRow);
 const list = el('ul', { class: 'groups' }, ...rows.map(({ element }) => element));
@@ -51,9 +55,16 @@ const filter = el(
   ),
 );
 
+const searchBox = el('input', { type: 'search', 'aria-label': t('search.label'), placeholder: t('search.label') });
+searchBox.addEventListener('input', () => {
+  drawList();
+  for (const row of rows) row.refresh();
+  announce(message.textContent);
+});
+
 const message = el('div', { class: 'message' });
 const unreadable = el('details', { class: 'unreadable' }, el('summary'), el('ul'));
-const page = el('div', {}, filter, message, list, unreadable);
+const page = el('div', {}, filter, searchBox, message, list, unreadable);
 
 function showAge(value: MinDays) {
   days = value;
@@ -66,33 +77,40 @@ function draw() {
   clearTimeout(redraw);
   redraw = undefined;
   inside = packagesInside(items);
-  shown = filterByAge(holdCopies(items, inside), days, Date.now(), inside);
-  view = {
-    phase,
-    days,
-    found: items.length > 0,
-    groups: groupItems(shown),
-  };
+  allowed = filterByAge(holdCopies(items, inside), days, Date.now(), inside);
+  limitTicks(allowed, inside, phase === 'done');
   const ended = phase !== 'scanning';
 
   scanButton.setAttribute('aria-disabled', String(!ended));
   setText(scanButton, phase === 'scanning' ? t('header.scanning') : phase === 'failed' ? t('header.tryAgain') : t('header.scanAgain'));
 
-  filter.hidden = ended && !view.found;
-  list.hidden = ended && (!view.found || isHidden(view));
+  filter.hidden = ended && items.length === 0;
+  searchBox.hidden = filter.hidden;
+  drawList();
+}
+
+/** The part that a search changes. */
+function drawList() {
+  const found = search(items, searchBox.value);
+  shown = found ? allowed.filter(({ id }) => found.ids.has(id)) : allowed;
+  showItems(shown, found?.similar ?? false);
+  view = { phase, days, found: items.length > 0, groups: groupItems(allowed), search: found };
+  const groups = found ? groupItems(shown, allowed) : view.groups;
+  list.hidden = phase !== 'scanning' && shown.length === 0;
   message.replaceChildren(...messages(view));
   message.hidden = message.childElementCount === 0;
-  rows.forEach((row, index) => row.update(view.groups[index], view));
-  limitTicks(shown, inside, phase === 'done');
+  rows.forEach((row, index) => row.update(groups[index], view));
   showList();
   // After `showList`, because the list may have been out of the window until now.
   syncTicks();
 }
 
 function showList() {
-  const plan = planOf(shown, currentTicks(), inside);
+  const plan = planOf(allowed, shown, currentTicks(), inside);
   setText(chosen, chosenLine(plan));
   along.hidden = plan.along === 0;
+  hidden.hidden = plan.hidden === 0;
+  setText(hidden, hiddenLine(plan));
   show({
     title: headline(view),
     hint: hintLine(),
@@ -119,12 +137,13 @@ function review() {
   const scrolled = scrollY;
   const backToList = () => {
     clearTicks();
+    searchBox.value = '';
     draw();
     for (const row of rows) row.refresh();
     scrollTo(0, 0);
     focusTitle();
   };
-  startCleanup(planOf(shown, currentTicks(), inside), {
+  startCleanup(planOf(allowed, shown, currentTicks(), inside), {
     drives: summary!.drives,
     goBack: () => {
       showList();
@@ -150,15 +169,24 @@ function statusLine(): string[] {
   return [folders === 0 ? t('header.starting') : t('header.folders', plural(folders))];
 }
 
+const anyTime = () =>
+  button({ class: 'link' }, () => { showAge(0); radios[ages.indexOf(0)].focus(); }, t('filter.showAll'));
+
 function messages(view: View): Node[] {
+  const { search } = view;
+  const partial = phase === 'failed' && view.found ? [el('p', {}, t('failed.partial'))] : [];
+  if (search?.similar && shown.length > 0) return [el('p', {}, t('search.similar')), ...partial];
   if (phase === 'scanning') return [];
   if (view.found && isHidden(view))
     return [
       el('p', {}, t('filter.nothing', { days })),
-      button({ class: 'link' }, () => { showAge(0); radios[ages.indexOf(0)].focus(); }, t('filter.showAll')),
+      anyTime(),
     ];
-  if (phase === 'failed') return view.found ? [el('p', {}, t('failed.partial'))] : [];
-  return view.found ? [] : [el('p', {}, t('empty'))];
+  if (search && shown.length === 0)
+    return search.ids.size === 0
+      ? [el('p', {}, t('search.nothing')), ...partial]
+      : [el('p', {}, t('search.newer', { days })), anyTime(), ...partial];
+  return view.found || phase === 'failed' ? partial : [el('p', {}, t('empty'))];
 }
 
 function drawUnreadable(paths: string[]) {
@@ -191,6 +219,7 @@ function end(next: Phase) {
 async function start() {
   phase = 'scanning';
   clearTicks();
+  searchBox.value = '';
   items = [];
   folders = 0;
   checking = null;

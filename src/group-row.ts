@@ -4,6 +4,7 @@ import { t } from './i18n';
 import { itemRow } from './item-row';
 import { longList } from './long-list';
 import type { Item, Kind } from './model';
+import type { Found } from './search';
 import { amount, groupLine, projectLine, type View } from './text';
 import { tickBox } from './ticks';
 
@@ -49,12 +50,12 @@ function expander(
   return { line, toggle, size, facts, body, open, close };
 }
 
-function projectRow(kind: Kind, id: string, first: Project) {
+function projectRow(kind: Kind, id: string, first: Project, found: Found | null) {
   let project = first;
   const row = expander('h3', id, project.name, null, () => project.items, () => {
     const now = Date.now();
     const alike = kind === 'branches' ? new Set() : sameNames(project.items);
-    const draw = (item: Item) => itemRow(item, now, alike.has(item));
+    const draw = (item: Item) => itemRow(item, now, alike.has(item), found);
     const part = (heading: string | null, items: Item[]) =>
       items.length ? [heading ? el('h4', {}, heading) : '', ...longList(items, draw)] : [];
     return [
@@ -76,6 +77,7 @@ function projectRow(kind: Kind, id: string, first: Project) {
 export function groupRow(kind: Kind) {
   let group: Group | undefined;
   let scanning = true;
+  let found: Found | null = null;
   /** Opened during a scan, so projects found later are missing and the order is not final. */
   let partial = false;
   let projects = new Map<string, ReturnType<typeof projectRow>>();
@@ -86,7 +88,7 @@ export function groupRow(kind: Kind) {
     projects = new Map();
     drawNotice();
     const addRow = (project: Project, index: number) => {
-      const row = projectRow(kind, `${kind}-${index}`, project);
+      const row = projectRow(kind, `${kind}-${index}`, project, found);
       projects.set(project.key, row);
       return row.element;
     };
@@ -110,6 +112,7 @@ export function groupRow(kind: Kind) {
 
   function update(next: Group, view: View) {
     group = next;
+    found = view.search;
     const ended = scanning && view.phase !== 'scanning';
     scanning = view.phase === 'scanning';
     const empty = group.items.length === 0;

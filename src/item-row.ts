@@ -1,16 +1,17 @@
 import { openFolder } from './backend';
-import { button, el, setFacts, setText } from './dom';
+import { button, el, marked, setFacts, setText } from './dom';
 import { fullDate, plural, size } from './format';
 import { changedAt, looksFirst } from './groups';
 import { t } from './i18n';
 import type { Item } from './model';
+import type { Found } from './search';
 import { extrasLine, itemLine, itemName, NAMES_SHOWN, packagesLine, question, reason } from './text';
 import { packagesOf, tickBox } from './ticks';
 
 /** The scan names no more than this. */
 const MOST_NAMES = 200;
 
-export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement {
+export function itemRow(item: Item, now: number, alike: boolean, found: Found | null): HTMLLIElement {
   const name = itemName(item);
   const why = reason(item);
   const look = looksFirst(item);
@@ -18,7 +19,8 @@ export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement 
   const id = `item-${item.id}`;
   const problem = el('p', { class: 'problem', role: 'alert' });
   const facts = el('p', { class: 'facts', id: `${id}-facts` });
-  setFacts(facts, [...packagesLine(item, packagesOf(item)), ...itemLine(item, now, where)]);
+  const paths = [...new Set([...(alike ? [item.path] : []), ...(found?.paths(item) ?? [])])];
+  setFacts(facts, [...packagesLine(item, packagesOf(item)), ...itemLine(item, now, paths)]);
   const changed = changedAt(item);
   if (changed !== null) facts.title = fullDate(changed);
 
@@ -36,7 +38,7 @@ export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement 
     'li',
     { class: why ? 'item kept' : 'item' },
     tickBox({ id, 'aria-describedby': facts.id }, () => [item], true),
-    el(why ? 'span' : 'label', { class: 'name', title: item.path, ...(why ? {} : { for: id }) }, name),
+    el(why ? 'span' : 'label', { class: 'name', title: item.path, ...(why ? {} : { for: id }) }, ...marked(name, found?.marks(name))),
     // A branch frees nothing worth showing.
     item.kind === 'branches' ? null : el('span', { class: 'size' }, size(item.bytes)),
     why ? el('p', { class: 'why' }, why) : null,

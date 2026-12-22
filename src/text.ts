@@ -2,6 +2,7 @@ import { bytesOf, type Outcome, type Plan } from './choose';
 import { ago, list, monthName, plural, roundSize, size } from './format';
 import { changedAt, looksFirst, type Group, type MinDays, type Project } from './groups';
 import { t } from './i18n';
+import type { Found } from './search';
 import type { App, Drive, Item, Kind } from './model';
 
 export type Phase = 'scanning' | 'done' | 'failed';
@@ -11,7 +12,9 @@ export interface View {
   days: MinDays;
   /** Whether the scan found anything at all, before the filter. */
   found: boolean;
+  /** What the age filter leaves. The headline speaks about this, also during a search. */
   groups: Group[];
+  search: Found | null;
 }
 
 const MB = 1024 ** 2;
@@ -65,7 +68,9 @@ export function groupLine(group: Group, view: View): string[] {
     return [
       view.phase === 'scanning'
         ? t('list.nothingYet')
-        : view.days > 0 && view.found
+        : view.search
+          ? t('search.none')
+          : view.days > 0 && view.found
           ? t('list.nothingThatOld')
           : t('list.nothingFound'),
     ];
@@ -95,8 +100,8 @@ export function itemName({ kind, app, name }: Item): string {
   return archived ? t('item.archived', { month: text }) : text;
 }
 
-/** `where` tells apart rows with the same name. */
-export function itemLine(item: Item, now: number, where = false): string[] {
+/** `paths` tell apart rows with the same name, or show where a search found a word. */
+export function itemLine(item: Item, now: number, paths: string[] = []): string[] {
   const parts: string[] = [];
   if (item.copy) parts.push(t('item.inCopy', { copy: item.copy }));
   if (item.kind === 'copies' && item.app) parts.push(t('item.madeBy', { app: APPS[item.app] }));
@@ -105,8 +110,7 @@ export function itemLine(item: Item, now: number, where = false): string[] {
   const changed = changedAt(item);
   if (changed !== null)
     parts.push(t(item.kind === 'packages' ? 'item.projectChanged' : 'item.changed', { when: ago(changed, now) }));
-  if (where) parts.push(item.path);
-  return parts;
+  return [...parts, ...paths];
 }
 
 export const NAMES_SHOWN = 3;
@@ -147,6 +151,8 @@ export function chosenLine({ items }: Plan): string {
   const bytes = bytesOf(items);
   return bytes >= MB ? t('choose.size', { size: size(bytes) }) : t('choose.count', plural(items.length));
 }
+
+export const hiddenLine = ({ hidden }: Plan) => t('choose.hidden', plural(hidden));
 
 export function reviewTitle({ items }: Plan): string {
   const bytes = bytesOf(items);

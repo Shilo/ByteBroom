@@ -33,6 +33,7 @@ const view = (items: Item[], phase: Phase = 'done', days: MinDays = 0, found = i
   days,
   found,
   groups: groupItems(items),
+  search: null,
 });
 
 test('sizes are 1024-based and pick a readable unit', () => {
@@ -149,7 +150,7 @@ test('the question about new files asks what they are and whether to keep them',
 });
 
 test('the bar and the review say how much, or how many when it is almost nothing', () => {
-  const plan = (items: Item[]) => planOf(items, new Set(items.map(({ id }) => id)), new Map());
+  const plan = (items: Item[]) => planOf(items, items, new Set(items.map(({ id }) => id)), new Map());
   expect(chosenLine(plan([item()]))).toBe('2.0 GB chosen');
   expect(reviewTitle(plan([item()]))).toBe('Delete 2.0 GB?');
   const branch = item({ kind: 'branches', bytes: 0 });

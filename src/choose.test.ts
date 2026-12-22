@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import {
-  afterCleaning, bytesOf, covered, holdCopies, keepShown, offered, outcomeOf, packagesInside, planOf, tickState, toggle,
+  afterCleaning, bytesOf, covered, holdCopies, keepAllowed, offered, outcomeOf, packagesInside, planOf, tickState, toggle,
   type Ticks,
 } from './choose';
 import { filterByAge } from './groups';
@@ -42,8 +42,8 @@ const inside = packagesInside(items);
 const copies = items.filter(({ kind }) => kind === 'copies');
 const packages = items.filter(({ kind }) => kind === 'packages');
 const ids = (ticks: Ticks) => [...ticks].sort((a, b) => a - b);
-const press = (own: Item[], ticks: Ticks, alone = false) => toggle(own, offered(own, alone), ticks, inside);
-const state = (own: Item[], ticks: Ticks, alone = false) => tickState(own, offered(own, alone), covered(ticks, inside));
+const press = (own: Item[], ticks: Ticks, alone = false) => toggle(own, offered(own, alone, false), ticks, inside);
+const state = (own: Item[], ticks: Ticks, alone = false) => tickState(own, offered(own, alone, false), covered(ticks, inside));
 
 test('packages belong to the copy whose folder they are in, not to one with a similar name', () => {
   expect(inside.get(1)!.map(({ id }) => id)).toEqual([11, 12]);
@@ -84,19 +84,19 @@ test('unticking packages also unticks the copy that would take them', () => {
 });
 
 test('no byte counts twice when a copy and its packages are both ticked', () => {
-  const both = planOf(items, new Set([1, 11, 12]), inside);
+  const both = planOf(items, items, new Set([1, 11, 12]), inside);
   expect(bytesOf(both.items)).toBe(210);
   expect([both.packages, both.copies].map(bytesOf)).toEqual([200, 10]);
   expect(both.along).toBe(0);
-  const alone = planOf(items, new Set([1]), inside);
+  const alone = planOf(items, items, new Set([1]), inside);
   expect(alone.items).toEqual(both.items);
   expect(alone.along).toBe(2);
 });
 
 test('the review counts only projects that stay as needing a new install', () => {
-  expect(planOf(items, new Set([1]), inside).rebuild).toBe(0);
-  expect(planOf(items, new Set([1, 3]), inside).rebuild).toBe(1);
-  expect(planOf(items, new Set([1, 2]), inside).look.map(({ id }) => id)).toEqual([2]);
+  expect(planOf(items, items, new Set([1]), inside).rebuild).toBe(0);
+  expect(planOf(items, items, new Set([1, 3]), inside).rebuild).toBe(1);
+  expect(planOf(items, items, new Set([1, 2]), inside).look.map(({ id }) => id)).toEqual([2]);
 });
 
 test('a copy stays when packages in it have to stay', () => {
@@ -108,7 +108,7 @@ test('the filter unticks what it hides, and hides a copy with newer packages', (
   const list = [item(1), own(11, 1, { lastChanged: NOW }), item(10), item(6, { lastChanged: NOW })];
   const shown = filterByAge(list, 30, NOW, packagesInside(list));
   expect(shown.map(({ id }) => id)).toEqual([10]);
-  expect(ids(keepShown(new Set([1, 6, 10]), shown))).toEqual([10]);
+  expect(ids(keepAllowed(new Set([1, 6, 10]), shown))).toEqual([10]);
 });
 
 const result = (id: number, more: Partial<Cleaned> = {}): Cleaned => ({
@@ -150,4 +150,43 @@ test('a copy in the bin is gone, also when Git still lists it', () => {
   const ids = afterCleaning(items, results, inside).map(({ id }) => id);
   expect(ids).not.toContain(10);
   expect(ids).toContain(1);
+});
+
+test('while a search shows only similar names, each row is ticked by itself', () => {
+  expect(offered(items, false, true)).toEqual([]);
+  expect(offered([items[0]], true, true)).toEqual([items[0]]);
+  expect(offered([copies[1]], true, true)).toEqual([copies[1]]);
+  // A group with something ticked can still give it back, never add to it.
+  expect(ids(toggle(copies, offered(copies, false, true), new Set([1]), inside))).toEqual([]);
+  expect(toggle(copies, offered(copies, false, true), new Set(), inside).size).toBe(0);
+});
+
+test('a tick on a group covers only the rows that the search shows', () => {
+  const found = [items[0], items[1]];
+  expect(ids(press(found, new Set([3])))).toEqual([1, 3, 11]);
+  // Taking it away again leaves what is hidden.
+  expect(ids(press(found, new Set([1, 3, 10, 11])))).toEqual([3, 10]);
+});
+
+test('the search drops no tick, and the plan says how many it hides', () => {
+  const ticks = new Set([1, 3, 10]);
+  expect(keepAllowed(ticks, items)).toEqual(ticks);
+  const plan = planOf(items, [items[5]], ticks, inside);
+  expect(plan.items.map(({ id }) => id)).toEqual([1, 11, 12, 10, 3]);
+  expect(plan.hidden).toBe(4);
+  expect(planOf(items, items, ticks, inside)).toEqual({ ...plan, hidden: 0 });
+  expect(planOf(items, [], ticks, inside)).toEqual({ ...plan, hidden: 5 });
+});
+
+test('packages that go with a visible copy do not count as hidden', () => {
+  expect(planOf(items, [items[0]], new Set([1]), inside)).toMatchObject({ along: 2, hidden: 0 });
+  expect(planOf(items, [items[0]], new Set([1, 11]), inside)).toMatchObject({ along: 1, hidden: 0 });
+  // The copy is visible, but nobody chose it, so its row says nothing about them.
+  expect(planOf(items, [items[0]], new Set([11]), inside).hidden).toBe(1);
+  // The other way round: only the packages show, and the copy that takes them is hidden.
+  expect(planOf(items, [items[1]], new Set([1]), inside)).toMatchObject({ hidden: 2 });
+});
+
+test('unticking visible packages also gives back a hidden copy', () => {
+  expect(ids(press([items[1]], new Set([1, 10])))).toEqual([10]);
 });

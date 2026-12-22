@@ -26,9 +26,12 @@ export const holdCopies = (items: Item[], inside: Inside): Item[] =>
 
 const canTick = (item: Item) => item.keep === null && item.kind !== 'chats';
 
-/** What one tick adds. Copies to look at first are ticked one by one only. */
-export const offered = (items: Item[], alone: boolean) =>
-  items.filter((item) => canTick(item) && (alone || !looksFirst(item)));
+/**
+ * What one tick adds. Copies to look at first are ticked one by one only, and so is everything while a search shows
+ * `similar` names, because a similar name can be the wrong one.
+ */
+export const offered = (items: Item[], alone: boolean, similar: boolean) =>
+  items.filter((item) => canTick(item) && (alone || (!similar && !looksFirst(item))));
 
 export function covered(ticks: Ticks, inside: Inside): Ticks {
   const all = new Set(ticks);
@@ -57,8 +60,9 @@ export function toggle(items: Item[], offer: Item[], ticks: Ticks, inside: Insid
   return next;
 }
 
-export const keepShown = (ticks: Ticks, shown: Item[]): Ticks =>
-  new Set(shown.filter(({ id }) => ticks.has(id)).map(({ id }) => id));
+/** `allowed` is what the age filter leaves, never what a search shows. */
+export const keepAllowed = (ticks: Ticks, allowed: Item[]): Ticks =>
+  new Set(allowed.filter(({ id }) => ticks.has(id)).map(({ id }) => id));
 
 export const bytesOf = (items: Item[]) => items.reduce((sum, item) => sum + item.bytes, 0);
 
@@ -75,11 +79,15 @@ export interface Plan {
   rebuild: number;
   /** Packages that go only because their copy goes. */
   along: number;
+  /** Chosen items that the search hides. The row of a copy names its packages, so they do not count while it shows. */
+  hidden: number;
 }
 
-export function planOf(shown: Item[], ticks: Ticks, inside: Inside): Plan {
+/** `allowed` is everything that may go, also what a search hides. `shown` is what the search leaves of it. */
+export function planOf(allowed: Item[], shown: Item[], ticks: Ticks, inside: Inside): Plan {
   const all = covered(ticks, inside);
-  const items = shown.filter(({ id }) => all.has(id));
+  const visible = covered(new Set(shown.filter(({ id }) => all.has(id)).map(({ id }) => id)), inside);
+  const items = allowed.filter(({ id }) => all.has(id));
   const of = (kind: Item['kind']) => items.filter((item) => item.kind === kind).sort((a, b) => b.bytes - a.bytes);
   const [packages, copies] = [of('packages'), of('copies')];
   const leaving = new Set(copies.flatMap(({ id }) => inside.get(id) ?? []).map(({ id }) => id));
@@ -93,6 +101,7 @@ export function planOf(shown: Item[], ticks: Ticks, inside: Inside): Plan {
     look: copies.filter(looksFirst),
     rebuild: new Set(staying.map((item) => item.projectPath || item.project)).size,
     along: packages.filter(({ id }) => !ticks.has(id)).length,
+    hidden: items.filter(({ id }) => !visible.has(id)).length,
   };
 }
 

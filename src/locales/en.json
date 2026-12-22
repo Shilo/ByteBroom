@@ -29,6 +29,13 @@
     "nothing": "Nothing was last changed over {days} days ago.",
     "showAll": "Show everything"
   },
+  "search": {
+    "label": "Search",
+    "similar": "No exact match. These names are similar.",
+    "none": "No match",
+    "nothing": "Nothing matches your search.",
+    "newer": "There is a match, but not one that was last changed over {days} days ago."
+  },
   "empty": "ByteBroom found no leftovers from AI apps, no packages, and no build files on this PC.",
   "failed": {
     "partial": "The list below shows only what it found before it stopped. Scan again before you delete anything.",
@@ -140,6 +147,10 @@
     "count": { "one": "{n} item chosen", "other": "{n} items chosen" },
     "none": "Nothing chosen",
     "along": "Packages in these copies included",
+    "hidden": {
+      "one": "{n} chosen item is hidden by the search",
+      "other": "{n} chosen items are hidden by the search"
+    },
     "review": "Review"
   },
   "review": {

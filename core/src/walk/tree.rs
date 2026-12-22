@@ -136,19 +136,23 @@ impl Tree {
         size
     }
 
-    /// Files in a package folder that no tool can make again, by their path inside it. The size
-    /// counts them.
+    /// Files in a package folder that no tool can make again, by their path inside it. Of the
+    /// size, only the number of files and what could not be read count.
     pub fn not_from_tools(&self, package: Id) -> (Size, Vec<String>) {
         let (mut size, mut names) = self.added_by_hand(package);
         let mut folders = vec![(package, String::new())];
         while let Some((id, inside)) = folders.pop() {
-            if packages::is_release(&self.folders[package].name, &inside) {
-                read_folder(&self.path(id), &mut size, |entry, meta| {
-                    if meta.is_file() {
-                        let name = entry.file_name();
-                        names.push(format!("{inside}/{}", name.to_string_lossy()));
+            let package = &self.folders[package].name;
+            if packages::may_hold_own(package, &inside) {
+                let mut here = Size::default();
+                read_folder(&self.path(id), &mut here, |entry, meta| {
+                    let file = format!("{inside}/{}", entry.file_name().to_string_lossy());
+                    if meta.is_file() && packages::is_own(package, &file) {
+                        names.push(file);
+                        size.files += 1;
                     }
                 });
+                size.unreadable.extend(here.unreadable);
             }
             folders.extend(self.children[id].iter().map(|&child| {
                 let name = self.folders[child].name.to_string_lossy();

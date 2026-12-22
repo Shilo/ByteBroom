@@ -1355,3 +1355,24 @@ fn a_copy_with_packages_to_look_at_waits_for_a_look_too() {
     assert!(results.iter().all(|result| result.keep.is_none()));
     assert!(bin.path("0/notes").exists() && !lab.path("copy").exists());
 }
+
+#[test]
+fn flutter_builds_can_go_and_their_releases_wait_for_a_look() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "build/\n.dart_tool/\n");
+    lab.write("app/pubspec.yaml", "");
+    lab.commit("app");
+    lab.write("app/.dart_tool/package_config.json", "{}");
+    lab.write("app/build/app/outputs/flutter-apk/app-debug.apk", "x");
+    let items = lab.aged();
+    let look = |name| find(&items, Kind::Packages, name);
+    assert_eq!((look("build").keep, look("build").new_files), (None, 0));
+    let tool = look(".dart_tool");
+    assert_eq!((tool.keep, tool.new_files), (None, 0));
+
+    let release = "app/outputs/flutter-apk/app-release.apk";
+    lab.write(&format!("app/build/{release}"), "x");
+    let build = find(&lab.aged(), Kind::Packages, "build");
+    assert_eq!((build.keep, build.new_files), (None, 1));
+    assert_eq!(build.extras, [release]);
+}

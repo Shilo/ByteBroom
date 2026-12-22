@@ -3,7 +3,7 @@
 use std::ffi::OsStr;
 
 /// Project files worth remembering while a folder is read.
-const EXACT: [&str; 10] = [
+const EXACT: [&str; 11] = [
     "package.json",
     "Cargo.toml",
     "pom.xml",
@@ -13,7 +13,21 @@ const EXACT: [&str; 10] = [
     "build.gradle.kts",
     "settings.gradle",
     "settings.gradle.kts",
+    "pubspec.yaml",
     VENV_PROOF,
+];
+/// Parts of a path in build output that lead to what no tool can make again, and whether that is
+/// everything there. In the others, test builds lie beside the finished releases.
+const OWN: [(&str, bool); 7] = [
+    ("/outputs/mapping/", true),
+    ("/outputs/apk/", false),
+    ("/outputs/bundle/", false),
+    ("/outputs/flutter-apk/", false),
+    // Flutter for Windows, and Tauri or Flutter for Linux.
+    ("/runner/release/", true),
+    ("/release/bundle/", true),
+    // Where a Flutter app keeps its database while somebody develops it.
+    ("/sqflite_common_ffi/databases/", true),
 ];
 const DOTNET: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
 /// Python writes this into every virtual environment it makes.
@@ -57,7 +71,8 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
         Some("obj") => beside
             .iter()
             .any(|file| DOTNET.iter().any(|end| ends_with(OsStr::new(file), end))),
-        Some("build") => next_to(&["build.gradle", "build.gradle.kts"]),
+        Some("build") => next_to(&["build.gradle", "build.gradle.kts", "pubspec.yaml"]),
+        Some(".dart_tool") => next_to(&["pubspec.yaml"]),
         Some(".gradle") => next_to(&[
             "build.gradle",
             "build.gradle.kts",
@@ -68,22 +83,25 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
     }
 }
 
-/// Whether a folder of build output holds finished releases. A tool can build again, but not the
-/// same: nobody can read crash reports of a published app without the mapping of that very build.
-/// `inside` is the path below the build output.
-pub fn is_release(build_output: &OsStr, inside: &str) -> bool {
-    let inside = inside.to_ascii_lowercase();
-    let parts: Vec<_> = inside.split('/').collect();
-    match (build_output.to_ascii_lowercase().to_str(), &parts[..]) {
-        (Some("build"), ["outputs", "mapping", ..]) => true,
-        // Apps with several flavors have `apk/free/release` and `bundle/freeRelease`.
-        (Some("build"), ["outputs", "apk" | "bundle", flavor @ ..]) => {
-            flavor.iter().any(|part| part.ends_with("release"))
-        }
-        // The other form is for another system, such as `aarch64-pc-windows-msvc`.
-        (Some("target"), ["release", "bundle", ..] | [_, "release", "bundle", ..]) => true,
-        _ => false,
-    }
+/// Whether a path in packages can lead to files that no tool can make again.
+pub fn may_hold_own(package: &OsStr, folder: &str) -> bool {
+    let folder = format!("/{}/", folder.to_ascii_lowercase());
+    is_build_output(package) && OWN.iter().any(|(part, _)| folder.contains(part))
+}
+
+/// Whether a file in packages is one that no tool can make again. A tool can build again, but not
+/// the same: nobody can read crash reports of a published app without the mapping of that build.
+pub fn is_own(package: &OsStr, file: &str) -> bool {
+    let file = format!("/{}", file.to_ascii_lowercase());
+    let matches =
+        |(part, whole): &(&str, bool)| file.contains(part) && (*whole || file.contains("release"));
+    is_build_output(package) && OWN.iter().any(matches)
+}
+
+fn is_build_output(package: &OsStr) -> bool {
+    ["build", "target", ".dart_tool"]
+        .iter()
+        .any(|name| package.eq_ignore_ascii_case(name))
 }
 
 /// Whether a file or folder directly in a package folder is one that somebody added to a Python
@@ -130,6 +148,9 @@ mod tests {
         assert!(check("target", "Cargo.toml", ""));
         assert!(check("obj", "App.csproj", ""));
         assert!(check("build", "build.gradle.kts", ""));
+        assert!(check("build", "pubspec.yaml", ""));
+        assert!(check(".dart_tool", "pubspec.yaml", ""));
+        assert!(!check(".dart_tool", "package.json", ""));
         assert!(!check("node_modules", "Cargo.toml", ""));
         assert!(!check("target", "package.json", ""));
         assert!(!check("bin", "App.csproj", ""));
@@ -137,35 +158,46 @@ mod tests {
     }
 
     #[test]
-    fn knows_finished_releases() {
-        let check = |folder: &str, inside| is_release(OsStr::new(folder), inside);
-        for inside in [
-            "outputs/mapping",
-            "outputs/mapping/release",
-            "outputs/apk/release",
-            "outputs/apk/free/release",
-            "outputs/bundle/freeRelease",
+    fn knows_what_no_tool_can_make_again() {
+        let own = |package: &str, file: &str| {
+            let package = OsStr::new(package);
+            let (folder, _) = file.rsplit_once('/').unwrap();
+            // The files are only looked at in folders that pass the first check.
+            may_hold_own(package, folder) && is_own(package, file)
+        };
+        for file in [
+            "outputs/mapping/release/mapping.txt",
+            "outputs/apk/release/app.apk",
+            "outputs/apk/free/release/app.apk",
+            "outputs/bundle/freeRelease/app.aab",
+            "app/outputs/flutter-apk/app-release.apk",
+            "app/outputs/bundle/release/app-release.aab",
+            "app/outputs/mapping/release/mapping.txt",
+            "windows/x64/runner/Release/app.exe",
+            "linux/x64/release/bundle/app",
         ] {
-            assert!(check("build", inside), "{inside}");
+            assert!(own("build", file), "{file}");
         }
-        assert!(check("target", "release/bundle/nsis"));
-        assert!(check("target", "aarch64-pc-windows-msvc/release/bundle"));
-        for inside in [
-            "outputs",
-            "outputs/apk",
-            "outputs/apk/debug",
-            "release/bundle",
+        assert!(own("target", "release/bundle/nsis/setup.exe"));
+        assert!(own(
+            "target",
+            "aarch64-pc-windows-msvc/release/bundle/a.msi"
+        ));
+        let database = "sqflite_common_ffi/databases/app.db";
+        assert!(own(".dart_tool", database));
+
+        for file in [
+            "outputs/apk/debug/app.apk",
+            "app/outputs/flutter-apk/app-debug.apk",
+            "outputs/logs/release.txt",
+            "windows/x64/runner/Debug/app.exe",
         ] {
-            assert!(!check("build", inside), "{inside}");
+            assert!(!own("build", file), "{file}");
         }
-        for inside in [
-            "release",
-            "debug/bundle",
-            "release/build",
-            "outputs/mapping",
-        ] {
-            assert!(!check("target", inside), "{inside}");
+        for file in ["release/app.exe", "debug/bundle/setup.exe"] {
+            assert!(!own("target", file), "{file}");
         }
+        assert!(!own("node_modules", "outputs/mapping/a"));
     }
 
     #[test]

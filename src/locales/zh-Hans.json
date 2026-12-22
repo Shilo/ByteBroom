@@ -265,7 +265,7 @@
     "again": "再次询问",
     "failed": "{app} 没有回应",
     "failedHint": "请打开 {app}，检查是否已登录；也可以跳过这一步继续。",
-    "keyFailedHint": "请检查您的 {app} 密钥是否有效，以及账户中是否有余额；也可以跳过这一步继续。",
+    "keyFailedHint": "请检查网络连接、您的 {app} 密钥是否有效，以及账户中是否有余额。也可以跳过这一步继续。",
     "keys": "使用 API 密钥",
     "keysAbout": "适用于您没有安装其应用的 AI。每次检查的费用由您向其提供商支付。密钥由 Windows 保存，ByteBroom 只会把它发送给该 AI。",
     "saveKey": "保存",

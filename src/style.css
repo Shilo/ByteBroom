@@ -36,7 +36,7 @@
   /* Otherwise the list moves when it grows longer than the window. */
   scrollbar-gutter: stable;
   /* Rows that stick to the top and the bar must not cover what gets the focus. */
-  scroll-padding-block: 7rem 6rem;
+  scroll-padding-block: 7rem 10rem;
 }
 
 /* Lines end between words in Korean and between phrases in Japanese, not in the middle of them. */
@@ -214,6 +214,10 @@ fieldset.depth {
   margin: 0 1rem 0.75rem;
 }
 
+.key > span:focus {
+  outline: none;
+}
+
 .key > :first-child {
   flex: 0 0 7rem;
 }
@@ -263,6 +267,11 @@ fieldset.depth {
 
 .named .open-folder {
   margin-block: 0;
+}
+
+/* What is new in the bar never moves a button. */
+.bar > .stacked > .button {
+  flex: none;
 }
 
 .bar .link {
@@ -1203,6 +1212,17 @@ summary > .arrow {
     padding-block: 1rem;
   }
 
+  .bar > .stacked {
+    flex-wrap: wrap;
+    padding-block: 1rem;
+  }
+
+  .bar .link {
+    flex-basis: 100%;
+    order: -1;
+    text-align: start;
+  }
+
   h1 {
     font-size: 1.5rem;
   }
@@ -1269,13 +1289,14 @@ summary > .arrow {
 /* Too narrow for both buttons beside the place where "Review" was: "Go back" takes that place. */
 @container (max-width: 27rem) {
   .bar > .stacked {
-    flex-direction: column-reverse;
+    flex-flow: column-reverse nowrap;
     align-items: stretch;
   }
 
   .bar .link {
+    flex-basis: auto;
+    order: 0;
     margin: 0;
-    text-align: start;
   }
 
   .advice.closed {

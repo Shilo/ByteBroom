@@ -225,7 +225,7 @@
     "again": "Ask again",
     "failed": "{app} did not answer",
     "failedHint": "Open {app} and check that you are signed in, or go on without it.",
-    "keyFailedHint": "Check that your key for {app} works and that your account has credit, or go on without it.",
+    "keyFailedHint": "Check that you are online, that your key for {app} works, and that your account has credit. Or go on without it.",
     "keys": "Use an API key",
     "keysAbout": "For an AI that you do not have as an app. You pay its maker for each review. Windows stores the key, and ByteBroom sends it only to that AI.",
     "saveKey": "Save",

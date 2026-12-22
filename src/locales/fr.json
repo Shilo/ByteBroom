@@ -297,7 +297,7 @@
     "again": "Demander à nouveau",
     "failed": "{app} n’a pas répondu",
     "failedHint": "Ouvrez {app} et vérifiez que votre session est ouverte, ou continuez sans son avis.",
-    "keyFailedHint": "Vérifiez que votre clé pour {app} fonctionne et que votre compte a du crédit, ou continuez sans son avis.",
+    "keyFailedHint": "Vérifiez que vous êtes en ligne, que votre clé pour {app} fonctionne et que votre compte a du crédit. Ou continuez sans son avis.",
     "keys": "Utiliser une clé API",
     "keysAbout": "Pour une IA que vous n’avez pas comme appli. Vous payez chaque vérification à son fournisseur. Windows conserve la clé, et ByteBroom ne l’envoie qu’à cette IA.",
     "saveKey": "Enregistrer",

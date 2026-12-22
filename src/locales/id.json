@@ -265,7 +265,7 @@
     "again": "Tanya lagi",
     "failed": "{app} tidak menjawab",
     "failedHint": "Buka {app} dan pastikan Anda sudah masuk, atau lanjutkan tanpa aplikasi itu.",
-    "keyFailedHint": "Pastikan kunci Anda untuk {app} berfungsi dan akun Anda memiliki saldo, atau lanjutkan tanpa AI itu.",
+    "keyFailedHint": "Pastikan Anda online, kunci Anda untuk {app} berfungsi, dan akun Anda memiliki saldo. Atau lanjutkan tanpa AI itu.",
     "keys": "Gunakan kunci API",
     "keysAbout": "Untuk AI yang tidak Anda miliki sebagai aplikasi. Anda membayar setiap pemeriksaan kepada penyedianya. Windows menyimpan kunci itu, dan ByteBroom hanya mengirimnya ke AI tersebut.",
     "saveKey": "Simpan",

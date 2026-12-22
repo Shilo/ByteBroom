@@ -297,7 +297,7 @@
     "again": "Noch einmal fragen",
     "failed": "{app} hat nicht geantwortet",
     "failedHint": "Öffne {app} und prüfe, ob du angemeldet bist, oder mach ohne die App weiter.",
-    "keyFailedHint": "Prüfe, ob dein Schlüssel für {app} funktioniert und dein Konto Guthaben hat, oder mach ohne diese KI weiter.",
+    "keyFailedHint": "Prüfe, ob du online bist, dein Schlüssel für {app} funktioniert und dein Konto Guthaben hat. Oder mach ohne diese KI weiter.",
     "keys": "Einen API-Schlüssel verwenden",
     "keysAbout": "Für eine KI, die du nicht als App hast. Du bezahlst jede Prüfung beim Anbieter. Windows speichert den Schlüssel, und ByteBroom schickt ihn nur an diese KI.",
     "saveKey": "Speichern",

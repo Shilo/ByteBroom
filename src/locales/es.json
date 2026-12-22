@@ -297,7 +297,7 @@
     "again": "Preguntar de nuevo",
     "failed": "{app} no respondió",
     "failedHint": "Abre {app} y comprueba que has iniciado sesión, o continúa sin su opinión.",
-    "keyFailedHint": "Comprueba que tu clave de {app} funciona y que tu cuenta tiene saldo, o continúa sin su opinión.",
+    "keyFailedHint": "Comprueba que tienes conexión, que tu clave de {app} funciona y que tu cuenta tiene saldo. O continúa sin su opinión.",
     "keys": "Usar una clave de API",
     "keysAbout": "Para una IA que no tienes como app. Pagas cada revisión a su proveedor. Windows guarda la clave, y ByteBroom la envía solo a esa IA.",
     "saveKey": "Guardar",

@@ -1,6 +1,7 @@
 import { AGES, ageFilter } from './ages';
 import { openTerms, scan } from './backend';
 import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type Inside } from './choose';
+import { forgetAnswer } from './advice';
 import { startCleanup } from './cleanup';
 import { action, button, el, setText } from './dom';
 import { findBox } from './find';
@@ -211,7 +212,7 @@ addEventListener('focus', () => {
   if (page.isConnected && isOld()) showList();
 });
 
-/** `before` is how many items were on the list until some were just taken off after a second opinion. */
+/** `before` is how many items were on the list until a person kept some of them after a second opinion. */
 function review(before = 0, scrolled = scrollY) {
   if (isOld()) {
     showList();
@@ -234,7 +235,7 @@ function review(before = 0, scrolled = scrollY) {
     keep: (own) => {
       leaveOut(own);
       dropped = '';
-      if (currentTicks().size > 0) return review(count, scrolled);
+      if (currentTicks().size > 0) return review(before || count, scrolled);
       showList();
       scrollTo(0, scrolled);
       focusTitle();
@@ -326,6 +327,7 @@ async function start() {
   clearTicks();
   find.reset();
   items = [];
+  forgetAnswer();
   folders = 0;
   checking = null;
   progress.removeAttribute('value');

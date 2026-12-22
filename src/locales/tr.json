@@ -297,7 +297,7 @@
     "again": "Yeniden sor",
     "failed": "{app} yanıt vermedi",
     "failedHint": "{app} uygulamasını açıp oturumunuzun açık olduğunu kontrol edin ya da onsuz devam edin.",
-    "keyFailedHint": "{app} anahtarınızın çalıştığını ve hesabınızda bakiye olduğunu kontrol edin ya da onsuz devam edin.",
+    "keyFailedHint": "Çevrimiçi olduğunuzu, {app} anahtarınızın çalıştığını ve hesabınızda bakiye olduğunu kontrol edin. Ya da onsuz devam edin.",
     "keys": "API anahtarı kullan",
     "keysAbout": "Uygulamasına sahip olmadığınız bir yapay zeka için. Her inceleme için ücreti sağlayıcısına ödersiniz. Anahtarı Windows saklar ve ByteBroom onu yalnızca o yapay zekaya gönderir.",
     "saveKey": "Kaydet",

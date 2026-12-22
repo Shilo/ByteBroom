@@ -22,13 +22,19 @@ interface Answer {
   review: Review;
   /** Whether it was a full review. */
   reads: boolean;
-  asked: Set<Item>;
+  /** Numbers of items. */
+  asked: Set<number>;
+  /** The name of its list, which stays as long as the person made it. */
+  list: string;
   /** Which of its suggestions was kept last. */
   place: number;
 }
 
-/** Shown again as long as it is about all that is chosen. A new scan makes new items, which it is not about. */
+/** Shown again as long as it is about all that is chosen. */
 let last: Answer | null = null;
+let answers = 0;
+/** A new scan gives its items the same numbers. */
+export const forgetAnswer = () => (last = null);
 
 // After a reload, nobody listens to the question any more that the page before asked.
 void stopAsking();
@@ -98,8 +104,8 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     const ready = await advisers;
     if (ready.length === 0) return [keys(ready, true)];
     const all = ready.map((adviser) =>
-      button(
-        { class: 'button', 'data-adviser': adviser },
+      action(
+        { class: 'button' },
         () => void ask(adviser),
         t('advice.ask', { app: adviserName(adviser) }),
       ),
@@ -118,11 +124,18 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
 
   /** Few people need this, so it waits behind a line. */
   const keys = (ready: Adviser[], isOpen: boolean) => {
-    const change = async (service: Adviser, key: string | null, next: string) => {
+    const change = async (service: Adviser, key: string | null) => {
+      const turn = asking;
       await setKey(service, key);
       advisers = look();
+      // Somebody asked in the meantime.
+      if (turn !== asking) return;
+      const inputs = () => [...element.querySelectorAll<HTMLInputElement>('.key > input')];
+      const typed = new Map(inputs().map(({ id, value }) => [id, value]));
       await offer(true);
-      element.querySelector<HTMLElement>(next)?.focus();
+      for (const input of inputs()) if (input.id !== `key-${service}`) input.value = typed.get(input.id) ?? '';
+      // Never a button. A key that is still down would press it.
+      element.querySelector<HTMLElement>(`#key-${service}`)?.focus();
       announce(t(key === null ? 'advice.keyRemoved' : 'advice.keySaved', { app: adviserName(service) }));
     };
     const rows = SERVICES.map((service) => {
@@ -135,19 +148,19 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
         announce(what);
       };
       if (ready.includes(service)) {
-        const remove = button(
+        const remove = action(
           { class: 'button', 'aria-label': t('advice.removeKeyOf', app) },
-          () => void change(service, null, `#${id}`).catch((error) => failed(error, t('advice.keyNotRemoved'))),
+          () => void change(service, null).catch((error) => failed(error, t('advice.keyNotRemoved'))),
           t('advice.removeKey'),
         );
-        return el('div', { class: 'key' }, el('span', {}, t('advice.keySaved', app)), remove, problem);
+        return el('div', { class: 'key' }, el('span', { id, tabindex: '-1' }, t('advice.keySaved', app)), remove, problem);
       }
       const input = el('input', { id, type: 'password', autocomplete: 'off', spellcheck: 'false' });
       const save = el('button', { class: 'button', 'aria-label': t('advice.saveKeyOf', app) }, t('advice.saveKey'));
       const form = el('form', { class: 'key' }, el('label', { for: id }, app.app), input, save, problem);
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        change(service, input.value, `[data-adviser=${service}]`).catch((error) => {
+        change(service, input.value).catch((error) => {
           failed(error, t('advice.keyNotSaved'));
           input.setAttribute('aria-invalid', 'true');
           input.setAttribute('aria-describedby', problem.id);
@@ -167,10 +180,10 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     const turn = ++asking;
     const app = { app: adviserName(own) };
     const reads = full && toRead.length > 0;
-    const stop = button({ class: 'button' }, async () => {
+    const stop = action({ class: 'button' }, () => {
       asking++;
       void stopAsking();
-      await offer();
+      begin();
     }, t('cleaning.stop'));
     draw(
       true,
@@ -184,13 +197,13 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     try {
       const review = await askAdviser(own, items.map(({ id }) => id), reads, getLocale());
       if (turn !== asking || left.aborted) return;
-      last = { app, review, reads, asked: new Set(items), place: 0 };
+      last = { app, review, reads, asked: new Set(items.map(({ id }) => id)), list: `advice-${++answers}`, place: 0 };
       show(last);
       announce(heading.textContent!);
     } catch (error) {
       if (turn !== asking || left.aborted) return;
       console.error(error);
-      const again = await controls();
+      const again = await controls(SERVICES.includes(own));
       if (turn !== asking || left.aborted) return;
       const hint = t(SERVICES.includes(own) ? 'advice.keyFailedHint' : 'advice.failedHint', app);
       draw(true, t('advice.failed', app), line(hint), ...again);
@@ -223,21 +236,22 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
         : kept
           ? t('advice.kept', plural(stay))
           : t(silent > 0 ? 'advice.partly' : 'advice.nothing', app),
-      kept ? line(t('advice.keptHint')) : null,
       line(
-        sentences(
-          reads ? t('advice.read', plural(read)) : null,
-          reads && unread > 0 ? t('advice.unread', plural(unread)) : null,
-          silent > 0 ? t('advice.silent', plural(silent)) : null,
-          t(reads ? 'advice.canBeWrong' : 'advice.caveat'),
-        ),
+        kept
+          ? t('advice.keptHint')
+          : sentences(
+              reads ? t('advice.read', plural(read)) : null,
+              reads && unread > 0 ? t('advice.unread', plural(unread)) : null,
+              silent > 0 ? t('advice.silent', plural(silent)) : null,
+              t(reads ? 'advice.canBeWrong' : 'advice.caveat'),
+            ),
       ),
-      ...longList(named, suggestion),
+      ...longList(named, suggestion, answer.list),
       el(
         'div',
         { class: 'choices' },
         named.length > 1 ? action({ class: 'button main' }, () => keep(named), t('advice.keep', count)) : null,
-        button({ class: 'button' }, () => void offer(), t('advice.again')),
+        action({ class: 'button' }, () => void offer(), t('advice.again')),
       ),
       fine.length > 0
         ? el(
@@ -254,13 +268,13 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, keep: (i
     watcher.disconnect();
     void stopAsking();
   });
-  if (last && items.every((item) => last!.asked.has(item))) {
-    show(last);
-  } else {
+  const begin = () => {
+    if (last && items.every(({ id }) => last!.asked.has(id))) return show(last);
     // Closed at first: what is about to be deleted matters more.
-    draw(false, t('advice.title'), line(t('advice.about')), button({ class: 'button' }, () => void offer(), t('advice.open')));
+    draw(false, t('advice.title'), line(t('advice.about')), action({ class: 'button' }, () => void offer(), t('advice.open')));
     element.classList.add('closed');
-  }
+  };
+  begin();
   const suggestions = element.querySelectorAll<HTMLElement>('.named > .choices > .button');
   return { element, status, next: suggestions[Math.min(last?.place ?? 0, suggestions.length - 1)] ?? heading };
 }

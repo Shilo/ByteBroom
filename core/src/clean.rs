@@ -13,7 +13,6 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::time::{Duration, Instant};
 
 use crate::ai_apps::{self, Places};
 use crate::git::branches::Branch;
@@ -25,10 +24,6 @@ use crate::scan;
 use crate::walk::{drives, measure};
 use delete::delete;
 use set_aside::{SetAside, check_unused, is_missing};
-
-/// Git's answers about a checkout count this long. Asking for every folder would take far longer
-/// than deleting them.
-const ANSWERS_LAST: Duration = Duration::from_secs(10);
 
 type Report<'a> = &'a (dyn Fn(CleanEvent) + Sync);
 
@@ -54,7 +49,7 @@ pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBoo
 }
 
 /// Packages first, because they free the most and the copies around them get smaller. Items of
-/// one project come one after another, so that Git is asked about it only once.
+/// one project come one after another, so that it is judged only once.
 fn in_order(mut items: Vec<Item>) -> Vec<Item> {
     let mut seen = HashSet::new();
     items.retain(|item| seen.insert(item.id));
@@ -73,8 +68,9 @@ struct Cleaner<'a> {
     git: Git,
     places: &'a Places,
     bin: &'a dyn Bin,
-    /// The checkout of the last packages, and how it was judged at that time.
-    checkout: Option<(PathBuf, Instant, Vec<Item>)>,
+    /// The checkout of the last packages, judged again when its first ones came up. Doing that for
+    /// every folder would take longer than deleting them.
+    checkout: Option<(PathBuf, Vec<Item>)>,
     /// Packages that had to stay. The copy around them stays for the same reason.
     stayed: Vec<(PathBuf, Keep)>,
     /// The project of the last branch, with its repository and its finished branches.
@@ -184,19 +180,23 @@ impl<'a> Cleaner<'a> {
         if self
             .checkout
             .as_ref()
-            .is_none_or(|(last, at, _)| last != checkout || at.elapsed() > ANSWERS_LAST)
+            .is_none_or(|(last, _)| last != checkout)
         {
             let items = scan::again(checkout, &self.git, self.places);
-            self.checkout = Some((checkout.to_path_buf(), Instant::now(), items));
+            self.checkout = Some((checkout.to_path_buf(), items));
         }
-        let mut now = self.checkout.iter().flat_map(|(.., items)| items);
+        let mut now = self.checkout.iter().flat_map(|(_, items)| items);
         check_same(
             item,
             now.find(|now| now.kind == Kind::Packages && now.path == item.path),
         )?;
         check_unused(folder)?;
-        // The answers can be from before the last few folders were deleted.
+        // Deleting the other packages of this checkout can have taken minutes.
         check_holds(folder, item)?;
+        let project = self.git.open(checkout.to_path_buf());
+        if !project.ignores(&item.name)? {
+            return Err(Keep::Changed.into());
+        }
         delete_for_good(folder)
     }
 

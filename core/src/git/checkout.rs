@@ -198,6 +198,20 @@ impl Repo<'_> {
         Ok(state)
     }
 
+    /// Whether Git ignores everything in this one folder. Quick, unlike `state`.
+    pub fn ignores(&self, folder: &str) -> Answer<bool> {
+        let own = self.ask(&[
+            "--literal-pathspecs",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            folder,
+        ])?;
+        Ok(own.is_empty())
+    }
+
     /// Whether a commit is on no branch, remote branch, or tag.
     pub fn is_loose(&self, commit: &str) -> Answer<bool> {
         let args = [

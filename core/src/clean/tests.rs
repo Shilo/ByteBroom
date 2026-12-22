@@ -712,6 +712,27 @@ fn everything_a_program_uses_stays_as_it_was() {
 // Packages
 
 #[test]
+fn a_link_to_a_whole_project_keeps_its_packages() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    // What `npm link` makes, so that a tool runs from its project.
+    lab.write("npm/node_modules/other/x", "x");
+    lab.junction("npm/node_modules/app", "app");
+    // A copy inside the project is another checkout, and nothing leads there.
+    lab.copy("app/scratch/copy");
+    lab.write("app/scratch/copy/node_modules/x", "x");
+    let packages = of(&lab.aged(), Kind::Packages);
+    let keep = |copy: bool| {
+        let mut packages = packages.iter();
+        packages
+            .find(|item| item.copy.is_some() == copy)
+            .unwrap()
+            .keep
+    };
+    assert_eq!((keep(false), keep(true)), (Some(Keep::Linked), None));
+}
+
+#[test]
 fn packages_are_as_new_as_the_build_beside_them() {
     let lab = Lab::new();
     lab.write("app/.gitignore", "node_modules/\n.next/\n");

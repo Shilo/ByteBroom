@@ -141,7 +141,8 @@ impl Tree {
     }
 
     /// Links that lead into a folder from another checkout, or from outside any checkout.
-    /// Holds each folder on the way from the link's target up to its checkout.
+    /// Holds each folder on the way from the link's target up to its checkout, and the packages in
+    /// the target, because what is reached through the link needs them.
     pub fn linked_from_elsewhere(&self) -> HashSet<Id> {
         let roots: HashMap<&OsStr, Id> = self
             .folders
@@ -152,7 +153,7 @@ impl Tree {
             .collect();
         let mut linked = HashSet::new();
         for (from, target) in &self.links {
-            let Some(target) = self.deepest(&roots, target) else {
+            let Some((target, is_folder)) = self.deepest(&roots, target) else {
                 continue;
             };
             let checkout = self.checkout_of(target);
@@ -162,23 +163,38 @@ impl Tree {
                         .take_while(|id| Some(*id) != checkout),
                 );
                 linked.extend(checkout);
+                if is_folder {
+                    self.add_packages(target, &mut linked);
+                }
             }
         }
         linked
     }
 
-    /// The deepest known folder on the way to a path, because a link can lead to a file.
-    fn deepest(&self, roots: &HashMap<&OsStr, Id>, path: &Path) -> Option<Id> {
+    fn add_packages(&self, folder: Id, packages: &mut HashSet<Id>) {
+        let mut folders = vec![folder];
+        while let Some(id) = folders.pop() {
+            if self.folders[id].package {
+                packages.insert(id);
+            }
+            let inside = self.children[id].iter().copied();
+            folders.extend(inside.filter(|&child| !self.folders[child].checkout));
+        }
+    }
+
+    /// The deepest known folder on the way to a path, and whether that is the path itself. A link
+    /// can also lead to a file.
+    fn deepest(&self, roots: &HashMap<&OsStr, Id>, path: &Path) -> Option<(Id, bool)> {
         let (root, mut id) = path
             .ancestors()
             .find_map(|folder| Some((folder, *roots.get(folder.as_os_str())?)))?;
         for name in path.strip_prefix(root).ok()?.components() {
             let Some(child) = self.child(id, name.as_os_str()) else {
-                break;
+                return Some((id, false));
             };
             id = child;
         }
-        Some(id)
+        Some((id, true))
     }
 
     fn child(&self, id: Id, name: &OsStr) -> Option<Id> {

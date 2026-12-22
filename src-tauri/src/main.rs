@@ -2,10 +2,13 @@
 
 mod desk;
 
-use std::path::Path;
+use std::ffi::OsStr;
+use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bytebroom_core::model::{CleanEvent, Event};
+use bytebroom_core::reach::stays_here;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State, WindowEvent};
 
@@ -51,16 +54,22 @@ fn stop_cleaning(desk: State<'_, Arc<Desk>>) {
     desk.stop();
 }
 
-/// Shows a folder in File Explorer. Explorer gets one existing folder and nothing else,
-/// so a crafted name cannot start a program.
+/// Shows a folder in File Explorer. Without quotes, Explorer ends the path at a comma and starts
+/// a program of that name. It also drops a space or dot at the end of a name.
 #[tauri::command]
 fn open_folder(path: String) -> Result<(), String> {
     let path = Path::new(&path);
-    if !path.is_absolute() || !path.is_dir() {
+    let is_plain = |name: &OsStr| !name.to_string_lossy().ends_with([' ', '.']);
+    let is_folder = path.is_absolute() && path.iter().all(is_plain) && stays_here(path);
+    if !is_folder || !path.is_dir() {
         return Err("not a folder".into());
     }
-    std::process::Command::new("explorer.exe")
-        .arg(path)
+    // A name cannot hold a quote, and Explorer takes a forward slash for an option.
+    let path: PathBuf = path.components().collect();
+    // By its full path, or Windows would look for it beside `bytebroom.exe` first.
+    let windows = std::env::var_os("SystemRoot").ok_or("Windows has no folder")?;
+    std::process::Command::new(Path::new(&windows).join("explorer.exe"))
+        .raw_arg(format!("\"{}\"", path.display()))
         .spawn()
         .map(drop)
         .map_err(|error| error.to_string())
@@ -94,4 +103,42 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("ByteBroom could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::time::Duration;
+
+    /// Opens a real File Explorer window, because only Explorer knows how it reads its argument.
+    #[test]
+    fn opening_a_folder_never_starts_a_program_beside_it() {
+        let root = std::env::temp_dir().join(format!("bytebroom-open-{}", std::process::id()));
+        let folder = root.join("run.cmd,x").join("node_modules");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(root.join("run.cmd"), "@echo ran> \"%~dp0marker\"\r\n").unwrap();
+
+        open_folder(folder.to_string_lossy().into_owned()).unwrap();
+        std::thread::sleep(Duration::from_secs(5));
+
+        let ran = root.join("marker").exists();
+        fs::remove_dir_all(&root).unwrap();
+        assert!(!ran);
+    }
+
+    #[test]
+    fn opens_only_folders_on_this_pc() {
+        let program = std::env::current_exe().unwrap();
+        for path in [
+            "src",
+            r"\\localhost\C$",
+            "//localhost/C$",
+            r"C:\Windows.",
+            r"C:\no such folder",
+            program.to_str().unwrap(),
+        ] {
+            assert!(open_folder(path.into()).is_err(), "{path}");
+        }
+    }
 }

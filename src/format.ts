@@ -3,6 +3,7 @@ import { getLocale } from './i18n';
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
+const TB = 1024 ** 4;
 const DAY = 24 * 60 * 60 * 1000;
 
 export const number = (value: number) => formatNumber(value, undefined, getLocale());
@@ -14,16 +15,16 @@ const unit = (value: number, name: string, digits: number) =>
     getLocale(),
   );
 
-/** 1024-based, as File Explorer shows it. */
+/** 1024-based, as File Explorer shows it, and never with four digits: "1.0 GB" and not "1,021 MB". */
 export function size(bytes: number): string {
-  // 1023.5 MB would round to "1,024 MB".
-  if (bytes >= 1023.5 * MB) return unit(bytes / GB, 'gigabyte', bytes < 99.95 * GB ? 1 : 0);
-  if (bytes >= MB) return unit(bytes / MB, 'megabyte', 0);
+  if (bytes >= 999.5 * GB) return unit(bytes / TB, 'terabyte', 2);
+  if (isBig(bytes)) return unit(bytes / GB, 'gigabyte', bytes < 99.95 * GB ? 1 : 0);
+  if (bytes > 999 * 1024) return unit(bytes / MB, 'megabyte', 0);
   return unit(Math.ceil(bytes / 1024), 'kilobyte', 0);
 }
 
 /** For the headline, where a decimal only matters when the number is small. */
-export const roundSize = (bytes: number) => (bytes >= 9.95 * GB ? unit(bytes / GB, 'gigabyte', 0) : size(bytes));
+export const roundSize = (bytes: number) => (bytes >= 9.95 * GB && bytes < 999.5 * GB ? unit(bytes / GB, 'gigabyte', 0) : size(bytes));
 
 /** A name can hold characters that nobody sees, that turn the text around, or that start a new line. */
 export const visible = (text: string) =>
@@ -49,5 +50,5 @@ export const monthName = (year: number, month: number) =>
 
 export const list = (names: string[]) => intl('ListFormat', { type: 'conjunction' }, getLocale()).format(names);
 
-/** Worth a stronger look in the list. */
-export const isBig = (bytes: number) => bytes >= GB;
+/** Shown in GB or more, and worth a stronger look in the list. */
+export const isBig = (bytes: number) => bytes >= 999.5 * MB;

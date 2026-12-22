@@ -45,10 +45,10 @@ const view = (items: Item[], more: Partial<View> = {}): View => ({
 const HIDES = { days: 30, newer: { bytes: 20 * GB, count: 4 } } as const;
 
 test('sizes are 1024-based and pick a readable unit', () => {
-  expect([0, 1, MB, 1023.4 * MB, 1023.6 * MB, 41.7 * GB, 122.4 * GB].map(size)).toEqual([
-    '0 kB', '1 kB', '1 MB', '1,023 MB', '1.0 GB', '41.7 GB', '122 GB',
+  expect([0, 1, MB, 999 * 1024, 999 * 1024 + 1, 999.4 * MB, 999.5 * MB, 41.7 * GB, 122.4 * GB, 999.4 * GB, 1862 * GB].map(size)).toEqual([
+    '0 kB', '1 kB', '1 MB', '999 kB', '1 MB', '999 MB', '1.0 GB', '41.7 GB', '122 GB', '999 GB', '1.82 TB',
   ]);
-  expect([2.66 * GB, 75.4 * GB].map(roundSize)).toEqual(['2.7 GB', '75 GB']);
+  expect([1021 * MB, 2.66 * GB, 75.4 * GB, 1862 * GB].map(roundSize)).toEqual(['1.0 GB', '2.7 GB', '75 GB', '1.82 TB']);
 });
 
 test('dates are relative and count calendar days', () => {

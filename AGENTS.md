@@ -7,7 +7,7 @@ AI-assisted development leaves data behind: every agent session can create a wor
 The flow is scan, review, confirm, delete. Scanning is read-only and nothing is deleted without the user's confirmation. An optional AI review can give a second opinion on selected items, but it only advises.
 Quality bar: extremely safe, stable, and easy for someone who is not a Git expert, with strong defaults and few settings. Losing a user's work is the worst possible failure, so when ByteBroom is unsure, it keeps the item and says why.
 
-Status: pre-code. Stack, UI, deletion rules, and scope are decided in docs/research-spike.md; ask before changing them.
+Status: scan-only version; it has no code that deletes. Stack, UI, deletion rules, and scope are decided in docs/research-spike.md; ask before changing them.
 
 ## Read when needed
 
@@ -47,7 +47,7 @@ Status: pre-code. Stack, UI, deletion rules, and scope are decided in docs/resea
 
 - User-facing text comes from `src/locales/en.json` (whisper-i18n); never hard-code it.
 - After changing it, update the other languages listed in `src/locales/TRANSLATING.md` with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
-- No UI exists yet, so add no text ahead of it. When it does, finish `node_modules/whisper-i18n/skills/whisper-setup/SKILL.md` sections 3 to 7 for its framework.
+- Release 1 is English only, so skip the other languages until they are added.
 
 ## Git
 

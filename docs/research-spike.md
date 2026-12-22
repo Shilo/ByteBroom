@@ -131,6 +131,16 @@ Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code 
 3. **Deletion:** the kind of item decides, with no setting, as recommended.
 4. **Screen:** the single list above. Simplicity and ease of use come first.
 
+## What building the scan changed
+
+December 22, 2026. The scan-only version follows the plan above, with these differences:
+
+- **The headline leaves out chats.** Nothing can make them again, so their size is shown beside it. On the test PC: 57 GB, and 16 GB of chats.
+- **A project copy also stays when another folder links into it.** Removing one would have broken its main project.
+- **Copies are named after their branch**, because apps give the folders random names.
+- **Sizes can be about 2% too high.** Some files have two names on disk and count twice. Checking for that would mean opening about a million files.
+- **Open question:** 19 of 41 removable copies hold new files that nobody ever added to Git, 1,034 in total. The rule above lists them and lets the user decide. All three reviewers now recommend keeping such copies, which costs 2.5 GB.
+
 ## Main sources
 
 - T3 Code: [cleanup rules](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/storageCleanup.ts), [worktree recovery](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/workspace/restoreMissingWorktree.ts)

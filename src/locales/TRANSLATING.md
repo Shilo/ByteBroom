@@ -12,7 +12,7 @@ ByteBroom, Git, AI app names, file names such as `.env`, and units such as GB. "
 
 ## Languages
 
-Create each file with `apply` when the first interface text exists.
+Release 1 is English only. Create the other files with `apply` when languages are added.
 
 | File           | Language              | Notes |
 | -------------- | --------------------- | ----- |

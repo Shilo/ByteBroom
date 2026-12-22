@@ -72,6 +72,8 @@ For every item, right before deleting:
 - A file is as new as the later of two dates: when it last changed, and when it arrived in its folder. Copied and unzipped files keep an old date.
 - Never follow links.
 - Look for a program or library that runs from the folder (`.exe`, `.dll`, `.node`, `.pyd`). Windows renames the folder of a running program without a word.
+- Never contact another computer, also during a scan. A project whose Git files, settings, or links lead to one, or whose settings include other files, counts as not checked and stays.
+- Names from the disk are never trusted: hidden characters show as a mark, and no name can start a program or add a line to the question for AI.
 - Rename the folder. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
 - Measure it again under its new name, where no program expects it. Packages keep their name, because Git ignores them only under that name.
 - Check that the Recycle Bin has room. When it is full, Windows deletes the oldest things in it for good.

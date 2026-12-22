@@ -1294,3 +1294,31 @@ fn finished_releases_in_build_folders_wait_for_a_look() {
     let build = find(&items, Kind::Packages, "android/build");
     assert_eq!(lab.clean_one(&build, &FakeBin::new()).keep, None);
 }
+
+#[test]
+fn a_persons_own_script_in_a_python_environment_waits_for_a_look() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "venv/\n");
+    lab.write("app/requirements.txt", "");
+    lab.commit("app");
+    lab.write("app/venv/pyvenv.cfg", "");
+    for made in [
+        "Lib/site-packages/x",
+        "Scripts/python.exe",
+        ".gitignore",
+        "CACHEDIR.TAG",
+    ] {
+        lab.write(&format!("app/venv/{made}"), "x");
+    }
+    let look = || {
+        let venv = find(&lab.aged(), Kind::Packages, "venv");
+        (venv.keep, venv.new_files, venv.extras)
+    };
+    assert_eq!(look(), (None, 0, vec![]));
+    for mine in ["my_script.py", "notes/a", "notes/b"] {
+        lab.write(&format!("app/venv/{mine}"), "mine");
+    }
+    lab.write("app/venv/requirements.txt", "mine");
+    let names = ["my_script.py", "notes/", "requirements.txt"];
+    assert_eq!(look(), (None, 4, names.map(String::from).to_vec()));
+}

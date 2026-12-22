@@ -18,6 +18,22 @@ const EXACT: [&str; 10] = [
 const DOTNET: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
 /// Python writes this into every virtual environment it makes.
 const VENV_PROOF: &str = "pyvenv.cfg";
+/// What Python, pip, uv, Poetry, and virtualenv put directly into an environment.
+const VENV: [&str; 13] = [
+    VENV_PROOF,
+    "include",
+    "lib",
+    "lib64",
+    "scripts",
+    "bin",
+    "share",
+    "etc",
+    "man",
+    ".gitignore",
+    "cachedir.tag",
+    ".lock",
+    "pip-selfcheck.json",
+];
 
 pub fn is_project_file(name: &OsStr) -> bool {
     EXACT.iter().any(|file| name.eq_ignore_ascii_case(file))
@@ -68,6 +84,15 @@ pub fn is_release(build_output: &OsStr, inside: &str) -> bool {
         (Some("target"), ["release", "bundle", ..] | [_, "release", "bundle", ..]) => true,
         _ => false,
     }
+}
+
+/// Whether a file or folder directly in a package folder is one that somebody added to a Python
+/// environment.
+pub fn is_added(package: &OsStr, name: &OsStr) -> bool {
+    let is_environment = [".venv", "venv"]
+        .iter()
+        .any(|venv| package.eq_ignore_ascii_case(venv));
+    is_environment && !VENV.iter().any(|known| name.eq_ignore_ascii_case(known))
 }
 
 /// Files that prove what the rest of a folder is: that Git ignores it, and that a tool made it.

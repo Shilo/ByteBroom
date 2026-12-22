@@ -35,6 +35,8 @@ pub struct Folder {
     pub repository: bool,
     /// Named like packages or build output, with the project file that proves it.
     pub package: bool,
+    /// Files directly inside that somebody added to a Python environment.
+    added: Vec<OsString>,
 }
 
 pub struct Tree {
@@ -137,7 +139,7 @@ impl Tree {
     /// Files in a package folder that no tool can make again, by their path inside it. The size
     /// counts them.
     pub fn not_from_tools(&self, package: Id) -> (Size, Vec<String>) {
-        let (mut size, mut names) = (Size::default(), Vec::new());
+        let (mut size, mut names) = self.added_by_hand(package);
         let mut folders = vec![(package, String::new())];
         while let Some((id, inside)) = folders.pop() {
             if packages::is_release(&self.folders[package].name, &inside) {
@@ -155,6 +157,25 @@ impl Tree {
             }));
         }
         names.sort();
+        (size, names)
+    }
+
+    /// What somebody put directly into a Python environment. Folders end with a slash.
+    fn added_by_hand(&self, package: Id) -> (Size, Vec<String>) {
+        let (mut size, mut names) = (Size::default(), Vec::new());
+        let folder = &self.folders[package];
+        for &child in &self.children[package] {
+            let name = &self.folders[child].name;
+            let inside = self.size(child, &HashSet::new());
+            if inside.files > 0 && packages::is_added(&folder.name, name) {
+                names.push(format!("{}/", name.to_string_lossy()));
+                size.add(inside);
+            }
+        }
+        for name in &folder.added {
+            names.push(name.to_string_lossy().into_owned());
+            size.files += 1;
+        }
         (size, names)
     }
 
@@ -255,6 +276,7 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
     let (mut checkout, mut has_history) = (false, false);
     let mut storage_parts = 0;
+    let mut added = Vec::new();
     read_folder(&task.path, &mut own, |entry, meta| {
         let name = entry.file_name();
         if name.eq_ignore_ascii_case(".git") {
@@ -266,8 +288,13 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             links.extend(target(&entry.path()));
         } else if meta.is_dir() {
             folders.push(name);
-        } else if packages::is_project_file(&name) {
-            project_files.push(name.to_string_lossy().into_owned());
+        } else {
+            if packages::is_project_file(&name) {
+                project_files.push(name.to_string_lossy().into_owned());
+            }
+            if packages::is_added(&task.name, &name) {
+                added.push(name);
+            }
         }
     });
     if task.path.parent().is_none() {
@@ -290,6 +317,7 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
             checkout,
             repository: checkout || has_history || storage_parts == 3,
             package,
+            added,
         },
         links,
     }

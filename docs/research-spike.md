@@ -60,7 +60,7 @@ There is no deletion mode setting. The kind of item decides.
 
 | Item | It can be cleaned when | What happens |
 |---|---|---|
-| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it is no .NET `bin` folder, because programs keep their data there, it contains no Git project, and no link from elsewhere leads into it or to a folder around it, such as the whole project | Deleted for good. The Recycle Bin would free no space. A folder with finished releases (`outputs/mapping`, release files in `outputs/apk` and `outputs/bundle`, `release/bundle`) waits under "Look first" and is ticked one by one. |
+| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it is no .NET `bin` folder, because programs keep their data there, it contains no Git project, and no link from elsewhere leads into it or to a folder around it, such as the whole project | Deleted for good. The Recycle Bin would free no space. A folder with finished releases (`outputs/mapping`, release files in `outputs/apk` and `outputs/bundle`, `release/bundle`), or a Python environment with something in it that no Python tool put there, waits under "Look first" and is ticked one by one. |
 | **Project copy** | No uncommitted or hidden edits, no commit that is on no branch (also none that only the copy's own history log remembers), no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
@@ -124,7 +124,7 @@ Stale processes wait for a read-only test on real workdays: ByteBroom must first
 
 ## Known risks
 
-- A package edited by hand, or a file saved by hand inside a build folder, would be lost. The review step says so.
+- A package edited by hand, a script saved deeper inside a Python environment, or a file saved by hand inside a build folder, would be lost. The review step says so.
 - A program could start using a folder in the moment between the last check and the delete.
 - Links between projects are only looked for during a scan. A link made in the up to 30 minutes after it can break when its packages go, and installing again fixes that.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.

@@ -1,6 +1,6 @@
 import { bytesOf, type Outcome, type Plan } from './choose';
 import { ago, list, monthName, plural, roundSize, size } from './format';
-import { looksFirst, type Group, type MinDays, type Project } from './groups';
+import { changedAt, looksFirst, type Group, type MinDays, type Project } from './groups';
 import { t } from './i18n';
 import type { App, Drive, Item, Kind } from './model';
 
@@ -101,7 +101,9 @@ export function itemLine(item: Item, now: number, where = false): string[] {
   if (item.kind === 'copies' && item.app) parts.push(t('item.madeBy', { app: APPS[item.app] }));
   if (item.kind === 'chats' && item.count > 0) parts.push(t('counts.chats', plural(item.count)));
   if (item.kind === 'temp' && item.count > 0) parts.push(t('counts.files', plural(item.count)));
-  if (item.lastChanged !== null) parts.push(t('item.changed', { when: ago(item.lastChanged, now) }));
+  const changed = changedAt(item);
+  if (changed !== null)
+    parts.push(t(item.kind === 'packages' ? 'item.projectChanged' : 'item.changed', { when: ago(changed, now) }));
   if (where) parts.push(item.path);
   return parts;
 }

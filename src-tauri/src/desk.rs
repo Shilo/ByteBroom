@@ -161,6 +161,7 @@ mod tests {
             new_files: 0,
             extras: Vec::new(),
             last_changed: None,
+            project_changed: None,
             app: None,
             keep: None,
         }

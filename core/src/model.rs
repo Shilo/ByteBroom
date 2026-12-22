@@ -90,6 +90,9 @@ pub struct Item {
     pub extras: Vec<String>,
     /// Milliseconds since 1970.
     pub last_changed: Option<u64>,
+    /// For packages: when anything else in their checkout last changed. Packages stay as old as
+    /// their installation, also in a project that somebody works in every day.
+    pub project_changed: Option<u64>,
     pub app: Option<App>,
     /// `None` means it can be cleaned.
     pub keep: Option<Keep>,

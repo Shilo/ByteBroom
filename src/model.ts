@@ -33,6 +33,7 @@ export interface Item {
   newFiles: number;
   extras: string[];
   lastChanged: number | null;
+  projectChanged: number | null;
   app: App | null;
   keep: Keep | null;
 }

@@ -195,6 +195,15 @@ impl<'a> Judge<'a> {
                 ..item
             });
         }
+        // Other checkouts say nothing about this project. Neither does Git's own folder, because
+        // apps fetch and refresh it in the background.
+        let mut others = accepted.clone();
+        others.extend(self.order.iter().filter(|&&id| id != checkout));
+        others.extend(self.tree.below(checkout, Path::new(".git")));
+        let project_changed = self.tree.size(checkout, &others).newest;
+        for item in &mut items {
+            item.project_changed = project_changed;
+        }
         self.counted.lock().unwrap().extend(accepted);
         items
     }
@@ -362,6 +371,7 @@ impl<'a> Judge<'a> {
             new_files: 0,
             extras: Vec::new(),
             last_changed: None,
+            project_changed: None,
             app: None,
             keep: None,
         }

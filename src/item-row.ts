@@ -1,7 +1,7 @@
 import { openFolder } from './backend';
 import { button, el, setFacts, setText } from './dom';
 import { fullDate, plural, size } from './format';
-import { looksFirst } from './groups';
+import { changedAt, looksFirst } from './groups';
 import { t } from './i18n';
 import type { Item } from './model';
 import { extrasLine, itemLine, itemName, NAMES_SHOWN, packagesLine, question, reason } from './text';
@@ -19,7 +19,8 @@ export function itemRow(item: Item, now: number, where: boolean): HTMLLIElement 
   const problem = el('p', { class: 'problem', role: 'alert' });
   const facts = el('p', { class: 'facts', id: `${id}-facts` });
   setFacts(facts, [...packagesLine(item, packagesOf(item)), ...itemLine(item, now, where)]);
-  if (item.lastChanged !== null) facts.title = fullDate(item.lastChanged);
+  const changed = changedAt(item);
+  if (changed !== null) facts.title = fullDate(changed);
 
   const open = button({ class: 'link', 'aria-label': t('item.openFolderNamed', { name }) }, async () => {
     try {

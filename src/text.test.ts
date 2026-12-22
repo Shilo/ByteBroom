@@ -22,6 +22,7 @@ const item = (more: Partial<Item> = {}): Item => ({
   newFiles: 0,
   extras: [],
   lastChanged: null,
+  projectChanged: null,
   app: null,
   keep: null,
   ...more,

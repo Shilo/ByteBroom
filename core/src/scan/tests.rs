@@ -209,6 +209,35 @@ fn counts_new_files_apart_and_names_them_first() {
 }
 
 #[test]
+fn packages_know_when_their_project_last_changed() {
+    let lab = Lab::new();
+    lab.copy("app/copies/inner");
+    for file in [
+        "app/node_modules/x",
+        "app/src/main.ts",
+        "app/copies/inner/new",
+    ] {
+        lab.write(file, "x");
+    }
+    let day = |days: u64| SystemTime::UNIX_EPOCH + Duration::from_secs(days * 86400);
+    let set = |path: &str, days| {
+        let file = fs::File::options().write(true).open(lab.path(path));
+        file.unwrap().set_modified(day(days)).unwrap();
+    };
+    for file in ["package.json", ".gitignore", "node_modules/x"] {
+        set(&format!("app/{file}"), 100);
+    }
+    set("app/src/main.ts", 300);
+    // Newer, but these say nothing about the project itself.
+    set("app/copies/inner/new", 500);
+
+    let packages = lab.scan().into_iter().find(|i| i.kind == Kind::Packages);
+    let packages = packages.unwrap();
+    assert_eq!(packages.last_changed, Some(100 * 86_400_000));
+    assert_eq!(packages.project_changed, Some(300 * 86_400_000));
+}
+
+#[test]
 fn gives_every_item_its_own_number() {
     let lab = Lab::new();
     lab.copy("copy");

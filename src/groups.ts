@@ -33,12 +33,19 @@ const DAY = 24 * 60 * 60 * 1000;
 /** New files that nobody added to Git can be work that exists nowhere else. */
 export const looksFirst = (item: Item) => item.keep === null && item.newFiles > 0;
 
+/** Packages are as new as their project: they keep their old dates while somebody works in it every day. */
+export const changedAt = ({ lastChanged, projectChanged }: Item) =>
+  lastChanged === null ? null : Math.max(lastChanged, projectChanged ?? 0);
+
 /**
  * An item without a date is left out of the older-than filters, because its age is not known. A copy is as new as
  * the packages inside it: ticking it takes them along, and nothing hidden may go.
  */
 export function filterByAge(items: Item[], days: MinDays, now: number, inside: Inside) {
-  const isOld = (item: Item) => item.lastChanged !== null && item.lastChanged < now - days * DAY;
+  const isOld = (item: Item) => {
+    const changed = changedAt(item);
+    return changed !== null && changed < now - days * DAY;
+  };
   return days === 0 ? items : items.filter((item) => isOld(item) && (inside.get(item.id) ?? []).every(isOld));
 }
 

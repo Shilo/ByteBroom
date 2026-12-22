@@ -12,7 +12,8 @@ import { chatsLine, chosenLine, driveLines, headline, isHidden, type Phase, type
 import { clearTicks, currentTicks, limitTicks, onTick, syncTicks } from './ticks';
 
 let phase: Phase = 'scanning';
-let days: MinDays = 0;
+/** Starts with the safest choice. */
+let days: MinDays = 30;
 let items: Item[] = [];
 /** What the filter leaves. Only this can be ticked and cleaned. */
 let shown: Item[] = [];
@@ -34,7 +35,7 @@ const bar = el('div', { class: 'inner' }, el('div', {}, chosen, along), reviewBu
 const rows = KINDS.map(groupRow);
 const list = el('ul', { class: 'groups' }, ...rows.map(({ element }) => element));
 
-const ages: MinDays[] = [0, 7, 30];
+const ages: MinDays[] = [30, 7, 0];
 const radios = ages.map((value) => {
   const radio = el('input', { type: 'radio', name: 'age', value: String(value) });
   radio.checked = value === days;
@@ -154,7 +155,7 @@ function messages(view: View): Node[] {
   if (view.found && isHidden(view))
     return [
       el('p', {}, t('filter.nothing', { days })),
-      button({ class: 'link' }, () => { showAge(0); radios[0].focus(); }, t('filter.showAll')),
+      button({ class: 'link' }, () => { showAge(0); radios[ages.indexOf(0)].focus(); }, t('filter.showAll')),
     ];
   if (phase === 'failed') return view.found ? [el('p', {}, t('failed.partial'))] : [];
   return view.found ? [] : [el('p', {}, t('empty'))];

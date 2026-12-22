@@ -36,6 +36,7 @@ function item(kind: Kind, name: string, owner: string, bytes: number, more: Part
     newFiles: 0,
     extras: [],
     lastChanged: Date.now() - random() ** 2 * 120 * DAY,
+    projectChanged: kind === 'packages' ? Date.now() - random() ** 2 * 120 * DAY : null,
     app: null,
     keep: null,
     ...more,
@@ -94,7 +95,7 @@ function busyPc(): Item[] {
   return items.sort(() => random() - 0.5);
 }
 
-const recent = { lastChanged: Date.now() - 2 * DAY };
+const recent = { lastChanged: Date.now() - 40 * DAY, projectChanged: null };
 const few = () => [
   item('packages', 'node_modules', 'tidepool', 612 * MB, recent),
   item('packages', 'target', 'kettle-api', 1900 * MB, recent),

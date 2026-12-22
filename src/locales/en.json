@@ -87,6 +87,7 @@
   },
   "item": {
     "changed": "Last changed {when}",
+    "projectChanged": "Project last changed {when}",
     "inCopy": "In the copy {copy}",
     "madeBy": "Made by {app}",
     "extras": {

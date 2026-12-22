@@ -137,6 +137,7 @@ fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
         new_files: 0,
         extras: Vec::new(),
         last_changed: size.newest,
+        project_changed: None,
         app: Some(app),
         keep: None,
     }

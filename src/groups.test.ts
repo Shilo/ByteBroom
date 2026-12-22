@@ -18,6 +18,7 @@ const item = (more: Partial<Item>): Item => ({
   newFiles: 0,
   extras: [],
   lastChanged: NOW,
+  projectChanged: null,
   app: null,
   keep: null,
   ...more,
@@ -73,4 +74,11 @@ test('only rows with the same name need their folder', () => {
 test('the age filter leaves out items whose age is not known', () => {
   const items = [0, 8, 31].map((age) => item({ lastChanged: NOW - age * DAY })).concat(item({ lastChanged: null }));
   expect([0, 7, 30].map((days) => filterByAge(items, days as 0 | 7 | 30, NOW, new Map()).length)).toEqual([4, 2, 1]);
+});
+
+test('packages are as new as the project they are in', () => {
+  const old = { kind: 'packages', lastChanged: NOW - 90 * DAY } as const;
+  const items = [item({ ...old, projectChanged: NOW - DAY }), item({ ...old, projectChanged: NOW - 60 * DAY })];
+  expect(filterByAge(items, 30, NOW, new Map())).toEqual([items[1]]);
+  expect(filterByAge(items, 0, NOW, new Map())).toEqual(items);
 });

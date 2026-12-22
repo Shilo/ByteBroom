@@ -22,6 +22,7 @@ const item = (id: number, more: Partial<Item> = {}): Item => ({
   newFiles: 0,
   extras: [],
   lastChanged: NOW - 40 * DAY,
+  projectChanged: null,
   app: null,
   keep: null,
   ...more,

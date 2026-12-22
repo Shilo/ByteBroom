@@ -61,7 +61,7 @@ There is no deletion mode setting. The kind of item decides.
 | Item | It can be cleaned when | What happens |
 |---|---|---|
 | **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`), its project file is beside it (`package.json`, `Cargo.toml`), it contains no Git project, and no other scanned project links into it | Deleted for good. The Recycle Bin would free no space. |
-| **Project copy** | No uncommitted or hidden edits, no commit that is on no branch, no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Extra files Git does not have, such as `.env`, are listed and moved to the Recycle Bin first. If one cannot be moved, stop, keep the copy, and list what was already moved and where it came from. Then `git worktree remove`, never with `--force`. The branch stays. |
+| **Project copy** | No uncommitted or hidden edits, no commit that is on no branch, no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, and neither is inside nor contains a Git project | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch and no project copy uses it | `git branch -d`. If Git refuses, it stays. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
@@ -70,7 +70,9 @@ For every item, right before deleting:
 
 - Check it again. Skip it if anything changed since the scan, or if a file in it changed in the last few minutes, because an agent may be working there.
 - Never follow links.
-- Rename the folder and, for a project copy, rename it straight back. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
+- Rename the folder. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
+- Measure it again under its new name, where no program expects it. Packages keep their name, because Git ignores them only under that name.
+- Check that the Recycle Bin has room. When it is full, Windows deletes the oldest things in it for good.
 - If something cannot be checked, keep it and show why.
 
 A copy that has to stay can still have its packages and build files cleaned. That is where most of its size is.
@@ -94,7 +96,7 @@ Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code 
 - **A web page alone cannot do it.** Browsers cannot find app folders by themselves, run Git, or use the Recycle Bin.
 - **Why Tauri:** one codebase for Windows, macOS, and Linux, a small installer, an app you double-click, and `whisper-i18n` works as it is.
 - **Why not the others:** Electron ships a whole browser. Avalonia and Flutter would not reuse the web interface or the translation setup. A Node program with a local web page is the runner-up: quicker to build and nothing to sign, but it needs Node and opens a local server that can delete files.
-- **Dependencies:** `tauri`, `serde`, `trash`, and the Git already installed. No database, Git, or scanning library.
+- **Dependencies:** `tauri`, `serde`, `windows` (the version Tauri already brings), and the Git already installed. No database, Git, or scanning library.
 - **Cost to plan for:** unsigned Windows apps show a warning on first run. Signing costs about $10 a month, and Apple charges $99 a year.
 
 ## AI
@@ -121,7 +123,7 @@ Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code 
 - A program could start using a folder in the moment between the last check and the delete.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - The Recycle Bin has a size limit, and its files still use space until it is emptied. ByteBroom must never fall back to deleting for good.
-- **Test before building:** the Recycle Bin with thousands of files, removing a Codex worktree from outside Codex, and deleting a chat that T3 Code started.
+- **Test before building release 2:** deleting a chat that T3 Code started.
 - Stop or shrink the project if T3 Code and Codex start cleaning build files themselves.
 
 ## Owner decisions, December 22, 2026
@@ -139,7 +141,15 @@ December 22, 2026. The scan-only version follows the plan above, with these diff
 - **A project copy also stays when another folder links into it.** Removing one would have broken its main project.
 - **Copies are named after their branch**, because apps give the folders random names.
 - **Sizes can be about 2% too high.** Some files have two names on disk and count twice. Checking for that would mean opening about a million files.
-- **Open question:** 19 of 41 removable copies hold new files that nobody ever added to Git, 1,034 in total. The rule above lists them and lets the user decide. All three reviewers now recommend keeping such copies, which costs 2.5 GB.
+- **New files are the owner's own choice.** 19 of 41 removable copies hold new files that nobody ever added to Git, 1,034 in total. The reviewers wanted to keep such copies always. The owner wants to decide, so they wait under "Look first", no group or project box ticks them, and the review names them again.
+
+## What building the cleaning changed
+
+- **Git never deletes a copy.** It deleted a `.env` that appeared after the check, without a warning. So the whole folder goes to the Recycle Bin, and Git only forgets it.
+- **ByteBroom asks Windows to recycle and nothing else.** The usual way of deleting on Windows removes files for good when they do not fit in the bin, and the `trash` library does not check the bin's size.
+- **A folder in the Recycle Bin is called `name (ByteBroom)`.** Restoring it puts it beside the old place, so it can never replace something newer. Git no longer knows a restored copy, but all its files are there.
+- **Git is asked once per project.** Asking for each package folder took half a second, or 15 minutes for 1,700 folders.
+- **A list older than 30 minutes cannot be cleaned.** Links between projects are only looked for during a scan.
 
 ## Main sources
 

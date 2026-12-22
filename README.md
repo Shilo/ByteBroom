@@ -6,8 +6,8 @@ Find, review, and remove stale AI conversations, Git branches, worktrees, caches
 development environment.
 
 > [!NOTE]
-> ByteBroom is in early development. The current version scans and shows what it finds. It has no delete button yet,
-> and there is no installer. You can [build it yourself](#try-the-scan) on Windows 11.
+> ByteBroom is in early development. It cleans packages, project copies, temporary files, and finished branches.
+> Chats are only shown for now, and there is no installer. You can [build it yourself](#try-it) on Windows 11.
 
 AI coding tools leave a lot behind. Each session can add a worktree, a branch, a transcript, and caches, often in
 folders you never open. ByteBroom brings those leftovers into one place, so you can see what is using your disk and
@@ -17,10 +17,11 @@ decide what goes.
 
 | Leftover             | Examples                                                         |
 | -------------------- | ---------------------------------------------------------------- |
-| **AI conversations** | Old sessions, threads, and transcripts                           |
-| **Git worktrees**    | Extra checkouts left after an agent finishes                     |
+| **Packages**         | Installed packages and build files your tools can make again     |
+| **Git worktrees**    | Extra project copies left after an agent finishes                |
 | **Git branches**     | Branches whose work is already merged                            |
-| **Caches and files** | App caches, logs, temporary files, and other leftovers           |
+| **Temporary files**  | Scratch folders, screenshots, and logs from AI apps              |
+| **AI conversations** | Old sessions, threads, and transcripts (planned)                 |
 
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.
 Windows 11 comes first.
@@ -31,13 +32,11 @@ German, French, Korean, Turkish, and Indonesian.
 ## How it works
 
 1. **Scan.** ByteBroom looks for leftovers without changing anything.
-2. **Review.** See each item's size and why it looks stale.
-3. **Confirm.** Choose what to remove. You can ask for an optional AI review first.
+2. **Choose.** See how much space each item uses and tick what can go. Not sure? Copy a question about it for your AI.
+3. **Confirm.** See what is deleted for good and what goes to the Recycle Bin.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
 
-Steps 3 and 4 are planned.
-
-## Try the scan
+## Try it
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.12 or newer, and [Rust](https://rustup.rs).
 
@@ -46,14 +45,14 @@ npm ci
 npm run tauri -- build --no-bundle
 ```
 
-Then open `target/release/bytebroom.exe`. It only reads your files. A scan takes from half a minute to a few minutes,
+Then open `target/release/bytebroom.exe`. It deletes nothing until you confirm. A scan takes from half a minute to a few minutes,
 depending on how many folders you have and how busy your PC is.
 
 ## Built to protect your work
 
 - **You decide.** Nothing is deleted without your confirmation.
-- **Unsaved work stays safe.** Uncommitted changes, unpushed commits, private files such as `.env`, and items in use
-  are protected.
+- **Unsaved work stays safe.** Uncommitted changes, unpushed commits, and items in use are protected. Private files such
+  as `.env` go to the Recycle Bin with their copy, so you can get them back.
 - **When in doubt, keep it.** If ByteBroom is unsure about an item, it keeps it and tells you why.
 - **AI only advises.** An AI review can never delete anything.
 

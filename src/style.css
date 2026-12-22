@@ -19,6 +19,8 @@
   background: var(--page);
   accent-color: var(--accent);
   scrollbar-color: var(--quiet) transparent;
+  /* Otherwise the list moves when it grows longer than the window. */
+  scrollbar-gutter: stable;
 }
 
 *,

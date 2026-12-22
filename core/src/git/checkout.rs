@@ -198,16 +198,15 @@ impl Repo<'_> {
         Ok(state)
     }
 
-    /// Whether Git ignores everything in this one folder. Quick, unlike `state`.
+    /// Whether Git ignores everything in this one folder, in any letter case. Quick, unlike `state`.
     pub fn ignores(&self, folder: &str) -> Answer<bool> {
         let own = self.ask(&[
-            "--literal-pathspecs",
             "ls-files",
             "--cached",
             "--others",
             "--exclude-standard",
             "--",
-            folder,
+            &format!(":(icase,literal){folder}"),
         ])?;
         Ok(own.is_empty())
     }

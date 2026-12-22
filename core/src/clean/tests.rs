@@ -324,10 +324,14 @@ fn packages_that_changed_after_the_scan_stay() {
 #[test]
 fn packages_that_changed_while_others_were_deleted_stay() {
     type Change = fn(&Lab);
-    let changes: [(&str, Change); 3] = [
+    let changes: [(&str, Change); 4] = [
         ("new", |lab| lab.write("app/b/node_modules/new", "x")),
         ("tracked", |lab| {
             lab.git("app", &["add", "-f", "b/node_modules/x"]);
+        }),
+        // The same folder to Windows, but Git writes the name down like this.
+        ("tracked in capitals", |lab| {
+            lab.git("app", &["add", "-f", "B/node_modules/x"]);
         }),
         // Now it counts as the person's own, and nothing in its size or dates shows that.
         ("x", |lab| lab.write("app/.gitignore", "")),

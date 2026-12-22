@@ -134,6 +134,30 @@ impl Tree {
         size
     }
 
+    /// Files in a package folder that no tool can make again, by their path inside it. The size
+    /// counts them.
+    pub fn not_from_tools(&self, package: Id) -> (Size, Vec<String>) {
+        let (mut size, mut names) = (Size::default(), Vec::new());
+        let mut folders = vec![(package, String::new())];
+        while let Some((id, inside)) = folders.pop() {
+            if packages::is_release(&self.folders[package].name, &inside) {
+                read_folder(&self.path(id), &mut size, |entry, meta| {
+                    if meta.is_file() {
+                        let name = entry.file_name();
+                        names.push(format!("{inside}/{}", name.to_string_lossy()));
+                    }
+                });
+            }
+            folders.extend(self.children[id].iter().map(|&child| {
+                let name = self.folders[child].name.to_string_lossy();
+                let slash = if inside.is_empty() { "" } else { "/" };
+                (child, format!("{inside}{slash}{name}"))
+            }));
+        }
+        names.sort();
+        (size, names)
+    }
+
     /// Finds a folder by its path below another one. Windows ignores letter case, so this does too.
     pub fn below(&self, id: Id, path: &Path) -> Option<Id> {
         path.components()

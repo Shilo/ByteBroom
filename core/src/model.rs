@@ -83,10 +83,12 @@ pub struct Item {
     pub bytes: u64,
     /// Files Git does not have (copies), conversations (chats), or files (temp).
     pub count: u32,
-    /// Files in a copy that nobody added to Git or told it to ignore. Such a copy can be work that
-    /// was never saved, so a person has to choose it by itself.
+    /// Files that may exist nowhere else, so a person has to choose the item by itself. In a copy:
+    /// files that nobody added to Git or told it to ignore. In packages: what no tool can make
+    /// again, such as finished releases.
     pub new_files: u32,
-    /// Files Git does not have, new ones first and never more than a person would read, relative to `path`. Names only, never contents.
+    /// For copies the files Git does not have, new ones first. For packages only the new ones. Never
+    /// more than a person would read, relative to `path`. Names only, never contents.
     pub extras: Vec<String>,
     /// Milliseconds since 1970.
     pub last_changed: Option<u64>,

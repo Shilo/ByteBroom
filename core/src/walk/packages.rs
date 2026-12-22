@@ -52,6 +52,24 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
     }
 }
 
+/// Whether a folder of build output holds finished releases. A tool can build again, but not the
+/// same: nobody can read crash reports of a published app without the mapping of that very build.
+/// `inside` is the path below the build output.
+pub fn is_release(build_output: &OsStr, inside: &str) -> bool {
+    let inside = inside.to_ascii_lowercase();
+    let parts: Vec<_> = inside.split('/').collect();
+    match (build_output.to_ascii_lowercase().to_str(), &parts[..]) {
+        (Some("build"), ["outputs", "mapping", ..]) => true,
+        // Apps with several flavors have `apk/free/release` and `bundle/freeRelease`.
+        (Some("build"), ["outputs", "apk" | "bundle", flavor @ ..]) => {
+            flavor.iter().any(|part| part.ends_with("release"))
+        }
+        // The other form is for another system, such as `aarch64-pc-windows-msvc`.
+        (Some("target"), ["release", "bundle", ..] | [_, "release", "bundle", ..]) => true,
+        _ => false,
+    }
+}
+
 /// Files that prove what the rest of a folder is: that Git ignores it, and that a tool made it.
 /// While anything else is left they have to stay, or the next scan would not find it. The one
 /// with the higher number goes last.
@@ -91,6 +109,38 @@ mod tests {
         assert!(!check("target", "package.json", ""));
         assert!(!check("bin", "App.csproj", ""));
         assert!(!check("dist", "package.json", ""));
+    }
+
+    #[test]
+    fn knows_finished_releases() {
+        let check = |folder: &str, inside| is_release(OsStr::new(folder), inside);
+        for inside in [
+            "outputs/mapping",
+            "outputs/mapping/release",
+            "outputs/apk/release",
+            "outputs/apk/free/release",
+            "outputs/bundle/freeRelease",
+        ] {
+            assert!(check("build", inside), "{inside}");
+        }
+        assert!(check("target", "release/bundle/nsis"));
+        assert!(check("target", "aarch64-pc-windows-msvc/release/bundle"));
+        for inside in [
+            "outputs",
+            "outputs/apk",
+            "outputs/apk/debug",
+            "release/bundle",
+        ] {
+            assert!(!check("build", inside), "{inside}");
+        }
+        for inside in [
+            "release",
+            "debug/bundle",
+            "release/build",
+            "outputs/mapping",
+        ] {
+            assert!(!check("target", inside), "{inside}");
+        }
     }
 
     #[test]

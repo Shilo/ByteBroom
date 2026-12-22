@@ -183,7 +183,10 @@ impl<'a> Judge<'a> {
                 continue;
             }
             accepted.insert(id);
-            let keep = if state.is_none() || !size.unreadable.is_empty() {
+            let (own, mut extras) = self.tree.not_from_tools(id);
+            extras.truncate(EXTRAS_SHOWN);
+            let is_unread = !size.unreadable.is_empty() || !own.unreadable.is_empty();
+            let keep = if state.is_none() || is_unread {
                 Some(Keep::Unchecked)
             } else if self.linked.contains(&id) {
                 Some(Keep::Linked)
@@ -197,6 +200,8 @@ impl<'a> Judge<'a> {
                 copy: is_copy.then(|| self.copy_name(checkout, state)),
                 path: text(&self.tree.path(id)),
                 bytes: size.bytes,
+                new_files: own.files,
+                extras,
                 last_changed: size.newest,
                 project_changed,
                 keep,

@@ -1256,3 +1256,41 @@ fn a_database_in_a_dotnet_bin_folder_stays() {
     lab.clean(&lab.aged(), &FakeBin::new());
     assert!(lab.path(data).exists());
 }
+
+#[test]
+fn finished_releases_in_build_folders_wait_for_a_look() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "build/\ntarget/\n");
+    lab.write("app/android/build.gradle", "");
+    lab.write("app/Cargo.toml", "");
+    lab.commit("app");
+    let releases = [
+        // Without this exact file, nobody can read crash reports of the published app.
+        "app/android/build/outputs/mapping/release/mapping.txt",
+        "app/target/release/bundle/nsis/setup.exe",
+    ];
+    for file in releases {
+        lab.write(file, "x");
+    }
+    lab.write("app/target/release/app.exe", "x");
+    let items = lab.aged();
+    let look = |name| {
+        let item = find(&items, Kind::Packages, name);
+        (item.keep, item.new_files, item.extras)
+    };
+    let expected = |file: &str| (None, 1, vec![file.to_owned()]);
+    let mapping = "outputs/mapping/release/mapping.txt";
+    assert_eq!(look("android/build"), expected(mapping));
+    let setup = "release/bundle/nsis/setup.exe";
+    assert_eq!(look("target"), expected(setup));
+
+    // Another one that nobody has seen, and nothing in the size or the dates shows it.
+    lab.write("app/target/release/bundle/msi/setup.msi", "");
+    set_time(&lab.path("app/target/release/bundle/msi/setup.msi"), old());
+    let target = find(&items, Kind::Packages, "target");
+    let result = lab.clean_one(&target, &FakeBin::new());
+    assert_eq!(kept(&result), stays(Keep::Changed));
+    // Chosen by a person who saw it.
+    let build = find(&items, Kind::Packages, "android/build");
+    assert_eq!(lab.clean_one(&build, &FakeBin::new()).keep, None);
+}

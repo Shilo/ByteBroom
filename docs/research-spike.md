@@ -30,27 +30,32 @@ Two AI models (Claude Opus 5.6 and GPT 6.3 Astra) challenged the idea separately
 One window and one list. No settings page, no dashboard.
 
 ```text
-Found 75 GB you can clean up                Show: [everything  v]
-C: has 122 GB free. Nothing is deleted until you confirm.
+You could free up 7.1 GB                                          [ Scan again ]
+C: 104 GB free   Chats take up another 35 GB
 
-[ ] Packages and build files                              41.7 GB
-    Your tools download or build these again when needed.
-[ ] Extra project copies                                   5.9 GB
-    Folders AI apps made to work in. Committed work stays.
-[ ] Temporary files                                        8.0 GB
-    Scratch folders, screenshots, and logs left by AI apps.
-[ ] Finished branches                                241 branches
-    Already part of your main branch. Frees almost no space.
-[ ] Chats                                                 19.4 GB
-    You will not be able to reopen these.
+Last changed  [ Over 30 days ago 7.1 GB | Over 7 days ago 20 GB | Any time 42 GB ]
+[ Find a project, copy, or branch                                              ]
 
-                                                      [ Review ]
+[ ] Packages and build files   Deleted for good. Your tools make them again.   5.7 GB  v
+ +--------------------------------------------------------------------------------------+
+ | [-] Extra project copies    Go to the Recycle Bin.                          3.1 GB ^ |
+ |  | [-] paper-lantern        2 to look at first: 105 MB                      1.4 GB ^ |
+ |  |  | [x] new-icons         161 MB of it is packages   Made by Claude Code  287 MB   |
+ |  |  | [ ] export-pdf        20 MB of it is packages    Made by Codex        246 MB   |
+ +--------------------------------------------------------------------------------------+
+[ ] Temporary files            Go to the Recycle Bin.                          105 MB  v
+[ ] Finished branches          Their work stays in the main branch.       95 branches  v
+    Chats                      Only shown. ByteBroom cannot delete them yet.   1.7 GB  v
+
+533 MB chosen                                                                 [ Review ]
 ```
 
 1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
 2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days ago (default), over 7 days ago, or any time. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
 3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." Cancel is the default button.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
+
+An open group is one framed sheet, and each level steps in under its parent, so everybody sees what is inside what. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the bar says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
 
 Use everyday words. Say "project copy" and explain once that Git calls it a worktree. Never say stale, orphan, prune, or detached.
 
@@ -162,6 +167,19 @@ December 22, 2026. The scan-only version follows the plan above, with these diff
 - **A project is judged once, and each of its package folders is checked again right before it goes.** That check measures the folder and asks Git whether it is still ignored. Judging the whole project for every folder took half a second, or 15 minutes for 1,700 folders.
 - **A copy never takes packages along that nobody chose.** Packages are items of their own. If new ones appear after the scan, the copy stays.
 - **A list older than 30 minutes cannot be cleaned.** Links between projects are only looked for during a scan.
+
+## What the second round of reviews changed
+
+December 22, 2026. Four reviewers attacked the finished cleaning (lost work, security, accessibility, everyday use), three designs competed, and a second model challenged every result. What held up was reproduced with a test first.
+
+- **The safest age comes first.** All three choices show their size at once, so nobody takes the 30-day number for everything there is.
+- **Some build folders hold more than build files.** Finished installers, a mapping file that a published app needs, a script inside a Python environment. They wait under "Look first". On the test PC that is 25 GB, most of it in a few `target` folders.
+- **A running program does not stop Windows from renaming its folder.** ByteBroom now looks for programs that run from it.
+- **A new file can carry an old date.** The later of its two dates counts.
+- **A project folder can point to another computer.** Git would follow that during a scan, so such projects are left alone.
+- **A path with a comma could make "Open folder" start a program.** It is quoted now, and Git is only started from its full path.
+- **Not taken:** keeping whole `target` folders because of one installer, a tree or grid for screen readers (rows there may not hold a checkbox and buttons), and showing the biggest project under each group.
+- **Later:** old Gradle versions, and the npm, NuGet, and pnpm caches. They need the tool's own command, and most of them do not come from AI work.
 
 ## Main sources
 

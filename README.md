@@ -33,7 +33,8 @@ German, French, Korean, Turkish, and Indonesian.
 ## How it works
 
 1. **Scan.** ByteBroom looks for leftovers without changing anything.
-2. **Choose.** See how much space each item uses and tick what can go. Not sure? Copy a question about it for your AI.
+2. **Choose.** Start with what nobody touched for 30 days, or search for a project. See how much space each item uses and
+   tick what can go. Not sure? Copy a question about it for your AI.
 3. **Confirm.** See what is deleted for good and what goes to the Recycle Bin.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
 

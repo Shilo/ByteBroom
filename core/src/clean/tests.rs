@@ -720,8 +720,8 @@ fn a_partial_failure_reports_what_really_went() {
     for result in &results[..2] {
         assert_eq!(kept(result), (Some(Keep::Failed), 5, 0, None));
     }
-    // Its packages are only half gone, so the copy stays too.
-    assert_eq!(kept(&results[2]), stays(Keep::Changed));
+    // The copy stays for the same reason.
+    assert_eq!(kept(&results[2]), stays(Keep::Failed));
     assert!(bin.is_empty() && lab.knows("copy"));
     for folder in &stuck {
         assert!(folder.join("stuck").exists() && !folder.join("gone").exists());

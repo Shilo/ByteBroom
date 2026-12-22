@@ -75,6 +75,8 @@ struct Cleaner<'a> {
     bin: &'a dyn Bin,
     /// The checkout of the last packages, and how it was judged at that time.
     checkout: Option<(PathBuf, Instant, Vec<Item>)>,
+    /// Packages that had to stay. The copy around them stays for the same reason.
+    stayed: Vec<(PathBuf, Keep)>,
     /// The project of the last branch, with its repository and its finished branches.
     branches: Option<(PathBuf, PathBuf, Vec<Branch>)>,
 }
@@ -137,6 +139,7 @@ impl<'a> Cleaner<'a> {
             places,
             bin,
             checkout: None,
+            stayed: Vec::new(),
             branches: None,
         }
     }
@@ -154,6 +157,9 @@ impl<'a> Cleaner<'a> {
             Ok(gone) => (gone, None, None),
             Err(stays) => (stays.gone, Some(stays.keep), stays.left),
         };
+        if let (Kind::Packages, Some(keep)) = (item.kind, keep) {
+            self.stayed.push((PathBuf::from(&item.path), keep));
+        }
         Cleaned {
             id: item.id,
             freed: gone.freed,
@@ -220,6 +226,10 @@ impl<'a> Cleaner<'a> {
     /// Git does not have would be lost.
     fn copy(&self, item: &Item) -> Outcome {
         let folder = Path::new(&item.path);
+        let mut stayed = self.stayed.iter();
+        if let Some((_, keep)) = stayed.find(|(packages, _)| packages.starts_with(folder)) {
+            return Err((*keep).into());
+        }
         check_in_place(folder)?;
         let place = self.git.open(folder.to_path_buf()).place()?;
         // Read before the check, so that a commit made during it is noticed.

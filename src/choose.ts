@@ -1,0 +1,145 @@
+import { looksFirst } from './groups';
+import type { Cleaned, Item, Keep } from './model';
+
+/** The packages inside each copy, by the number of the copy. They go when it goes. */
+export type Inside = ReadonlyMap<number, Item[]>;
+/** What a person ticked. The packages that go along with a copy are only in `covered`. */
+export type Ticks = ReadonlySet<number>;
+
+export function packagesInside(items: Item[]): Inside {
+  const packages = items.filter((item) => item.kind === 'packages');
+  return new Map(
+    items
+      .filter((item) => item.kind === 'copies')
+      .map((copy) => [copy.id, packages.filter(({ path }) => path.startsWith(`${copy.path}\\`))]),
+  );
+}
+
+/** A copy goes whole or not at all, so it also stays when packages in it have to. */
+export const holdCopies = (items: Item[], inside: Inside): Item[] =>
+  items.map((item) => {
+    const held = item.keep === null && inside.get(item.id)?.find(({ keep }) => keep !== null);
+    return held ? { ...item, keep: held.keep } : item;
+  });
+
+const canTick = (item: Item) => item.keep === null && item.kind !== 'chats';
+
+/** What one tick adds. Copies to look at first are ticked one by one only. */
+export const offered = (items: Item[], alone: boolean) =>
+  items.filter((item) => canTick(item) && (alone || !looksFirst(item)));
+
+export function covered(ticks: Ticks, inside: Inside): Ticks {
+  const all = new Set(ticks);
+  for (const id of ticks) for (const { id: own } of inside.get(id) ?? []) all.add(own);
+  return all;
+}
+
+export type TickState = 'none' | 'some' | 'all';
+
+export function tickState(items: Item[], offer: Item[], all: Ticks): TickState {
+  if (offer.length > 0 && offer.every(({ id }) => all.has(id))) return 'all';
+  return items.some(({ id }) => all.has(id)) ? 'some' : 'none';
+}
+
+export function toggle(items: Item[], offer: Item[], ticks: Ticks, inside: Inside): Ticks {
+  const next = new Set(ticks);
+  const state = tickState(items, offer, covered(ticks, inside));
+  if (state !== 'all' && offer.length > 0) {
+    for (const { id } of offer) next.add(id);
+    return next;
+  }
+  const off = new Set(items.map(({ id }) => id));
+  for (const id of off) next.delete(id);
+  // A copy cannot go without its packages.
+  for (const id of ticks) if (inside.get(id)?.some((item) => off.has(item.id))) next.delete(id);
+  return next;
+}
+
+export const keepShown = (ticks: Ticks, shown: Item[]): Ticks =>
+  new Set(shown.filter(({ id }) => ticks.has(id)).map(({ id }) => id));
+
+export const bytesOf = (items: Item[]) => items.reduce((sum, item) => sum + item.bytes, 0);
+
+/** What happens to the chosen items. Every item is in one list only, so no byte counts twice. */
+export interface Plan {
+  items: Item[];
+  packages: Item[];
+  copies: Item[];
+  temp: Item[];
+  branches: Item[];
+  /** Chosen copies with files that may exist nowhere else. */
+  look: Item[];
+  /** Projects that stay and lose packages. */
+  rebuild: number;
+  /** Packages that go only because their copy goes. */
+  along: number;
+}
+
+export function planOf(shown: Item[], ticks: Ticks, inside: Inside): Plan {
+  const all = covered(ticks, inside);
+  const items = shown.filter(({ id }) => all.has(id));
+  const of = (kind: Item['kind']) => items.filter((item) => item.kind === kind).sort((a, b) => b.bytes - a.bytes);
+  const [packages, copies] = [of('packages'), of('copies')];
+  const leaving = new Set(copies.flatMap(({ id }) => inside.get(id) ?? []).map(({ id }) => id));
+  const staying = packages.filter(({ id }) => !leaving.has(id));
+  return {
+    items,
+    packages,
+    copies,
+    temp: of('temp'),
+    branches: of('branches'),
+    look: copies.filter(looksFirst),
+    rebuild: new Set(staying.map((item) => item.projectPath || item.project)).size,
+    along: packages.filter(({ id }) => !ticks.has(id)).length,
+  };
+}
+
+/** Closing a program or emptying the bin solves these, so the item can be ticked again. */
+const PASSING: Keep[] = ['inUse', 'binFull'];
+
+/** The list after a cleanup, without a new scan. */
+export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside): Item[] {
+  const byId = new Map(results.map((result) => [result.id, result]));
+  const gone = new Set(results.filter(({ keep }) => keep === null).map(({ id }) => id));
+  const leftovers = covered(gone, inside);
+  return items
+    .filter(({ id }) => !leftovers.has(id))
+    .map((item) => {
+      const result = byId.get(item.id);
+      if (!result || (!result.left && PASSING.includes(result.keep!))) return item;
+      return { ...item, keep: result.keep, path: result.left ?? item.path };
+    });
+}
+
+export interface Outcome {
+  freed: number;
+  binned: number;
+  gone: number;
+  /** What stayed, by reason. */
+  stayed: Map<Keep, { item: Item; left: string | null }[]>;
+  stayedCount: number;
+  /** Chosen, but not reached before the cleanup ended. */
+  untouched: number;
+}
+
+export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
+  const byId = new Map(chosen.map((item) => [item.id, item]));
+  const stayed: Outcome['stayed'] = new Map();
+  let [freed, binned, stayedCount] = [0, 0, 0];
+  for (const result of results) {
+    // A copy that stays can still have lost its packages.
+    freed += result.freed;
+    binned += result.binned;
+    if (result.keep === null) continue;
+    stayedCount++;
+    stayed.set(result.keep, [...(stayed.get(result.keep) ?? []), { item: byId.get(result.id)!, left: result.left }]);
+  }
+  return {
+    freed,
+    binned,
+    stayed,
+    stayedCount,
+    gone: results.length - stayedCount,
+    untouched: chosen.length - results.length,
+  };
+}

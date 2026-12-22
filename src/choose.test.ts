@@ -1,0 +1,135 @@
+import { expect, test } from 'vitest';
+import {
+  afterCleaning, bytesOf, covered, holdCopies, keepShown, offered, outcomeOf, packagesInside, planOf, tickState, toggle,
+  type Ticks,
+} from './choose';
+import { filterByAge } from './groups';
+import type { Cleaned, Item } from './model';
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = 1_000 * DAY;
+
+const item = (id: number, more: Partial<Item> = {}): Item => ({
+  id,
+  kind: 'copies',
+  name: `item-${id}`,
+  copy: null,
+  project: 'tidepool',
+  projectPath: 'C:\\tidepool',
+  path: `C:\\copies\\${id}`,
+  bytes: 10,
+  count: 0,
+  newFiles: 0,
+  extras: [],
+  lastChanged: NOW - 40 * DAY,
+  app: null,
+  keep: null,
+  ...more,
+});
+
+const own = (id: number, copy: number, more: Partial<Item> = {}) =>
+  item(id, { kind: 'packages', bytes: 100, path: `C:\\copies\\${copy}\\node_modules-${id}`, ...more });
+
+/** Copy 1 with two packages, copy 2 to look at first with one, copy 10 with none, and packages of the project itself. */
+const items = [
+  item(1), own(11, 1), own(12, 1),
+  item(2, { newFiles: 3 }), own(21, 2),
+  item(10),
+  item(3, { kind: 'packages', path: 'C:\\tidepool\\node_modules', bytes: 1000 }),
+];
+const inside = packagesInside(items);
+const copies = items.filter(({ kind }) => kind === 'copies');
+const packages = items.filter(({ kind }) => kind === 'packages');
+const ids = (ticks: Ticks) => [...ticks].sort((a, b) => a - b);
+const press = (own: Item[], ticks: Ticks, alone = false) => toggle(own, offered(own, alone), ticks, inside);
+const state = (own: Item[], ticks: Ticks, alone = false) => tickState(own, offered(own, alone), covered(ticks, inside));
+
+test('packages belong to the copy whose folder they are in, not to one with a similar name', () => {
+  expect(inside.get(1)!.map(({ id }) => id)).toEqual([11, 12]);
+  expect(packagesInside([item(1), own(5, 10)]).get(1)).toEqual([]);
+});
+
+test('ticking a group leaves out what needs a look first, what has to stay, and chats', () => {
+  const group = [...copies, item(4, { keep: 'edits' }), item(5, { kind: 'chats' })];
+  expect(ids(press(group, new Set()))).toEqual([1, 10]);
+  expect(state(group, new Set([1, 10]))).toBe('all');
+  expect(ids(press([copies[1]], new Set(), true))).toEqual([2]);
+  expect(press([item(4, { keep: 'edits' })], new Set(), true).size).toBe(0);
+});
+
+test('a box is half-ticked when only some are ticked, and a press then ticks the rest', () => {
+  expect(state(copies, new Set())).toBe('none');
+  expect(state(copies, new Set([1]))).toBe('some');
+  expect(ids(press(copies, new Set([1])))).toEqual([1, 10]);
+  expect(press(copies, new Set([1, 2, 10])).size).toBe(0);
+  // Only a copy to look at first: a press can take its tick away, never set it.
+  expect(state([copies[1]], new Set([2]))).toBe('some');
+  expect(press([copies[1]], new Set([2])).size).toBe(0);
+  expect(press([copies[1]], new Set()).size).toBe(0);
+});
+
+test('a copy shows its packages as ticked, and gives them back when it is unticked', () => {
+  const ticked = press([copies[0]], new Set(), true);
+  expect(state(packages, ticked)).toBe('some');
+  expect(state([packages[0]], ticked, true)).toBe('all');
+  expect(press([copies[0]], ticked, true).size).toBe(0);
+  // Packages that were ticked by themselves stay ticked.
+  expect(ids(press([copies[0]], new Set([1, 11]), true))).toEqual([11]);
+});
+
+test('unticking packages also unticks the copy that would take them', () => {
+  expect(press([packages[0]], new Set([1]), true).size).toBe(0);
+  expect(ids(press([packages[0]], new Set([1, 10, 12]), true))).toEqual([10, 12]);
+});
+
+test('no byte counts twice when a copy and its packages are both ticked', () => {
+  const both = planOf(items, new Set([1, 11, 12]), inside);
+  expect(bytesOf(both.items)).toBe(210);
+  expect([both.packages, both.copies].map(bytesOf)).toEqual([200, 10]);
+  expect(both.along).toBe(0);
+  const alone = planOf(items, new Set([1]), inside);
+  expect(alone.items).toEqual(both.items);
+  expect(alone.along).toBe(2);
+});
+
+test('the review counts only projects that stay as needing a new install', () => {
+  expect(planOf(items, new Set([1]), inside).rebuild).toBe(0);
+  expect(planOf(items, new Set([1, 3]), inside).rebuild).toBe(1);
+  expect(planOf(items, new Set([1, 2]), inside).look.map(({ id }) => id)).toEqual([2]);
+});
+
+test('a copy stays when packages in it have to stay', () => {
+  const list = [item(1), own(11, 1, { keep: 'linked' }), item(10)];
+  expect(holdCopies(list, packagesInside(list)).map(({ keep }) => keep)).toEqual(['linked', 'linked', null]);
+});
+
+test('the filter unticks what it hides, and hides a copy with newer packages', () => {
+  const list = [item(1), own(11, 1, { lastChanged: NOW }), item(10), item(6, { lastChanged: NOW })];
+  const shown = filterByAge(list, 30, NOW, packagesInside(list));
+  expect(shown.map(({ id }) => id)).toEqual([10]);
+  expect(ids(keepShown(new Set([1, 6, 10]), shown))).toEqual([10]);
+});
+
+const result = (id: number, more: Partial<Cleaned> = {}): Cleaned => ({
+  id, freed: 0, binned: 0, keep: null, left: null, ...more,
+});
+
+test('cleaned items leave the list, a copy with its packages', () => {
+  expect(afterCleaning(items, [result(1)], inside).map(({ id }) => id)).toEqual([2, 21, 10, 3]);
+});
+
+test('what stayed shows why, except when trying again can work', () => {
+  const [one, two, ten] = afterCleaning(
+    copies, [result(1, { keep: 'inUse' }), result(2, { keep: 'changed' }), result(10, { keep: 'inUse', left: 'C:\\x' })], inside,
+  );
+  expect(one.keep).toBeNull();
+  expect(two.keep).toBe('changed');
+  expect(ten).toMatchObject({ keep: 'inUse', path: 'C:\\x' });
+});
+
+test('the outcome adds up what is free, also from a copy that stayed', () => {
+  const results = [result(3, { freed: 1000 }), result(1, { freed: 200, keep: 'inUse' }), result(10, { binned: 10 })];
+  const outcome = outcomeOf(items, results);
+  expect(outcome).toMatchObject({ freed: 1200, binned: 10, gone: 2, stayedCount: 1, untouched: 4 });
+  expect(outcome.stayed.get('inUse')).toEqual([{ item: items[0], left: null }]);
+});

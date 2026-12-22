@@ -33,6 +33,16 @@ test('an item that has to stay is counted but never as free space', () => {
   expect(copies).toMatchObject({ free: 5, freeCount: 1, keptCount: 1 });
 });
 
+test('a copy to look at first counts apart, and comes before what has to stay', () => {
+  const copies = groupItems([
+    item({ bytes: 900, keep: 'edits', newFiles: 2, name: 'stays' }),
+    item({ bytes: 70, newFiles: 1, name: 'look' }),
+    item({ bytes: 5, name: 'free' }),
+  ])[1];
+  expect(copies).toMatchObject({ free: 5, freeCount: 1, lookCount: 1, keptCount: 1 });
+  expect(copies.projects[0].items.map(({ name }) => name)).toEqual(['free', 'look', 'stays']);
+});
+
 test('projects are sorted by what they would free, and items with kept ones last', () => {
   const copies = groupItems([
     item({ project: 'kept', projectPath: 'k', bytes: 999, keep: 'busy' }),
@@ -62,5 +72,5 @@ test('only rows with the same name need their folder', () => {
 
 test('the age filter leaves out items whose age is not known', () => {
   const items = [0, 8, 31].map((age) => item({ lastChanged: NOW - age * DAY })).concat(item({ lastChanged: null }));
-  expect([0, 7, 30].map((days) => filterByAge(items, days as 0 | 7 | 30, NOW).length)).toEqual([4, 2, 1]);
+  expect([0, 7, 30].map((days) => filterByAge(items, days as 0 | 7 | 30, NOW, new Map()).length)).toEqual([4, 2, 1]);
 });

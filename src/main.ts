@@ -1,4 +1,5 @@
 import { scan } from './backend';
+import { packagesInside } from './choose';
 import { button, el, setFacts, setText } from './dom';
 import { number, plural } from './format';
 import { groupRow } from './group-row';
@@ -65,7 +66,7 @@ function draw() {
     phase,
     days,
     found: items.length > 0,
-    groups: groupItems(filterByAge(items, days, Date.now())),
+    groups: groupItems(filterByAge(items, days, Date.now(), packagesInside(items))),
   };
   const ended = phase !== 'scanning';
 

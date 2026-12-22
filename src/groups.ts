@@ -1,3 +1,4 @@
+import { bytesOf, type Inside } from './choose';
 import type { Item, Kind } from './model';
 
 export const KINDS: Kind[] = ['packages', 'copies', 'temp', 'branches', 'chats'];
@@ -7,9 +8,11 @@ export type MinDays = 0 | 7 | 30;
 
 interface Totals {
   items: Item[];
-  /** What cleaning up would free. Items that have to stay never count. */
+  /** What cleaning up would free. Items that have to stay or need a look first never count. */
   free: number;
   freeCount: number;
+  /** Copies to look at first. */
+  lookCount: number;
   keptCount: number;
 }
 
@@ -27,9 +30,17 @@ export interface Group extends Totals {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** An item without a date is left out of the older-than filters, because its age is not known. */
-export const filterByAge = (items: Item[], days: MinDays, now: number) =>
-  days === 0 ? items : items.filter((item) => item.lastChanged !== null && item.lastChanged < now - days * DAY);
+/** New files that nobody added to Git can be work that exists nowhere else. */
+export const looksFirst = (item: Item) => item.keep === null && item.newFiles > 0;
+
+/**
+ * An item without a date is left out of the older-than filters, because its age is not known. A copy is as new as
+ * the packages inside it: ticking it takes them along, and nothing hidden may go.
+ */
+export function filterByAge(items: Item[], days: MinDays, now: number, inside: Inside) {
+  const isOld = (item: Item) => item.lastChanged !== null && item.lastChanged < now - days * DAY;
+  return days === 0 ? items : items.filter((item) => isOld(item) && (inside.get(item.id) ?? []).every(isOld));
+}
 
 function groupBy<T, Key>(values: T[], keyOf: (value: T) => Key): Map<Key, T[]> {
   const groups = new Map<Key, T[]>();
@@ -43,20 +54,24 @@ function groupBy<T, Key>(values: T[], keyOf: (value: T) => Key): Map<Key, T[]> {
 }
 
 function totals(items: Item[]): Totals {
-  const free = items.filter((item) => item.keep === null);
+  const lookCount = items.filter(looksFirst).length;
+  const free = items.filter((item) => item.keep === null && !looksFirst(item));
   return {
     items,
-    free: free.reduce((sum, item) => sum + item.bytes, 0),
+    free: bytesOf(free),
     freeCount: free.length,
-    keptCount: items.length - free.length,
+    lookCount,
+    keptCount: items.length - free.length - lookCount,
   };
 }
 
+const rank = (item: Item) => (item.keep !== null ? 2 : looksFirst(item) ? 1 : 0);
+
 const compareItems = (a: Item, b: Item) =>
-  Number(a.keep !== null) - Number(b.keep !== null) || b.bytes - a.bytes || a.name.localeCompare(b.name);
+  rank(a) - rank(b) || b.bytes - a.bytes || a.name.localeCompare(b.name);
 
 const compareProjects = (a: Project, b: Project) =>
-  b.free - a.free || b.freeCount - a.freeCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
+  b.free - a.free || b.freeCount - a.freeCount || b.lookCount - a.lookCount || b.keptCount - a.keptCount || a.name.localeCompare(b.name);
 
 function projectsOf(items: Item[]): Project[] {
   const byKey = groupBy(items, (item) => item.projectPath || item.project);

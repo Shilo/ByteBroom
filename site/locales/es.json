@@ -78,6 +78,8 @@
     "bin": "Puedes restaurar archivos desde allí hasta que vacíes la papelera. Solo entonces queda libre el espacio. Los paquetes no pasan por la papelera y se eliminan para siempre.",
     "aiTitle": "La IA solo aconseja",
     "ai": "Pedir una segunda opinión es opcional. La IA que elijas nunca puede eliminar nada.",
+    "quick": "Envía nombres de proyectos, carpetas, archivos y ramas, además del tipo, el tamaño, el último cambio y el número de archivos de cada elemento.",
+    "full": "Envía también mensajes de commit y el texto de los archivos que se perderían, pero solo el principio de los largos. De los archivos que parecen contener contraseñas o claves, envía el nombre y el tamaño, no el texto. A esta comprobación se le puede escapar alguno.",
     "onlineTitle": "Cuándo se conecta a internet",
     "online": "Al iniciarse, ByteBroom pregunta a GitHub cuál es la versión más reciente y guarda la respuesta durante un día. No envía nada sobre tus archivos, pero GitHub ve tu dirección IP, como cualquier sitio web. Aparte de eso, solo se conecta cuando preguntas a una IA o abres una página web.",
     "signTitle": "Windows puede mostrar una advertencia",

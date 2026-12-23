@@ -78,6 +78,8 @@
     "bin": "Kutuyu boşaltana kadar dosyaları oradan geri yükleyebilirsiniz. Yer ancak o zaman açılır. Paketler kutuya gitmez, kalıcı olarak silinir.",
     "aiTitle": "Yapay zeka yalnızca öneride bulunur",
     "ai": "İkinci görüş isteğe bağlıdır. Seçtiğiniz yapay zeka hiçbir zaman bir şey silemez.",
+    "quick": "Proje, klasör, dosya ve branch adlarını; her öğenin türünü, boyutunu, son değişikliğini ve dosya sayısını gönderir.",
+    "full": "Commit mesajlarını ve kaybolacak dosyaların metnini de gönderir, uzun olanların yalnızca başını. Parola veya anahtar içeriyor gibi görünen dosyaların metnini değil, adını ve boyutunu gönderir. Bu denetim birini gözden kaçırabilir.",
     "onlineTitle": "Ne zaman internete bağlanır",
     "online": "ByteBroom açılırken GitHub'a en yeni sürümü sorar ve yanıtı bir gün saklar. Dosyalarınız hakkında hiçbir şey göndermez, ama her web sitesi gibi GitHub da IP adresinizi görür. Bunun dışında yalnızca bir yapay zekaya sorduğunuzda veya bir web sayfası açtığınızda internete bağlanır.",
     "signTitle": "Windows bir uyarı gösterebilir",

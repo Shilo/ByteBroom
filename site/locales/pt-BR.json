@@ -78,6 +78,8 @@
     "bin": "Você pode restaurar arquivos de lá até esvaziar a Lixeira. Só então o espaço fica livre. Os pacotes não passam pela Lixeira e são excluídos para sempre.",
     "aiTitle": "A IA só aconselha",
     "ai": "A segunda opinião é opcional. A IA que você escolher nunca pode excluir nada.",
+    "quick": "Envia nomes de projetos, pastas, arquivos e branches, além do tipo, do tamanho, da última alteração e do número de arquivos de cada item.",
+    "full": "Também envia mensagens de commit e o texto dos arquivos que seriam perdidos, mas só o começo dos longos. Dos arquivos que parecem conter senhas ou chaves, envia o nome e o tamanho, não o texto. Essa verificação pode deixar passar algum.",
     "onlineTitle": "Quando ele usa a internet",
     "online": "Ao iniciar, o ByteBroom pergunta ao GitHub qual é a versão mais recente e guarda a resposta por um dia. Ele não envia nada sobre seus arquivos, mas o GitHub vê seu endereço IP, como qualquer site. Fora isso, ele só usa a internet quando você pergunta a uma IA ou abre uma página da web.",
     "signTitle": "O Windows pode mostrar um aviso",

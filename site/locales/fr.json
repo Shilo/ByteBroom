@@ -78,6 +78,8 @@
     "bin": "Vous pouvez restaurer les fichiers de la Corbeille tant qu’elle n’a pas été vidée. Videz-la pour libérer l’espace. Les paquets ne passent pas par la Corbeille : ils sont supprimés définitivement.",
     "aiTitle": "L’IA ne fait que conseiller",
     "ai": "Le deuxième avis est facultatif. L’IA que vous choisissez ne peut jamais rien supprimer.",
+    "quick": "Envoie des noms de projets, de dossiers, de fichiers et de branches, ainsi que le type, la taille, la dernière modification et le nombre de fichiers de chaque élément.",
+    "full": "Envoie aussi des messages de commit et le texte des fichiers qui seraient perdus, mais seulement le début des plus longs. Pour les fichiers qui semblent contenir des mots de passe ou des clés, ByteBroom envoie le nom et la taille, pas le texte. Cette vérification peut en manquer un.",
     "onlineTitle": "Quand il se connecte à Internet",
     "online": "Au démarrage, ByteBroom demande à GitHub quelle est la dernière version et garde la réponse pendant un jour. Il n’envoie rien sur vos fichiers, mais GitHub voit votre adresse IP, comme tout site web. Sinon, il ne se connecte que lorsque vous interrogez une IA ou ouvrez une page web.",
     "signTitle": "Windows peut afficher un avertissement",

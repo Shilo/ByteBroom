@@ -78,6 +78,8 @@
     "bin": "Du kannst Dateien aus dem Papierkorb wiederherstellen, bis du ihn leerst. Erst dann wird der Speicherplatz frei. Pakete werden direkt und endgültig gelöscht.",
     "aiTitle": "KI gibt nur Rat",
     "ai": "Eine zweite Meinung ist freiwillig. Die KI, die du auswählst, kann nie etwas löschen.",
+    "quick": "Schickt Namen von Projekten, Ordnern, Dateien und Branches, dazu Art, Größe, letzte Änderung und Dateianzahl jedes Elements.",
+    "full": "Schickt auch Commit-Nachrichten und den Text von Dateien, die verloren gehen würden, von langen nur den Anfang. Bei Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, schickt ByteBroom Namen und Größe, nicht den Text. Dabei kann es eine übersehen.",
     "onlineTitle": "Wann es online geht",
     "online": "Beim Start fragt ByteBroom GitHub nach der neuesten Version und merkt sich die Antwort einen Tag lang. Es schickt nichts über deine Dateien, aber GitHub sieht deine IP-Adresse, wie jede Website. Sonst geht es nur online, wenn du eine KI fragst oder eine Webseite öffnest.",
     "signTitle": "Windows zeigt vielleicht eine Warnung",

@@ -78,6 +78,8 @@
     "bin": "You can restore files from there until you empty the bin. Only then is the space free. Packages skip the bin and are gone for good.",
     "aiTitle": "AI only advises",
     "ai": "A second opinion is optional. The AI you choose can never delete anything.",
+    "quick": "Sends names of projects, folders, files, and branches, plus each item's type, size, last change, and number of files.",
+    "full": "Also sends commit messages and the text of files that would be lost, but only the beginning of long ones. For files that seem to hold passwords or keys, it sends the name and size, not the text. This check can miss one.",
     "onlineTitle": "When it goes online",
     "online": "When it starts, ByteBroom asks GitHub for the newest version, and it keeps the answer for a day. It sends nothing about your files, but GitHub sees your IP address, as every website does. Otherwise it goes online only when you ask an AI or open a web page.",
     "signTitle": "Windows may show a warning",

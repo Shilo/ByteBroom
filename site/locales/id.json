@@ -77,6 +77,8 @@
     "bin": "Anda bisa memulihkan file sampai Keranjang Sampah dikosongkan. Ruang baru tersedia setelah itu. Paket langsung dihapus permanen tanpa masuk ke Keranjang Sampah.",
     "aiTitle": "AI hanya memberi saran",
     "ai": "Meminta pendapat kedua itu opsional. AI pilihan Anda tidak bisa menghapus apa pun.",
+    "quick": "Mengirim nama proyek, folder, file, dan branch, beserta jenis, ukuran, perubahan terakhir, dan jumlah file setiap item.",
+    "full": "Juga mengirim pesan commit dan teks file yang akan hilang, tetapi hanya bagian awal dari file yang panjang. Untuk file yang tampaknya berisi kata sandi atau kunci, ByteBroom mengirim nama dan ukurannya, bukan teksnya. Pemeriksaan ini bisa saja melewatkan satu file.",
     "onlineTitle": "Kapan ByteBroom terhubung ke internet",
     "online": "Saat dibuka, ByteBroom menanyakan versi terbaru ke GitHub dan menyimpan jawabannya selama sehari. Tidak ada informasi file yang dikirim, tetapi GitHub bisa melihat alamat IP Anda, seperti situs web lain. Selain itu, ByteBroom hanya terhubung ke internet saat Anda bertanya kepada AI atau membuka halaman web.",
     "signTitle": "Windows mungkin menampilkan peringatan",

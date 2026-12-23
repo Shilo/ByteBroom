@@ -39,7 +39,7 @@
   },
   "start": {
     "title": "Geliştirme çöplerini süpürün, boşa giden baytları boş alana çevirin.",
-    "about": "Yapay zeka kodlama araçları diskinizde paketler, proje kopyaları ve geçici dosyalar bırakır. ByteBroom bunları bulur, her birinin ne olduğunu söyler ve yalnızca onayladıklarınızı siler.",
+    "about": "Yapay zeka destekli kodlama araçları diskinizde paketler, proje kopyaları ve geçici dosyalar bırakır. ByteBroom bunları bulur, her birinin ne olduğunu söyler ve yalnızca onayladıklarınızı siler.",
     "download": "Windows için indir",
     "note": "Ücretsiz ve açık kaynaklı. Windows 11 için, yaklaşık {installer}.",
     "share": "Bağlantıyı paylaş",
@@ -50,20 +50,21 @@
   },
   "mess": {
     "title": "Bu sayfa {page} yer kaplıyor. Yapıldığı klasör ise {folder}.",
-    "about": "Bu sayfayı yapay zeka kodlama araçları yaptı. Geride bıraktıkları, ölçekli olarak burada: tam bir blok {block}.",
-    "picture": "Ölçekli bir çizim. Bir süpürge, blok yığınının yanında duruyor: {packages} paket ve proje kopyası için {copy}. Küçük bir blok ayrı duruyor. O blok bu sayfa.",
+    "about": "Bu sayfayı yapay zeka destekli kodlama araçları yaptı. Çizim, geride bıraktıklarını ölçekli gösteriyor: tam bir blok = {block}.",
+    "picture": "Ölçekli çizim. Süpürgenin yanındaki blok yığını paketleri ({packages}) ve proje kopyasını ({copy}) gösteriyor. Ayrı duran küçük blok bu sayfayı temsil ediyor.",
     "page": "Bu sayfa",
     "pageFate": "Kendi Git dalında kalır.",
     "copy": "Proje kopyası",
     "copyFate": "Dosyaları Geri Dönüşüm Kutusu'na gider.",
     "packages": "Paketler",
     "packagesFate": "Kalıcı olarak silinir. Araçlarınız bunları yeniden indirebilir.",
+    "try": "Bu yığında deneyin.",
     "putBack": "Geri koy",
     "drawing": "Yalnızca bu çizimde. Bilgisayarınızda hiçbir şey değişmedi."
   },
   "finds": {
-    "title": "Neler bulur, onlara ne olur",
-    "about": "ByteBroom, 30 gündür değişmeyenlerle başlar. Nelerin gidebileceğini siz işaretlersiniz. Emin olmadığı şeyler kalır ve nedenini size söyler.",
+    "title": "ByteBroom ne bulur, bulduklarını nasıl işler?",
+    "about": "ByteBroom önce 30 gündür değişmeyen öğeleri gösterir. Silinebilecekleri işaretleyin. Bir öğeden emin değilse onu olduğu gibi bırakır ve nedenini açıklar.",
     "packages": "node_modules ve target gibi klasörler, ama yalnızca Git bunları yok sayıyorsa ve yanlarında uygun bir proje dosyası varsa.",
     "chats": "Sohbetleri silme özelliği planlanıyor.",
     "programs": "Örneğin gizli test tarayıcıları ve yerel sunucular. Hangilerinin durdurulacağını siz seçersiniz.",
@@ -76,7 +77,7 @@
     "binTitle": "Geri Dönüşüm Kutusu yer kaplamayı sürdürür",
     "bin": "Kutuyu boşaltana kadar dosyaları oradan geri yükleyebilirsiniz. Yer ancak o zaman açılır. Paketler kutuya gitmez, kalıcı olarak silinir.",
     "aiTitle": "Yapay zeka yalnızca öneride bulunur",
-    "ai": "İkinci görüş isteğe bağlıdır ve hiçbir zaman bir şey silemez. Hızlı inceleme adları, boyutları ve tarihleri seçtiğiniz yapay zekaya gönderir. Kapsamlı inceleme commit mesajlarını ve kaybolacak dosyaların içeriğini de gönderir. ByteBroom, parola veya anahtar içeriyor gibi görünen dosyaları göndermez, ama birini gözden kaçırabilir.",
+    "ai": "İkinci görüş isteğe bağlıdır. Seçtiğiniz yapay zeka hiçbir zaman bir şey silemez.",
     "onlineTitle": "Ne zaman internete bağlanır",
     "online": "ByteBroom açılırken GitHub'a en yeni sürümü sorar ve yanıtı bir gün saklar. Dosyalarınız hakkında hiçbir şey göndermez, ama her web sitesi gibi GitHub da IP adresinizi görür. Bunun dışında yalnızca bir yapay zekaya sorduğunuzda veya bir web sayfası açtığınızda internete bağlanır.",
     "signTitle": "Windows bir uyarı gösterebilir",
@@ -84,7 +85,7 @@
   },
   "end": {
     "title": "Araçlarınız geride ne bıraktı?",
-    "about": "Tarama hiçbir dosyanızı değiştirmez. Neyin gideceğine siz karar verirsiniz.",
+    "about": "Tarama hiçbir dosyanızı değiştirmez. Nelerin silineceğine siz karar verirsiniz.",
     "code": "Kaynak kodu",
     "terms": "Koşullar ve gizlilik",
     "license": "MIT lisansı"

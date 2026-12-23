@@ -24,8 +24,8 @@ export function createWindow(): HTMLElement {
   }
 
   function showPicture() {
-    const localized = `${getLocale()}-${theme()}.webp`;
-    const chosen = files.includes(localized) ? localized : `en-${theme()}.webp`;
+    const localized = `${getLocale()}-${theme()}.avif`;
+    const chosen = files.includes(localized) ? localized : `en-${theme()}.avif`;
     const source = new URL(`app/${chosen}`, document.baseURI).href;
     if (image.src !== source) image.src = source;
   }

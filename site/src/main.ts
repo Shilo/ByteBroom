@@ -83,7 +83,7 @@ function mess() {
 
   function write() {
     const { isClean } = scene;
-    setText(until.children[0], app('choose.until'));
+    setText(until.children[0], `${t('mess.try')} ${app('choose.until')}`);
     setText(until.children[1], t('mess.drawing'));
     until.children[0].classList.toggle('away', isClean);
     until.children[1].classList.toggle('away', !isClean);

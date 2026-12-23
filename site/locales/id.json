@@ -23,7 +23,7 @@
     "picture": "Jendela ByteBroom menampilkan pilihan pembersihan dan ukurannya"
   },
   "page": {
-    "title": "ByteBroom: bersihkan sisa kerja coding",
+    "title": "ByteBroom: sapu sisa coding",
     "description": "Sapu sisa coding, kosongkan ruang disk. ByteBroom menemukan sisa dari alat coding AI di PC Windows Anda. Hanya item yang Anda konfirmasi yang dihapus.",
     "preview": "Logo ByteBroom di samping sapu yang mendorong tumpukan balok ungu",
     "skip": "Lewati ke isi halaman"
@@ -57,6 +57,7 @@
     "copyFate": "File di dalamnya masuk ke Keranjang Sampah.",
     "packages": "Paket",
     "packagesFate": "Hilang permanen. Alat Anda bisa mengunduhnya lagi.",
+    "try": "Coba pada tumpukan ini.",
     "putBack": "Kembalikan",
     "drawing": "Pembersihan ini hanya terjadi di gambar. Tidak ada yang berubah di PC Anda."
   },
@@ -75,7 +76,7 @@
     "binTitle": "Keranjang Sampah masih memakai ruang",
     "bin": "Anda bisa memulihkan file sampai Keranjang Sampah dikosongkan. Ruang baru tersedia setelah itu. Paket langsung dihapus permanen tanpa masuk ke Keranjang Sampah.",
     "aiTitle": "AI hanya memberi saran",
-    "ai": "Meminta pendapat kedua itu opsional. AI tidak bisa menghapus apa pun. Tinjauan cepat mengirim nama, ukuran, dan tanggal ke AI pilihan Anda. Tinjauan lengkap juga mengirim pesan commit dan isi file yang akan hilang. ByteBroom tidak menyertakan file yang tampaknya berisi kata sandi atau kunci, tetapi ada yang mungkin terlewat.",
+    "ai": "Meminta pendapat kedua itu opsional. AI pilihan Anda tidak bisa menghapus apa pun.",
     "onlineTitle": "Kapan ByteBroom terhubung ke internet",
     "online": "Saat dibuka, ByteBroom menanyakan versi terbaru ke GitHub dan menyimpan jawabannya selama sehari. Tidak ada informasi file yang dikirim, tetapi GitHub bisa melihat alamat IP Anda, seperti situs web lain. Selain itu, ByteBroom hanya terhubung ke internet saat Anda bertanya kepada AI atau membuka halaman web.",
     "signTitle": "Windows mungkin menampilkan peringatan",

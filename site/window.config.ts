@@ -20,7 +20,7 @@ export function windowDemoConfig(): Plugin {
     }),
     load(id) {
       if (id !== '\0' + previews) return null;
-      const names = existsSync(previewDir) ? readdirSync(previewDir).filter((name) => name.endsWith('.webp')) : [];
+      const names = existsSync(previewDir) ? readdirSync(previewDir).filter((name) => name.endsWith('.avif')) : [];
       return `export default ${JSON.stringify(names)};`;
     },
     resolveId(source, importer) {

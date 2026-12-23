@@ -101,6 +101,9 @@
 }
 
 .sweep-review .sweep-review-close {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
   padding-inline: .5rem;
   margin-inline-start: -.5rem;
 }

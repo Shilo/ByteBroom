@@ -23,7 +23,7 @@ export function openReview(sizes: ReviewSizes): Promise<boolean> {
   title.id = 'sweep-review-title';
   title.tabIndex = -1;
   title.autofocus = true;
-  const close = button({ class: 'sweep-review-close' }, () => dialog.close(), app('back'));
+  const close = button({ class: 'sweep-review-close' }, () => dialog.close(), icon('back'), app('back'));
 
   function summary(fate: 'gone' | 'bin', bytes: number) {
     const line = el('span', { class: 'sweep-review-fate ' + fate });

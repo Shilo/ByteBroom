@@ -61,9 +61,16 @@ function weights(): Plugin {
   };
 }
 
-/** The picture for link previews keeps its name, because other pages point to it. */
-const preview = (): Plugin => ({
-  name: 'site-preview',
+/** The app's own pictures, so that there is no second copy of them. The one for link previews keeps its name, because other pages point to it. */
+const pictures = (): Plugin => ({
+  name: 'site-pictures',
+  configureServer(server) {
+    // The build finds ../public/brand by itself. The browser asks for /public/brand.
+    server.middlewares.use((request, _, next) => {
+      if (request.url?.startsWith('/public/')) request.url = `/@fs/${at('..').replaceAll('\\', '/')}${request.url}`;
+      next();
+    });
+  },
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'og.png', source: readFileSync(at('../public/og.png')) });
   },
@@ -73,7 +80,7 @@ export default defineConfig({
   root: import.meta.dirname,
   // The site can live in any folder.
   base: './',
-  plugins: [texts(), heap(), weights(), preview(), windowDemoConfig()],
+  plugins: [texts(), heap(), weights(), pictures(), windowDemoConfig()],
   server: { host: 'localhost', port: 4172, strictPort: true, fs: { allow: ['..'] } },
   build: { target: ['chrome123', 'firefox121', 'safari17.5'], outDir: 'dist', emptyOutDir: true },
 });

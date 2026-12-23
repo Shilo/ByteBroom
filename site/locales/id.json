@@ -1,0 +1,91 @@
+{
+  "whatIf": {
+    "title": "Bagaimana jika ada yang belum tersimpan?",
+    "legend": "Pilih situasi",
+    "saved": "Semua pekerjaan tersimpan di Git",
+    "edit": "Satu perubahan belum disimpan di Git",
+    "newFile": "Satu file baru belum ditambahkan ke Git",
+    "busy": "Ada file yang berubah 3 menit lalu",
+    "packagesStillGo": "Anda bisa menghapus paket ini dan tetap menyimpan salinan proyek."
+  },
+  "review": {
+    "morePackages": {
+      "other": "Tampilkan {n} paket lainnya"
+    },
+    "example": "Ini folder tempat kami membuat halaman ini. Awalnya, ByteBroom menampilkan item yang tidak berubah selama 30 hari. Pilih “{anyAge}” untuk melihat hasil build terbaru. Folder yang baru berubah tetap ada."
+  },
+  "window": {
+    "title": "Lihat jendela ByteBroom",
+    "note": "Data contoh rekaan. Pratinjau tidak bisa memindai atau menghapus file Anda.",
+    "open": "Buka jendela",
+    "close": "Tutup jendela",
+    "frame": "Pratinjau ByteBroom dengan data contoh rekaan",
+    "picture": "Jendela ByteBroom menampilkan pilihan pembersihan dan ukurannya"
+  },
+  "page": {
+    "title": "ByteBroom: bersihkan sisa kerja coding",
+    "description": "Sapu sisa coding, kosongkan ruang disk. ByteBroom menemukan sisa dari alat coding AI di PC Windows Anda. Hanya item yang Anda konfirmasi yang dihapus.",
+    "preview": "Logo ByteBroom di samping sapu yang mendorong tumpukan balok ungu",
+    "skip": "Lewati ke isi halaman"
+  },
+  "bar": {
+    "language": "Bahasa",
+    "automatic": "Otomatis",
+    "onlyOne": "Hanya bahasa pilihan Anda yang diunduh.",
+    "theme": "Warna",
+    "light": "Terang",
+    "dark": "Gelap"
+  },
+  "start": {
+    "title": "Sapu sisa coding, kosongkan ruang disk.",
+    "about": "Alat coding AI meninggalkan paket, salinan proyek, dan file sementara di disk Anda. ByteBroom menemukan dan menjelaskan setiap item. Hanya item yang Anda konfirmasi yang dihapus.",
+    "download": "Unduh untuk Windows",
+    "note": "Gratis dan sumber terbuka. Untuk Windows 11, sekitar {installer}.",
+    "share": "Bagikan tautan",
+    "copyLink": "Salin tautan",
+    "copied": "Tautan disalin",
+    "notCopied": "Tautan tidak bisa disalin.",
+    "phone": "ByteBroom berjalan di Windows 11. Buka halaman ini di PC Anda."
+  },
+  "mess": {
+    "title": "Halaman ini memakai {page}. Folder tempat kami membuatnya memakai {folder}.",
+    "about": "Kami membuat halaman ini dengan alat coding AI. Gambar ini menunjukkan sisanya sesuai skala. Satu balok penuh mewakili {block}.",
+    "picture": "Gambar berskala. Sapu di samping tumpukan balok yang mewakili paket sebesar {packages} dan salinan proyek sebesar {copy}. Balok kecil yang terpisah mewakili halaman ini.",
+    "page": "Halaman ini",
+    "pageFate": "Tetap tersimpan di branch Git.",
+    "copy": "Salinan proyek",
+    "copyFate": "File di dalamnya masuk ke Keranjang Sampah.",
+    "packages": "Paket",
+    "packagesFate": "Hilang permanen. Alat Anda bisa mengunduhnya lagi.",
+    "putBack": "Kembalikan",
+    "drawing": "Pembersihan ini hanya terjadi di gambar. Tidak ada yang berubah di PC Anda."
+  },
+  "finds": {
+    "title": "Yang ditemukan dan cara menanganinya",
+    "about": "Awalnya, ByteBroom menampilkan item yang tidak berubah selama 30 hari. Centang yang boleh dihapus. Jika ragu, ByteBroom membiarkan item tetap ada dan menjelaskan alasannya.",
+    "packages": "Misalnya folder node_modules dan target. Folder hanya memenuhi syarat jika diabaikan Git dan file proyek yang sesuai ada di folder induknya.",
+    "chats": "Penghapusan chat masih direncanakan.",
+    "programs": "Misalnya browser uji tersembunyi dan server lokal. Anda memilih mana yang dihentikan.",
+    "memory": "Mengosongkan memori"
+  },
+  "before": {
+    "title": "Sebelum menginstal",
+    "askTitle": "Konfirmasi setiap pembersihan",
+    "ask": "Tidak ada yang dihapus atau dihentikan sebelum Anda mengonfirmasi. Setelah itu, ByteBroom memeriksa setiap item sekali lagi. Jika ada perubahan pada suatu item, item itu dibiarkan.",
+    "binTitle": "Keranjang Sampah masih memakai ruang",
+    "bin": "Anda bisa memulihkan file sampai Keranjang Sampah dikosongkan. Ruang baru tersedia setelah itu. Paket langsung dihapus permanen tanpa masuk ke Keranjang Sampah.",
+    "aiTitle": "AI hanya memberi saran",
+    "ai": "Meminta pendapat kedua itu opsional. AI tidak bisa menghapus apa pun. Tinjauan cepat mengirim nama, ukuran, dan tanggal ke AI pilihan Anda. Tinjauan lengkap juga mengirim pesan commit dan isi file yang akan hilang. ByteBroom tidak menyertakan file yang tampaknya berisi kata sandi atau kunci, tetapi ada yang mungkin terlewat.",
+    "onlineTitle": "Kapan ByteBroom terhubung ke internet",
+    "online": "Saat dibuka, ByteBroom menanyakan versi terbaru ke GitHub dan menyimpan jawabannya selama sehari. Tidak ada informasi file yang dikirim, tetapi GitHub bisa melihat alamat IP Anda, seperti situs web lain. Selain itu, ByteBroom hanya terhubung ke internet saat Anda bertanya kepada AI atau membuka halaman web.",
+    "signTitle": "Windows mungkin menampilkan peringatan",
+    "sign": "Penginstal tidak ditandatangani, jadi Windows mungkin memblokirnya saat pertama dijalankan. Jika Anda memercayainya, pilih “Info selengkapnya”, lalu “Tetap jalankan”. Anda juga bisa membaca kode dan membuat build sendiri."
+  },
+  "end": {
+    "title": "Apa yang ditinggalkan alat Anda?",
+    "about": "Pemindaian tidak mengubah file. Anda memutuskan apa yang dihapus.",
+    "code": "Kode sumber",
+    "terms": "Ketentuan & privasi",
+    "license": "Lisensi MIT"
+  }
+}

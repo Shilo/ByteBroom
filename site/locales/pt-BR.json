@@ -1,0 +1,92 @@
+{
+  "whatIf": {
+    "title": "E se algo não estivesse salvo?",
+    "legend": "Escolha uma situação",
+    "saved": "Tudo salvo no Git",
+    "edit": "Uma alteração não salva no Git",
+    "newFile": "Um arquivo nunca adicionado ao Git",
+    "busy": "Um arquivo mudou há 3 minutos",
+    "packagesStillGo": "Você pode remover estes pacotes e manter a cópia do projeto."
+  },
+  "review": {
+    "morePackages": {
+      "one": "Mostrar mais {n} pacote",
+      "other": "Mostrar mais {n} pacotes"
+    },
+    "example": "Esta é a nossa pasta. O ByteBroom começa pelo que não muda há 30 dias. Escolha “{anyAge}” para ver builds recentes. Pastas com atividade recente ficam mesmo assim."
+  },
+  "window": {
+    "title": "Veja a janela do ByteBroom",
+    "note": "Dados de exemplo inventados. A prévia não pode verificar nem excluir seus arquivos.",
+    "open": "Abrir a janela",
+    "close": "Fechar a janela",
+    "frame": "Prévia do ByteBroom com dados de exemplo inventados",
+    "picture": "A janela do ByteBroom mostra o que pode sair e quanto ocupa."
+  },
+  "page": {
+    "title": "ByteBroom: varra o lixo de dev",
+    "description": "Varra o lixo de dev e transforme bytes desperdiçados em espaço livre. O ByteBroom encontra o que as ferramentas de programação com IA deixam no seu PC com Windows e exclui só o que você confirma.",
+    "preview": "O logotipo do ByteBroom ao lado de uma vassoura que empurra uma pilha de blocos violeta",
+    "skip": "Ir para a página"
+  },
+  "bar": {
+    "language": "Idioma",
+    "automatic": "Automático",
+    "onlyOne": "Só o idioma escolhido é baixado.",
+    "theme": "Cores",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
+  "start": {
+    "title": "Varra o lixo de dev e transforme bytes desperdiçados em espaço livre.",
+    "about": "Ferramentas de programação com IA deixam pacotes, cópias de projetos e arquivos temporários no seu disco. O ByteBroom os encontra, diz o que é cada um e exclui só o que você confirma.",
+    "download": "Baixar para Windows",
+    "note": "Grátis e de código aberto. Para Windows 11, cerca de {installer}.",
+    "share": "Compartilhar link",
+    "copyLink": "Copiar link",
+    "copied": "Link copiado",
+    "notCopied": "Não foi possível copiar o link.",
+    "phone": "O ByteBroom funciona no Windows 11. Abra esta página no seu PC."
+  },
+  "mess": {
+    "title": "Esta página ocupa {page}. A pasta onde ela foi feita ocupa {folder}.",
+    "about": "Ferramentas de programação com IA fizeram esta página. Isto é o que elas deixaram, em escala: um bloco inteiro é {block}.",
+    "picture": "Um desenho em escala. Uma vassoura está ao lado de uma pilha de blocos: {packages} de pacotes e {copy} da cópia do projeto. Um bloco pequeno está separado. É esta página.",
+    "page": "Esta página",
+    "pageFate": "Fica na branch dela no Git.",
+    "copy": "A cópia do projeto",
+    "copyFate": "Os arquivos dela vão para a Lixeira.",
+    "packages": "Pacotes",
+    "packagesFate": "Exclusão definitiva. Suas ferramentas podem baixá-los de novo.",
+    "putBack": "Colocar de volta",
+    "drawing": "Só neste desenho. Nada mudou no seu PC."
+  },
+  "finds": {
+    "title": "O que ele encontra e o que acontece com isso",
+    "about": "O ByteBroom começa pelo que não muda há 30 dias. Você marca o que pode sair. O que ele não tem certeza fica, e ele diz por quê.",
+    "packages": "Pastas como node_modules e target, mas só se o Git as ignora e há um arquivo de projeto correspondente ao lado.",
+    "chats": "A exclusão de chats está planejada.",
+    "programs": "Por exemplo, navegadores de teste ocultos e servidores locais. Você escolhe quais encerrar.",
+    "memory": "Libera memória"
+  },
+  "before": {
+    "title": "Antes de instalar",
+    "askTitle": "Você confirma cada limpeza",
+    "ask": "Nada é excluído nem encerrado até você confirmar. Então o ByteBroom verifica cada item mais uma vez. Se encontra uma mudança, o item fica.",
+    "binTitle": "A Lixeira ainda ocupa espaço",
+    "bin": "Você pode restaurar arquivos de lá até esvaziar a Lixeira. Só então o espaço fica livre. Os pacotes não passam pela Lixeira e são excluídos para sempre.",
+    "aiTitle": "A IA só aconselha",
+    "ai": "A segunda opinião é opcional e nunca pode excluir nada. A análise rápida envia nomes, tamanhos e datas para a IA que você escolher. A análise completa também envia mensagens de commit e o conteúdo dos arquivos que seriam perdidos. O ByteBroom deixa de fora arquivos que parecem conter senhas ou chaves, mas pode deixar passar algum.",
+    "onlineTitle": "Quando ele usa a internet",
+    "online": "Ao iniciar, o ByteBroom pergunta ao GitHub qual é a versão mais recente e guarda a resposta por um dia. Ele não envia nada sobre seus arquivos, mas o GitHub vê seu endereço IP, como qualquer site. Fora isso, ele só usa a internet quando você pergunta a uma IA ou abre uma página da web.",
+    "signTitle": "O Windows pode mostrar um aviso",
+    "sign": "O instalador não é assinado, então o Windows pode barrá-lo no começo. Se você confia nele, escolha “Mais informações” e depois “Executar assim mesmo”. Você também pode ler o código e compilar por conta própria."
+  },
+  "end": {
+    "title": "O que suas ferramentas deixaram para trás?",
+    "about": "Uma verificação não muda nenhum dos seus arquivos. Você decide o que sai.",
+    "code": "Código-fonte",
+    "terms": "Termos e privacidade",
+    "license": "Licença MIT"
+  }
+}

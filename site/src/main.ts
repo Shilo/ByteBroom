@@ -39,7 +39,7 @@ function menus() {
       text: localeName(getLocale()),
       short: getLocale().slice(0, 2).toUpperCase(),
       value: chosenLanguage() ?? '',
-      choices: [{ value: '', name: t('bar.automatic') }, ...languages.map((id) => ({ value: id, name: localeName(id), lang: id, note: size(weights[id], getLocale()) }))],
+      choices: [{ value: '', name: t('bar.automatic') }, ...[...languages].sort((a, b) => Number(b === 'en') - Number(a === 'en')).map((id) => ({ value: id, name: localeName(id), lang: id, note: size(weights[id], getLocale()) }))],
       hint: t('bar.onlyOne'),
     }),
     (value) => void setLanguage(value || undefined),
@@ -77,13 +77,16 @@ function mess() {
   const before = find('.mess .before');
   const after = find('.mess .after');
   const [freed, binned] = after.children;
-  const until = el('p', { class: 'soft' });
+  const until = el('p', { class: 'until soft' }, el('span', {}), el('span', {}));
   const press = action({ class: 'button review' }, () => void (scene.isClean ? back() : clean()));
   find('.floor .foot').append(until, press);
 
   function write() {
     const { isClean } = scene;
-    setText(until, isClean ? t('mess.drawing') : app('choose.until'));
+    setText(until.children[0], app('choose.until'));
+    setText(until.children[1], t('mess.drawing'));
+    until.children[0].classList.toggle('away', isClean);
+    until.children[1].classList.toggle('away', !isClean);
     setText(press, isClean ? t('mess.putBack') : app('choose.review'));
     setText(freed, isClean ? app('done.freed', { size: sizes().packages }) : '');
     setText(binned, isClean ? `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}` : '');

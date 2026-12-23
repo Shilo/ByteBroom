@@ -76,20 +76,23 @@ function mess() {
   });
   const before = find('.mess .before');
   const after = find('.mess .after');
-  const [freed, binned] = after.children;
-  const until = el('p', { class: 'until soft' }, el('span', {}), el('span', {}));
+  const [freed, drawing, binned] = after.children;
+  const until = el('p', { class: 'until soft' }, el('span', {}), el('span', { 'aria-hidden': 'true' }));
   const press = action({ class: 'button review' }, () => void (scene.isClean ? back() : clean()));
   find('.floor .foot').append(until, press);
 
   function write() {
     const { isClean } = scene;
     setText(until.children[0], `${t('mess.try')} ${app('choose.until')}`);
-    setText(until.children[1], t('mess.drawing'));
+    // What the bin still holds stands at the button, and is read out together with the result.
+    const inBin = `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}`;
+    setText(until.children[1], inBin);
     until.children[0].classList.toggle('away', isClean);
     until.children[1].classList.toggle('away', !isClean);
     setText(press, isClean ? t('mess.putBack') : app('choose.review'));
     setText(freed, isClean ? app('done.freed', { size: sizes().packages }) : '');
-    setText(binned, isClean ? `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}` : '');
+    setText(drawing, isClean ? t('mess.drawing') : '');
+    setText(binned, isClean ? inBin : '');
     // Only the page is left in the picture.
     find('.stage').setAttribute('aria-label', t(isClean ? 'mess.page' : 'mess.picture'));
     before.classList.toggle('away', isClean);

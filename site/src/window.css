@@ -136,3 +136,15 @@
     margin-inline: auto;
   }
 }
+
+/* The left side of the window is 336 of 1100 px wide. On a small phone it shrinks, so that no size is cut off. */
+@media (width < 23.5rem) {
+  .window-demo-preview img {
+    inline-size: calc(100% * 1100 / 336);
+    max-inline-size: none;
+    block-size: auto;
+    margin-inline: 0;
+    object-fit: fill;
+    mask-image: linear-gradient(#000 calc(70svh - 9rem), transparent calc(70svh - 6rem));
+  }
+}

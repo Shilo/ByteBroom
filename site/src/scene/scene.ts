@@ -111,7 +111,8 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
       if (state === 'clean') finish();
     }
     // A strip of floor in front of the heap, for shadows.
-    const across = width < 700 ? (width - 24) / (heap.width + BROOM_WIDTH + 3.1) : width * 0.0295;
+    // On a big screen, the words need the left side, however wide the heap is.
+    const across = (width < 700 ? width - 24 : width * 0.645) / (heap.width + BROOM_WIDTH + 3.1);
     unit = Math.min(across, 66, (height - 24) / (heap.height + 0.6));
     base = height - Math.round(unit * 0.55);
     const ratio = Math.min(devicePixelRatio, 3);

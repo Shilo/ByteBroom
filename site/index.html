@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-t="page.title"></title>
+    <meta name="description" data-t-content="page.description" />
+    <link rel="icon" href="../public/brand/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="../public/brand/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Before the first paint: the chosen colors, and no English flash for people who read another language.
+      try {
+        const theme = localStorage.getItem('bytebroom-site-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const language = localStorage.getItem('bytebroom-site-language') || navigator.language;
+        if (!/^en\b/i.test(language)) document.documentElement.dataset.wait = '';
+      } catch {}
+      setTimeout(() => delete document.documentElement.dataset.wait, 2500);
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#start" data-t="page.skip"></a>
+    <header class="bar">
+      <a class="logo" href="#start" aria-label="ByteBroom">
+        <img class="on-light" src="../public/brand/horizontal-light.svg" alt="" width="680" height="148" />
+        <img class="on-dark" src="../public/brand/horizontal.svg" alt="" width="680" height="148" />
+      </a>
+      <div class="tools"></div>
+      <a class="button go bar-go" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+    </header>
+    <main id="start" tabindex="-1">
+      <section class="start">
+        <div class="words">
+          <h1 data-t="start.title"></h1>
+          <p class="about" data-t="start.about"></p>
+          <div class="act on-pc">
+            <a class="button go" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+            <p class="soft" data-t="start.note"></p>
+          </div>
+          <div class="act on-phone">
+            <div class="link-buttons"></div>
+            <p class="soft" data-t="start.phone"></p>
+          </div>
+        </div>
+        <div class="stage" role="img" data-t-aria-label="mess.picture"></div>
+        <div class="floor">
+          <div class="mess">
+            <div class="before">
+              <h2 data-t="mess.title"></h2>
+              <p class="soft" data-t="mess.about"></p>
+            </div>
+            <div class="after" role="status"><p class="freed"></p><p class="soft"></p></div>
+          </div>
+          <ul class="parts">
+            <li class="part page"><b data-t="mess.page"></b><span class="size" data-size="page"></span><span class="soft" data-t="mess.pageFate"></span></li>
+            <li class="part copy"><b data-t="mess.copy"></b><span class="size" data-size="copy"></span><span class="soft" data-t="mess.copyFate"></span></li>
+            <li class="part packages"><b data-t="mess.packages"></b><span class="size" data-size="packages"></span><span class="soft" data-t="mess.packagesFate"></span></li>
+          </ul>
+          <div class="foot"></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

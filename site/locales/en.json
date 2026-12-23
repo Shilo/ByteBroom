@@ -1,0 +1,53 @@
+{
+  "review": {
+    "morePackages": {
+      "one": "Show {n} more package",
+      "other": "Show {n} more packages"
+    },
+    "example": "This is a drawing of our folder. ByteBroom starts with files older than 30 days. Once the folder is idle, switch to {anyAge} to see a recent build."
+  },
+  "window": {
+    "title": "See the ByteBroom window",
+    "note": "Invented sample data. The preview leaves your files alone.",
+    "open": "Open the window",
+    "close": "Close the window",
+    "frame": "ByteBroom preview with invented sample data"
+  },
+  "page": {
+    "title": "ByteBroom: sweep away dev trash",
+    "description": "Sweep away dev trash and turn wasted bytes into free space. ByteBroom finds what AI coding tools leave on your Windows PC and deletes only what you confirm.",
+    "skip": "Skip to the page"
+  },
+  "bar": {
+    "language": "Language",
+    "automatic": "Automatic",
+    "onlyOne": "Only the one you pick is downloaded.",
+    "theme": "Colors",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "start": {
+    "title": "Sweep away dev trash and turn wasted bytes into free space.",
+    "about": "AI coding tools fill your disk with packages, project copies, and temporary files. ByteBroom finds them, tells you what each one is, and deletes only what you confirm.",
+    "download": "Download for Windows",
+    "note": "Free and open source. Windows 11, {installer}.",
+    "share": "Share link",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "notCopied": "The link could not be copied.",
+    "phone": "ByteBroom runs on Windows 11. Open this page on your PC."
+  },
+  "mess": {
+    "title": "This page is {page}. The folder it was made in is {folder}.",
+    "about": "AI coding tools made this page. This is what they left, to scale: one block is {block}.",
+    "picture": "A broom leans on a tall heap of blocks. Each block stands for {block}: {packages} of packages and {copy} for the project copy. One small straw block stands apart. It is this page.",
+    "page": "This page",
+    "pageFate": "Stays. The work is saved on its Git branch.",
+    "copy": "The project copy",
+    "copyFate": "Goes to the Recycle Bin, so you can get it back.",
+    "packages": "Packages",
+    "packagesFate": "Gone for good. Your tools can download them again.",
+    "putBack": "Put it back",
+    "drawing": "Only in this drawing. A web page cannot touch your disk."
+  }
+}

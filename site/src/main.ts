@@ -1,0 +1,113 @@
+import { localeName } from 'whisper-i18n';
+import { action, el, setText } from '../../src/dom';
+import { size } from './facts';
+import { app, chosenLanguage, getLocale, languages, onLanguage, setLanguage, start, t, type Key } from './i18n';
+import leftovers from './leftovers.json';
+import { createMenu } from './menu';
+import { openReview } from './review';
+import { MB } from './scene/pile';
+import { createScene } from './scene/scene';
+import { chosenTheme, setTheme, type Theme } from './theme';
+
+const find = <E extends HTMLElement>(selector: string) => document.querySelector<E>(selector)!;
+
+/** Fills every text that index.html names. */
+function write() {
+  for (const one of document.querySelectorAll<HTMLElement>('[data-t]')) setText(one, t(one.dataset.t as Key));
+  for (const name of ['content', 'aria-label'])
+    for (const one of document.querySelectorAll(`[data-t-${name}]`)) one.setAttribute(name, t(one.getAttribute(`data-t-${name}`) as Key));
+  for (const one of document.querySelectorAll<HTMLElement>('[data-size]')) setText(one, sizes()[one.dataset.size as keyof ReturnType<typeof sizes>]);
+}
+
+const packageBytes = Object.values(leftovers.packages).reduce((sum, bytes) => sum + bytes, 0);
+const sizes = () => ({
+  page: size(leftovers.page, getLocale()),
+  copy: size(leftovers.copy, getLocale()),
+  packages: size(packageBytes, getLocale()),
+});
+
+function menus() {
+  const language = createMenu(
+    () => ({
+      label: t('bar.language'),
+      icon: 'language',
+      text: localeName(getLocale()),
+      short: getLocale().slice(0, 2).toUpperCase(),
+      value: chosenLanguage() ?? '',
+      choices: [{ value: '', name: t('bar.automatic') }, ...languages.map((id) => ({ value: id, name: localeName(id), lang: id }))],
+    }),
+    (value) => void setLanguage(value || undefined),
+  );
+  const colors = createMenu(
+    () => ({
+      label: t('bar.theme'),
+      icon: chosenTheme() ?? 'auto',
+      value: chosenTheme() ?? '',
+      choices: [
+        { value: '', name: t('bar.automatic'), icon: 'auto' },
+        { value: 'light', name: t('bar.light'), icon: 'light' },
+        { value: 'dark', name: t('bar.dark'), icon: 'dark' },
+      ],
+    }),
+    (value) => {
+      setTheme((value || undefined) as Theme | undefined);
+      colors.update();
+    },
+  );
+  find('.tools').append(language.element, colors.element);
+  onLanguage(() => {
+    language.update();
+    colors.update();
+  });
+}
+
+/** The heap, its review, and what is said after the sweep. */
+function mess() {
+  const words = find('.words');
+  const scene = createScene(find('.stage'), {
+    page: leftovers.page / MB,
+    pageAt: () => words.getBoundingClientRect().left,
+  });
+  const before = find('.mess .before');
+  const after = find('.mess .after');
+  const [freed, binned] = after.children;
+  const until = el('p', { class: 'soft' });
+  const press = action({ class: 'button review' }, () => void (scene.isClean ? back() : clean()));
+  find('.floor .foot').append(until, press);
+
+  function write() {
+    const { isClean } = scene;
+    setText(until, isClean ? t('mess.drawing') : app('choose.until'));
+    setText(press, isClean ? t('mess.putBack') : app('choose.review'));
+    setText(freed, isClean ? app('done.freed', { size: sizes().packages }) : '');
+    setText(binned, isClean ? `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}` : '');
+    before.classList.toggle('away', isClean);
+    before.inert = isClean;
+  }
+
+  async function clean() {
+    if (!(await openReview(leftovers))) return;
+    find('.stage').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    press.setAttribute('aria-disabled', 'true');
+    await scene.sweep();
+    press.removeAttribute('aria-disabled');
+    write();
+  }
+
+  async function back() {
+    press.setAttribute('aria-disabled', 'true');
+    await scene.putBack();
+    press.removeAttribute('aria-disabled');
+    write();
+  }
+
+  onLanguage(write);
+  write();
+}
+
+await start();
+write();
+onLanguage(write);
+menus();
+mess();
+delete document.documentElement.dataset.wait;

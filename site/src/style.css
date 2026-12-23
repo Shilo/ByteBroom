@@ -749,7 +749,7 @@ footer a {
   }
 
   .start {
-    grid-template: 'words' auto 'wall' auto 'floor' auto / minmax(0, 1fr);
+    grid-template: 'words' auto 'mess' auto 'wall' auto 'parts' auto 'foot' auto / minmax(0, 1fr);
     min-height: 0;
   }
 
@@ -761,7 +761,28 @@ footer a {
   }
 
   .stage {
-    height: min(19.5rem, 80vw);
+    height: min(17.5rem, 68vw);
+  }
+
+  /* What it is comes before the picture, and the rest after it. */
+  .floor {
+    display: contents;
+  }
+
+  .mess {
+    grid-area: mess;
+    margin: 2.25rem var(--side) 0;
+  }
+
+  .parts,
+  .foot {
+    padding: 0.75rem var(--side);
+    background: var(--floor);
+  }
+
+  .foot {
+    grid-area: foot;
+    padding-bottom: 2rem;
   }
 
   .part {

@@ -32,19 +32,24 @@ export function tones({ pieces, poses }: Heap): Lying[] {
 export function drawPiece(c: CanvasRenderingContext2D, { piece, angle, tone }: Lying, look: Look, outline?: [color: string, width: number]) {
   const { columns, rows, side } = piece;
   const w = widthOf(piece), h = heightOf(piece);
-  const square = (x: number, y: number, wide = side) => {
+  const square = (x: number, y: number) => {
     c.beginPath();
     const inset = outline ? outline[1] / 2 : 0;
-    c.roundRect(x + inset, y + inset, wide - 2 * inset, side - 2 * inset, Math.min(RADIUS, side * 0.28));
+    c.roundRect(x + inset, y + inset, side - 2 * inset, side - 2 * inset, Math.min(RADIUS, side * 0.28));
     if (outline) c.stroke();
     else c.fill();
   };
   c.fillStyle = tone === 'copy' ? look.copy : look.packages[tone];
   if (outline) [c.strokeStyle, c.lineWidth] = outline;
   const row = rows > 1 ? 1 : 0;
-  for (let y = 0; y < rows; y++)
-    if (piece.named && y === row) square(-w / 2, y - h / 2, w);
-    else for (let x = 0; x < columns; x++) square(x - w / 2, y - h / 2);
+  if (piece.named && !outline) {
+    // A darker ribbon behind the blocks carries the name over the gaps. The blocks keep their exact size.
+    const color = c.fillStyle;
+    c.fillStyle = look.ribbon;
+    c.fillRect(-w / 2 + side / 2, row - h / 2 + side * 0.08, w - side, side * 0.84);
+    c.fillStyle = color;
+  }
+  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) square(x - w / 2, y - h / 2);
   if (!piece.named) return;
   // Never on its head.
   const turned = Math.cos(angle) < 0;

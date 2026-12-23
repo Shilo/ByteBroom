@@ -50,7 +50,7 @@
   "mess": {
     "title": "This page is {page}. The folder it was made in is {folder}.",
     "about": "AI coding tools made this page. This is what they left, to scale: one block is {block}.",
-    "picture": "A broom leans on a tall heap of blocks. Each block stands for {block}: {packages} of packages and {copy} for the project copy. One small straw block stands apart. It is this page.",
+    "picture": "A broom leans on a tall heap of blocks. Each block stands for {block}: {packages} of packages and {copy} for the project copy. A small bin stands behind the broom. One small straw block stands apart. It is this page.",
     "page": "This page",
     "pageFate": "Stays. The work is saved on its Git branch.",
     "copy": "The project copy",

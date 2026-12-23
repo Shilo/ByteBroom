@@ -38,7 +38,6 @@ interface Frame {
   things: [thing: Thing, x: number, y: number, angle: number][];
   broom: [x: number, angle: number, bend: number];
   puffs: [x: number, y: number, size: number][];
-  bin: number;
 }
 
 export interface Scene {
@@ -66,13 +65,11 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
   let rest = { x: 0, angle: 0 };
   let broom: Frame['broom'] = [0, 0, 0];
   let puffs: Puff[] = [];
-  /** 0 is above the page, 1 on the floor. */
-  let bin = 0;
   let state: 'full' | 'moving' | 'clean' = 'full';
   let film: Frame[] = [];
 
-  const binX = () => 1.9;
-  const BIN = { width: 3, height: 2.9 };
+  /** The Recycle Bin stands behind the broom from the start. */
+  const BIN = { x: -4.4, width: 2.9, height: 2.5 };
 
   function lay() {
     heap = width < 700 ? heaps.narrow : heaps.wide;
@@ -82,7 +79,6 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     rest = lean();
     broom = [rest.x, rest.angle, 0.02];
     puffs = [];
-    bin = 0;
   }
 
   /** The broom leans on the heap: it tips to the right until the handle touches something. */
@@ -115,7 +111,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
       if (state === 'clean') finish();
     }
     // A strip of floor in front of the heap, for shadows.
-    const across = width < 700 ? (width - 24) / (heap.width + BROOM_WIDTH + 2.1) : width * 0.0295;
+    const across = width < 700 ? (width - 24) / (heap.width + BROOM_WIDTH + 3.1) : width * 0.0295;
     unit = Math.min(across, 66, (height - 24) / (heap.height + 0.6));
     base = height - Math.round(unit * 0.55);
     const ratio = Math.min(devicePixelRatio, 3);
@@ -138,8 +134,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
 
   function drawBin(look: Look, front: boolean) {
     const { width: w, height: h } = BIN;
-    const drop = (1 - bin) * (base / unit + h);
-    at(binX(), drop, 0, () => {
+    at(BIN.x, 0, 0, () => {
       c.fillStyle = front ? look.bin : look.binInside;
       c.beginPath();
       if (front) {
@@ -181,6 +176,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     for (const { piece, x, y, gone } of things) if (!gone) shadow(x, widthOf(piece) / 2, y - heightOf(piece) / 2);
     const [broomX, broomAngle, bend] = broom;
     shadow(broomX, BROOM_WIDTH / 2, 0);
+    shadow(BIN.x, BIN.width * 0.4, 0);
 
     c.fillStyle = look.dust;
     if (state === 'full') for (const [x, y, size] of specks) c.fillRect(left(x), base + (y * 2 - size) * unit, size * unit, size * unit);
@@ -199,10 +195,11 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     c.roundRect(pageX, base - pageSide * unit, pageSide * unit, pageSide * unit, RADIUS * unit);
     c.fill();
 
-    if (bin > 0) drawBin(look, false);
-    for (const thing of things) if (!thing.gone && thing.tone === 'copy' && bin > 0) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
-    if (bin > 0) drawBin(look, true);
-    for (const thing of things) if (!thing.gone && !(thing.tone === 'copy' && bin > 0)) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
+    // What falls into the bin is behind its front.
+    drawBin(look, false);
+    for (const thing of things) if (!thing.gone && thing.slot !== undefined) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
+    drawBin(look, true);
+    for (const thing of things) if (!thing.gone && thing.slot === undefined) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
 
     // It stands on the lower corner of its foot.
     at(broomX, Math.abs(Math.sin(broomAngle)) * (BROOM_WIDTH / 2 - 0.15), -broomAngle, () => drawBroom(c, bend, look.handle, look.straw));
@@ -221,17 +218,16 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     for (const thing of things) {
       if (thing.tone !== 'copy') thing.gone = true;
       else {
-        [thing.x, thing.y, thing.angle] = inBin(thing.slot ?? place++);
+        [thing.x, thing.y, thing.angle] = inBin((thing.slot ??= place++));
         thing.gone = false;
       }
     }
-    bin = 1;
     puffs = [];
     broom = [heap.width + 20, 0, 0];
     state = 'clean';
   }
 
-  const inBin = (place: number): [number, number, number] => [binX() + [-0.62, 0.5, -0.1][place % 3], 2.45 + Math.floor(place / 3) * 0.8, [0.22, -0.3, 0.5][place % 3]];
+  const inBin = (place: number): [number, number, number] => [BIN.x + [-0.62, 0.5, -0.1][place % 3], 2.12 + Math.floor(place / 3) * 0.8, [0.22, -0.3, 0.5][place % 3]];
 
   function sweep(): Promise<void> {
     if (state !== 'full') return Promise.resolve();
@@ -363,9 +359,6 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
         thing.y = from[1] + (to[1] - from[1]) * part + 4 * (heap.height - Math.min(from[1], heap.height - 2) + 1.2) * part * (1 - part);
         thing.angle = from[2] + (to[2] - from[2] + 6.283) * part;
       }
-      // The bin comes down on the clean floor.
-      const fall = Math.min(1, Math.max(0, (time - 0.5) / 0.24));
-      bin = fall * fall;
       if (speed > 4 && x < heap.width + 2 && random() < 0.55)
         puffs.push({ x: x - 0.6 + random() * 2.2, y: 0.1, vx: speed * (0.1 + random() * 0.5), vy: 1.5 + random() * 5, size: 0.08 + random() * 0.22, age: 0, life: 0.35 + random() * 0.4 });
       for (const puff of puffs) {
@@ -381,7 +374,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     const keep = () =>
       film.push({
         things: things.filter(({ gone }) => !gone).map((thing) => [thing, thing.x, thing.y, thing.angle]),
-        broom, puffs: puffs.map(({ x, y, size }) => [x, y, size]), bin,
+        broom, puffs: puffs.map(({ x, y, size }) => [x, y, size]),
       });
     keep();
 
@@ -430,7 +423,6 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
         for (const thing of things) thing.gone = true;
         for (const [thing, x, y, angle] of frame.things) Object.assign(thing, { x, y, angle, gone: false });
         broom = frame.broom;
-        bin = frame.bin;
         puffs = [];
         draw();
         if (part < 1) return requestAnimationFrame(tick);

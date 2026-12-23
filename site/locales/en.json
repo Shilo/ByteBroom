@@ -26,22 +26,22 @@
   "page": {
     "title": "ByteBroom: sweep away dev trash",
     "description": "Sweep away dev trash and turn wasted bytes into free space. ByteBroom finds what AI coding tools leave on your Windows PC and deletes only what you confirm.",
-    "preview": "A broom pushes a pile of violet blocks aside, next to the name ByteBroom and the line Sweep away dev trash and turn wasted bytes into free space",
+    "preview": "The ByteBroom logo beside a broom that pushes a pile of violet blocks",
     "skip": "Skip to the page"
   },
   "bar": {
     "language": "Language",
     "automatic": "Automatic",
-    "onlyOne": "Only the one you pick is downloaded.",
+    "onlyOne": "Only the language you pick is downloaded.",
     "theme": "Colors",
     "light": "Light",
     "dark": "Dark"
   },
   "start": {
     "title": "Sweep away dev trash and turn wasted bytes into free space.",
-    "about": "AI coding tools fill your disk with packages, project copies, and temporary files. ByteBroom finds them, tells you what each one is, and deletes only what you confirm.",
+    "about": "AI coding tools leave packages, project copies, and temporary files on your disk. ByteBroom finds them, tells you what each one is, and deletes only what you confirm.",
     "download": "Download for Windows",
-    "note": "Free and open source. Windows 11, {installer}.",
+    "note": "Free and open source. For Windows 11, about {installer}.",
     "share": "Share link",
     "copyLink": "Copy link",
     "copied": "Link copied",
@@ -49,42 +49,42 @@
     "phone": "ByteBroom runs on Windows 11. Open this page on your PC."
   },
   "mess": {
-    "title": "This page is {page}. The folder it was made in is {folder}.",
-    "about": "AI coding tools made this page. This is what they left, to scale: one block is {block}.",
-    "picture": "A broom leans on a tall heap of blocks. Each block stands for {block}: {packages} of packages and {copy} for the project copy. A small bin stands behind the broom. One small straw block stands apart. It is this page.",
+    "title": "This page takes {page}. The folder it was made in takes {folder}.",
+    "about": "AI coding tools made this page. This is what they left, to scale: a full block is {block}.",
+    "picture": "A drawing to scale. A broom stands at a heap of blocks: {packages} of packages and {copy} for the project copy. One small block stands apart. It is this page.",
     "page": "This page",
-    "pageFate": "Stays. The work is saved on its Git branch.",
+    "pageFate": "Stays on its Git branch.",
     "copy": "The project copy",
-    "copyFate": "Goes to the Recycle Bin, so you can get it back.",
+    "copyFate": "Its files go to the Recycle Bin.",
     "packages": "Packages",
     "packagesFate": "Gone for good. Your tools can download them again.",
     "putBack": "Put it back",
-    "drawing": "Only in this drawing. A web page cannot touch your disk."
+    "drawing": "Only in this drawing. Nothing on your PC changed."
   },
   "finds": {
     "title": "What it finds, and what happens to it",
-    "about": "ByteBroom starts with what nobody touched for 30 days. You tick what can go. What it is not sure about stays, and it tells you why.",
-    "packages": "Folders such as node_modules, target, build, and .venv, but only beside a project file that can make them again.",
-    "chats": "Deleting them is planned.",
-    "programs": "Hidden test browsers and local servers. You can stop them.",
+    "about": "ByteBroom starts with what has not changed for 30 days. You tick what can go. What it is not sure about stays, and it tells you why.",
+    "packages": "Folders such as node_modules and target, but only if Git ignores them and a matching project file is beside them.",
+    "chats": "Deleting chats is planned.",
+    "programs": "For example, hidden test browsers and local servers. You choose which ones to stop.",
     "memory": "Frees memory"
   },
   "before": {
     "title": "Before you install",
-    "askTitle": "It never starts by itself",
-    "ask": "Nothing is deleted or stopped until you confirm. Right before that, ByteBroom checks each item again. If something changed, it stays.",
+    "askTitle": "You confirm every cleanup",
+    "ask": "Nothing is deleted or stopped until you confirm. Then ByteBroom checks each item once more. If it finds a change, the item stays.",
     "binTitle": "The Recycle Bin still takes space",
-    "bin": "What goes there can be restored until you empty the bin. Only then is the space free. Packages skip the bin and are gone for good.",
+    "bin": "You can restore files from there until you empty the bin. Only then is the space free. Packages skip the bin and are gone for good.",
     "aiTitle": "AI only advises",
-    "ai": "A second opinion is optional and can never delete anything. A quick review sends names, sizes, and dates. A full review also sends what is in the files that would be lost. ByteBroom leaves out files that seem to hold passwords or keys, but it can miss one.",
-    "onlineTitle": "It rarely goes online",
-    "online": "At most once a day, it asks GitHub for the number of the newest version. It sends nothing about you, your PC, or your files, but GitHub sees your IP address, as every website does. Otherwise it goes online only when you ask an AI or open a web page.",
+    "ai": "A second opinion is optional and can never delete anything. A quick review sends names, sizes, and dates to the AI you choose. A full review also sends commit messages and the contents of files that would be lost. ByteBroom leaves out files that seem to hold passwords or keys, but it can miss one.",
+    "onlineTitle": "When it goes online",
+    "online": "When it starts, ByteBroom asks GitHub for the newest version, and it keeps the answer for a day. It sends nothing about your files, but GitHub sees your IP address, as every website does. Otherwise it goes online only when you ask an AI or open a web page.",
     "signTitle": "Windows may show a warning",
-    "sign": "The installer is not signed. To go on, choose “More info”, then “Run anyway”. You can also read the code and build it yourself."
+    "sign": "The installer is not signed, so Windows may stop it at first. If you trust it, choose “More info”, then “Run anyway”. You can also read the code and build it yourself."
   },
   "end": {
     "title": "What did your tools leave behind?",
-    "about": "Scanning only looks. You decide what goes.",
+    "about": "A scan changes none of your files. You decide what goes.",
     "code": "Source code",
     "terms": "Terms & privacy",
     "license": "MIT license"

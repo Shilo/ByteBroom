@@ -87,6 +87,8 @@ function mess() {
     setText(press, isClean ? t('mess.putBack') : app('choose.review'));
     setText(freed, isClean ? app('done.freed', { size: sizes().packages }) : '');
     setText(binned, isClean ? `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}` : '');
+    // Only the page is left in the picture.
+    find('.stage').setAttribute('aria-label', t(isClean ? 'mess.page' : 'mess.picture'));
     before.classList.toggle('away', isClean);
     before.inert = isClean;
   }

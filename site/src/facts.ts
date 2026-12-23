@@ -4,7 +4,7 @@ import leftovers from './leftovers.json';
 
 const MB = 1024 ** 2;
 
-/** ByteBroom_0.3.0_x64-setup.exe, as GitHub shows it. */
+/** ByteBroom_0.3.0_x64-setup.exe, as GitHub shows it. The page rounds it, so that small changes do not matter. */
 const INSTALLER = 1_758_829;
 
 export const packageBytes = Object.values(leftovers.packages).reduce((sum, bytes) => sum + bytes, 0);
@@ -23,5 +23,5 @@ export const facts = (locale: string) => ({
   packages: size(packageBytes, locale),
   folder: size(packageBytes + leftovers.copy, locale),
   block: size(MB, locale),
-  installer: size(INSTALLER, locale, 1),
+  installer: size(INSTALLER, locale),
 });

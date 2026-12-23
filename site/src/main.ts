@@ -111,11 +111,28 @@ function mess() {
   write();
 }
 
+/** The main action is always in reach: the bars show it while the page itself does not. */
+function reach() {
+  const shown = new Set<Element>();
+  const watch = (places: string, bar: string) => {
+    const seen = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) isIntersecting ? shown.add(target) : shown.delete(target);
+      find(bar).toggleAttribute('data-away', all.some((one) => shown.has(one)));
+    });
+    const all = [...document.querySelectorAll(places)];
+    for (const one of all) seen.observe(one);
+  };
+  watch('.act', '.bar-go');
+  // The start has its own big button at the bottom of a phone.
+  watch('.start, .end', '.reach');
+}
+
 await start();
 write();
 onLanguage(write);
 menus();
 mess();
+reach();
 find('#what-if').replaceWith(createWhatIf());
 find('#window').replaceWith(createWindow());
 for (const place of document.querySelectorAll('.link-buttons')) place.append(createShare());

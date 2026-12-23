@@ -46,6 +46,8 @@
   background: var(--wall);
   accent-color: var(--accent);
   scrollbar-color: var(--edge) transparent;
+  /* What gets the focus is never under a bar. */
+  scroll-padding-block: 5.5rem;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -192,6 +194,15 @@ a:hover {
   white-space: nowrap;
 }
 
+/* Only for screen readers. */
+.said {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
 .on-dark,
 .on-phone {
   display: none;
@@ -255,6 +266,7 @@ a:hover {
 }
 
 .share {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
@@ -304,6 +316,34 @@ a:hover {
 .tools {
   display: flex;
   gap: 0.25rem;
+}
+
+/* Hidden while the same button is in view. It keeps its place, so nothing moves. */
+[data-away] {
+  visibility: hidden;
+}
+
+.reach {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  display: none;
+  padding: 0.625rem var(--side) calc(0.625rem + env(safe-area-inset-bottom));
+  background: var(--wall);
+  border-top: 1px solid var(--line);
+}
+
+.reach .button {
+  width: 100%;
+}
+
+.reach .share {
+  flex-wrap: nowrap;
+}
+
+.reach .share .button {
+  width: auto;
+  flex: 1;
 }
 
 .menu {
@@ -738,6 +778,10 @@ footer a {
     height: 1.75rem;
   }
 
+  .reach {
+    display: block;
+  }
+
   .bar-go,
   .opener .long,
   .opener:has(.short) > .icon:last-child {
@@ -778,6 +822,10 @@ footer a {
   .foot {
     padding: 0.75rem var(--side);
     background: var(--floor);
+  }
+
+  .parts {
+    grid-area: parts;
   }
 
   .foot {
@@ -828,7 +876,8 @@ footer a {
     display: none;
   }
 
-  .on-phone {
+  .on-phone,
+  .reach {
     display: block;
   }
 }

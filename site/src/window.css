@@ -27,6 +27,11 @@
   cursor: pointer;
 }
 
+/* The closed control sits on the preview border. The live app keeps its own toolbar clear. */
+.window-demo-header button[aria-expanded='false'] {
+  transform: translateY(.8rem);
+}
+
 .window-demo-header button:hover {
   filter: brightness(.9);
 }
@@ -35,16 +40,39 @@
   filter: brightness(.8);
 }
 
-.window-demo iframe {
-  display: block;
-  inline-size: 100%;
-  block-size: clamp(23rem, 65svh, 42rem);
+.window-demo-preview {
+  position: relative;
+  inline-size: min(100%, 1100px);
+  aspect-ratio: 1100 / 760;
   border: 1px solid var(--line);
   border-radius: .5rem;
+  overflow: hidden;
+  background: var(--floor);
+}
+
+.window-demo-preview > :is(img, iframe) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
 }
 
 @media (width < 48rem) {
   .window-demo-header {
     inset-block-start: 3.75rem;
+  }
+
+  .window-demo-preview {
+    inline-size: min(100%, 336px);
+    block-size: min(760px, 70svh);
+    min-block-size: 15rem;
+    aspect-ratio: auto;
+  }
+
+  .window-demo-preview img {
+    object-fit: none;
+    object-position: left top;
   }
 }

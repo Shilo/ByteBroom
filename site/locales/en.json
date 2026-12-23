@@ -3,24 +3,25 @@
     "title": "What if something was not saved?",
     "legend": "Choose a situation",
     "saved": "All work saved in Git",
-    "edit": "One edit still uncommitted",
+    "edit": "One edit not saved in Git",
     "newFile": "One file never added to Git",
     "busy": "A file changed 3 minutes ago",
-    "packagesStillGo": "You can still remove the packages while the project copy stays."
+    "packagesStillGo": "You can remove these packages and keep the project copy."
   },
   "review": {
     "morePackages": {
       "one": "Show {n} more package",
       "other": "Show {n} more packages"
     },
-    "example": "This is a drawing of our folder. ByteBroom starts with files older than 30 days. Once the folder is idle, switch to {anyAge} to see a recent build."
+    "example": "This is our folder. ByteBroom starts with items that have not changed for 30 days. Choose {anyAge} to see recent builds. Folders with recent activity still stay."
   },
   "window": {
     "title": "See the ByteBroom window",
-    "note": "Invented sample data. The preview leaves your files alone.",
+    "note": "Invented sample data. The preview cannot scan or delete your files.",
     "open": "Open the window",
     "close": "Close the window",
-    "frame": "ByteBroom preview with invented sample data"
+    "frame": "ByteBroom preview with invented sample data",
+    "picture": "The ByteBroom window shows cleanup choices and their sizes."
   },
   "page": {
     "title": "ByteBroom: sweep away dev trash",

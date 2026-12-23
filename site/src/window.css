@@ -3,6 +3,10 @@
 }
 
 .window-demo-header {
+  position: sticky;
+  inset-block-start: 4.5rem;
+  z-index: 1;
+  background: var(--wall);
   padding-block: .5rem;
   color: var(--text);
 }

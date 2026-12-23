@@ -9,9 +9,12 @@ export const { t, getLocale } = whisper;
 export const languages = whisper.getLocales();
 
 const initial = new URL(location.href);
-const locale = initial.searchParams.get('lang');
-if (locale && languages.includes(locale)) await whisper.setLocale(locale);
-paint(initial.searchParams.get('theme'));
+const embedded = document.documentElement.hasAttribute('data-window-demo');
+if (embedded) {
+  const locale = initial.searchParams.get('lang');
+  if (locale && languages.includes(locale)) await whisper.setLocale(locale);
+  paint(initial.searchParams.get('theme'));
+}
 
 function paint(theme: unknown) {
   document.documentElement.lang = getLocale();
@@ -28,7 +31,7 @@ export async function setLanguage(locale: string) {
 }
 
 addEventListener('message', (event) => {
-  if (event.source !== parent || event.origin !== location.origin) return;
+  if (!embedded || event.source !== parent || event.origin !== location.origin) return;
   if (event.data?.type !== 'bytebroom-site:appearance') return;
   paint(event.data.theme);
   const next = new URL(location.href);

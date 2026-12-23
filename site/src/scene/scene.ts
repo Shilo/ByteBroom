@@ -3,26 +3,24 @@ import heaps from 'virtual:heaps';
 import { onTheme, theme } from '../theme';
 import { BROOM_HEIGHT, BROOM_WIDTH, drawBroom, HANDLE } from './broom';
 import { LOOKS, type Look } from './look';
-import { BLOCK, CRUMB, heightOf, randomFrom, widthOf, type Heap, type Piece } from './pile';
+import { drawPiece, RADIUS, tones, type Lying } from './piece';
+import { BLOCK, CRUMB, heightOf, randomFrom, widthOf, type Heap } from './pile';
 import { body, World, type Body } from './solver';
 
 const DT = 1 / 120;
 /** How long the broom needs from its place to the edge of the page, in seconds. */
-const PUSH = 1.25;
-const RADIUS = 9 / 54;
+const PUSH = 1.18;
+const FLIGHT = 0.7;
 
 /** Something to draw. A crate that broke is drawn as its blocks. */
-interface Thing {
-  piece: Piece;
-  x: number;
-  y: number;
-  angle: number;
-  tone: string | number;
+interface Thing extends Lying {
   one?: Body;
   /** Crumbs fall and slide by themselves. */
   vx: number;
   vy: number;
   gone: boolean;
+  /** Its place in the Recycle Bin. */
+  slot?: number;
 }
 
 interface Puff {
@@ -73,21 +71,12 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
   let state: 'full' | 'moving' | 'clean' = 'full';
   let film: Frame[] = [];
 
-  const binX = () => 3.2;
+  const binX = () => 1.9;
   const BIN = { width: 3, height: 2.9 };
 
   function lay() {
     heap = width < 700 ? heaps.narrow : heaps.wide;
-    const poses = heap.poses;
-    const above = (x: number) =>
-      heap.pieces.reduce((top, piece, i) => (Math.abs(poses[i][0] - x) < widthOf(piece) / 2 ? Math.max(top, poses[i][1] + heightOf(piece) / 2) : top), 0);
-    things = heap.pieces.map((piece, i) => {
-      const [x, y, angle] = poses[i];
-      // Light comes from above: what lies deep in the heap is darker.
-      const depth = (above(x) - y - heightOf(piece) / 2) / 1.7 + piece.shade * 1.6;
-      const tone = piece.part === 'copy' ? 'copy' : Math.min(4, Math.max(0, Math.floor(depth)));
-      return { piece, x, y, angle, tone, vx: 0, vy: 0, gone: false };
-    });
+    things = tones(heap).map((lying) => ({ ...lying, vx: 0, vy: 0, gone: false }));
     const random = randomFrom(4);
     specks = Array.from({ length: 70 }, () => [-3 + random() ** 1.4 * (heap.width + 3), random() ** 3 * 0.12, 0.05 + random() * 0.09]);
     rest = lean();
@@ -146,34 +135,6 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     paint();
     c.restore();
   };
-
-  const square = (x: number, y: number, side: number, wide = side) => {
-    c.beginPath();
-    c.roundRect(x, y, wide, side, Math.min(RADIUS, side * 0.28));
-    c.fill();
-  };
-
-  function drawPiece({ piece, angle, tone }: Thing, look: Look) {
-    const { columns, rows, side } = piece;
-    const w = widthOf(piece), h = heightOf(piece);
-    c.fillStyle = tone === 'copy' ? look.copy : look.packages[tone as number];
-    const row = rows > 1 ? 1 : 0;
-    for (let y = 0; y < rows; y++)
-      if (piece.named && y === row) square(-w / 2, y - h / 2, side, w);
-      else for (let x = 0; x < columns; x++) square(x - w / 2, y - h / 2, side);
-    if (!piece.named) return;
-    // Never on its head.
-    if (Math.cos(angle) < 0) c.rotate(Math.PI);
-    const middle = (row + side / 2 - h / 2) * (Math.cos(angle) < 0 ? -1 : 1);
-    c.fillStyle = look.name;
-    c.font = '800 10px Nunito, sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    // Drawn at 10 px and made smaller, because tiny font sizes get rounded.
-    const size = Math.min(0.058, (w - 0.3) / c.measureText(piece.of).width);
-    c.scale(size, size);
-    c.fillText(piece.of, 0, middle / size + 0.6);
-  }
 
   function drawBin(look: Look, front: boolean) {
     const { width: w, height: h } = BIN;
@@ -239,11 +200,12 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     c.fill();
 
     if (bin > 0) drawBin(look, false);
-    for (const thing of things) if (!thing.gone && thing.tone === 'copy' && bin > 0) at(thing.x, thing.y, thing.angle, () => drawPiece(thing, look));
+    for (const thing of things) if (!thing.gone && thing.tone === 'copy' && bin > 0) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
     if (bin > 0) drawBin(look, true);
-    for (const thing of things) if (!thing.gone && !(thing.tone === 'copy' && bin > 0)) at(thing.x, thing.y, thing.angle, () => drawPiece(thing, look));
+    for (const thing of things) if (!thing.gone && !(thing.tone === 'copy' && bin > 0)) at(thing.x, thing.y, thing.angle, () => drawPiece(c, thing, look));
 
-    at(broomX, 0, -broomAngle, () => drawBroom(c, bend, look.handle, look.straw));
+    // It stands on the lower corner of its foot.
+    at(broomX, Math.abs(Math.sin(broomAngle)) * (BROOM_WIDTH / 2 - 0.15), -broomAngle, () => drawBroom(c, bend, look.handle, look.straw));
 
     c.fillStyle = look.dust;
     for (const { x, y, size, age, life } of puffs) {
@@ -258,7 +220,10 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     let place = 0;
     for (const thing of things) {
       if (thing.tone !== 'copy') thing.gone = true;
-      else [thing.x, thing.y, thing.angle] = inBin(place++);
+      else {
+        [thing.x, thing.y, thing.angle] = inBin(thing.slot ?? place++);
+        thing.gone = false;
+      }
     }
     bin = 1;
     puffs = [];
@@ -266,7 +231,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     state = 'clean';
   }
 
-  const inBin = (place: number): [number, number, number] => [binX() + [-0.62, 0.5, -0.1][place % 3], 2.05 + Math.floor(place / 3) * 0.8, [0.22, -0.3, 0.5][place % 3]];
+  const inBin = (place: number): [number, number, number] => [binX() + [-0.62, 0.5, -0.1][place % 3], 2.45 + Math.floor(place / 3) * 0.8, [0.22, -0.3, 0.5][place % 3]];
 
   function sweep(): Promise<void> {
     if (state !== 'full') return Promise.resolve();
@@ -279,10 +244,10 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
     film = [];
     const world = new World();
     const floor = body(heap.width / 2, -5, 400, 10, 0, 0);
-    floor.friction = 0.5;
+    floor.friction = 0.85;
     // What pushes is as high as the page, so that nothing falls over the broom onto the clean floor.
     const pusher = body(rest.x, 14, 2, 30, 0, 0);
-    pusher.friction = 0.25;
+    pusher.friction = 0.5;
     world.add(floor, pusher);
     const owner = new Map<Body, Thing>();
     const give = (thing: Thing, vx = 0, vy = 0, spin = 0) => {
@@ -296,9 +261,13 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
 
     const hit = new Set<Thing>();
     world.touched = (a, b) => {
-      const other = a === pusher ? b : b === pusher ? a : null;
-      const thing = other && owner.get(other);
-      if (thing) hit.add(thing);
+      // The broom breaks a crate, and so does another block that comes fast.
+      const isHard = a === pusher || b === pusher || (a.im > 0 && b.im > 0 && Math.hypot(a.vx - b.vx, a.vy - b.vy) > 9);
+      if (!isHard) return;
+      for (const one of [a, b]) {
+        const thing = owner.get(one);
+        if (thing) hit.add(thing);
+      }
     };
     const random = randomFrom(9);
     const flights: { thing: Thing; from: [number, number, number]; to: [number, number, number]; time: number }[] = [];
@@ -342,7 +311,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
       const angle = rest.angle + (-0.21 - rest.angle) * (1 - (1 - ready) ** 3);
       const bend = 0.02 + Math.min(0.34, speed * 0.018);
       broom = [x, angle, -bend];
-      pusher.x = x + BROOM_WIDTH / 2 - 1.2;
+      pusher.x = x + BROOM_WIDTH / 2 - 1.55;
       pusher.vx = 0;
       pusher.angle = 0.16;
       pusher.x += Math.tan(0.16) * -14;
@@ -351,13 +320,15 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
       world.step(DT, 8);
       const front = x + BROOM_WIDTH / 2;
       for (const thing of hit) {
-        if (thing.tone === 'copy' && thing.one) {
-          // The copy flies back over the broom into the Recycle Bin.
-          world.remove(thing.one);
-          owner.delete(thing.one);
-          thing.one = undefined;
-          flights.push({ thing, from: [thing.x, thing.y, thing.angle], to: inBin(copies++), time: 0 });
-        } else breakUp(thing);
+        breakUp(thing);
+      }
+      for (const thing of things) {
+        // The copy flies back over the broom into the Recycle Bin.
+        if (thing.tone !== 'copy' || !thing.one || (thing.x > front + 2.2 && thing.x < heap.width - 0.5)) continue;
+        world.remove(thing.one);
+        owner.delete(thing.one);
+        thing.one = undefined;
+        flights.push({ thing, from: [thing.x, thing.y, thing.angle], to: inBin((thing.slot = copies++)), time: 0 });
       }
       for (const thing of things) {
         if (thing.gone) continue;
@@ -367,7 +338,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
             world.remove(thing.one);
             thing.gone = true;
           }
-        } else if (thing.piece.side < CRUMB) {
+        } else if (thing.tone !== 'copy' && thing.piece.side < CRUMB) {
           if (thing.x < front - 0.2 && thing.x > x - BROOM_WIDTH / 2 - 1) {
             thing.vx = speed * (0.9 + random() * 0.35);
             thing.vy = 2 + random() * 9;
@@ -386,14 +357,14 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
       }
       for (const flight of flights) {
         flight.time += DT;
-        const part = Math.min(1, flight.time / 0.62);
+        const part = Math.min(1, flight.time / FLIGHT);
         const { from, to, thing } = flight;
         thing.x = from[0] + (to[0] - from[0]) * part;
         thing.y = from[1] + (to[1] - from[1]) * part + 4 * (heap.height - Math.min(from[1], heap.height - 2) + 1.2) * part * (1 - part);
         thing.angle = from[2] + (to[2] - from[2] + 6.283) * part;
       }
       // The bin comes down on the clean floor.
-      const fall = Math.min(1, Math.max(0, (time - 0.5) / 0.28));
+      const fall = Math.min(1, Math.max(0, (time - 0.5) / 0.24));
       bin = fall * fall;
       if (speed > 4 && x < heap.width + 2 && random() < 0.55)
         puffs.push({ x: x - 0.6 + random() * 2.2, y: 0.1, vx: speed * (0.1 + random() * 0.5), vy: 1.5 + random() * 5, size: 0.08 + random() * 0.22, age: 0, life: 0.35 + random() * 0.4 });
@@ -426,7 +397,7 @@ export function createScene(host: HTMLElement, options: { page: number; pageAt: 
         }
         keep();
         draw();
-        const isDone = time > 0.22 + PUSH + 0.1 && puffs.length === 0 && flights.every((flight) => flight.time > 0.62);
+        const isDone = time > 0.22 + PUSH + 0.1 && puffs.length === 0 && flights.every((flight) => flight.time > FLIGHT);
         if (!isDone && time < 3) return requestAnimationFrame(tick);
         finish();
         draw();

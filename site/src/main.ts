@@ -1,19 +1,23 @@
+import weights from 'virtual:weights';
 import { localeName } from 'whisper-i18n';
 import { action, el, setText } from '../../src/dom';
 import { size } from './facts';
-import { app, chosenLanguage, getLocale, languages, onLanguage, setLanguage, start, t, type Key } from './i18n';
+import { app, chosenLanguage, getLocale, languages, onLanguage, setLanguage, start, t, type AppKey, type Key } from './i18n';
 import leftovers from './leftovers.json';
 import { createMenu } from './menu';
+import { createWindow } from './window';
 import { openReview } from './review';
 import { MB } from './scene/pile';
 import { createScene } from './scene/scene';
+import { createShare } from './share';
 import { chosenTheme, setTheme, type Theme } from './theme';
 
 const find = <E extends HTMLElement>(selector: string) => document.querySelector<E>(selector)!;
 
-/** Fills every text that index.html names. */
+/** Fills every text that index.html names: `data-t` are the site's, `data-a` the app's. */
 function write() {
   for (const one of document.querySelectorAll<HTMLElement>('[data-t]')) setText(one, t(one.dataset.t as Key));
+  for (const one of document.querySelectorAll<HTMLElement>('[data-a]')) setText(one, app(one.dataset.a as AppKey));
   for (const name of ['content', 'aria-label'])
     for (const one of document.querySelectorAll(`[data-t-${name}]`)) one.setAttribute(name, t(one.getAttribute(`data-t-${name}`) as Key));
   for (const one of document.querySelectorAll<HTMLElement>('[data-size]')) setText(one, sizes()[one.dataset.size as keyof ReturnType<typeof sizes>]);
@@ -34,7 +38,8 @@ function menus() {
       text: localeName(getLocale()),
       short: getLocale().slice(0, 2).toUpperCase(),
       value: chosenLanguage() ?? '',
-      choices: [{ value: '', name: t('bar.automatic') }, ...languages.map((id) => ({ value: id, name: localeName(id), lang: id }))],
+      choices: [{ value: '', name: t('bar.automatic') }, ...languages.map((id) => ({ value: id, name: localeName(id), lang: id, note: size(weights[id], getLocale()) }))],
+      hint: t('bar.onlyOne'),
     }),
     (value) => void setLanguage(value || undefined),
   );
@@ -110,4 +115,6 @@ write();
 onLanguage(write);
 menus();
 mess();
+find('#window').replaceWith(createWindow());
+for (const place of document.querySelectorAll('.link-buttons')) place.append(createShare());
 delete document.documentElement.dataset.wait;

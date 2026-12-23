@@ -1,0 +1,39 @@
+name: Site
+
+# Publishes the showcase page. It runs only by hand, and only works after the owner chose "GitHub Actions" under
+# Settings > Pages.
+on: workflow_dispatch
+
+concurrency: site
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run site:build
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/dist
+
+      - id: publish
+        uses: actions/deploy-pages@v4

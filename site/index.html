@@ -6,6 +6,18 @@
     <meta name="color-scheme" content="light dark" />
     <title data-t="page.title"></title>
     <meta name="description" data-t-content="page.description" />
+    <!-- The preview a chat or social app shows for a link. Those apps want whole addresses. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ByteBroom" />
+    <meta property="og:title" data-t-content="page.title" />
+    <meta property="og:description" data-t-content="page.description" />
+    <meta property="og:url" content="https://shilo.github.io/ByteBroom/" />
+    <meta property="og:image" content="https://shilo.github.io/ByteBroom/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" data-t-content="page.preview" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://shilo.github.io/ByteBroom/" />
     <link rel="icon" href="../public/brand/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="../public/brand/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -62,7 +74,96 @@
           <div class="foot"></div>
         </div>
       </section>
+      <div id="what-if"></div>
+      <section class="finds">
+        <h2 data-t="finds.title"></h2>
+        <p class="lead" data-t="finds.about"></p>
+        <ul>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><rect class="v" x="20" y="18" width="12" height="12" rx="2.4"/><rect class="v" x="34" y="18" width="12" height="12" rx="2.4"/><rect class="v" x="48" y="18" width="12" height="12" rx="2.4"/><rect class="v" x="62" y="18" width="12" height="12" rx="2.4"/><rect class="v2" x="20" y="32" width="54" height="12" rx="2.4"/><rect class="v3" x="20" y="46" width="12" height="12" rx="2.4"/><rect class="v3" x="34" y="46" width="12" height="12" rx="2.4"/><rect class="v3" x="48" y="46" width="12" height="12" rx="2.4"/><rect class="v3" x="62" y="46" width="12" height="12" rx="2.4"/><rect class="v" x="38" y="3" width="12" height="12" rx="2.4" transform="rotate(9 44 9)"/></svg>
+            <div>
+              <h3 data-a="groups.packages.name"></h3>
+              <p data-a="groups.packages.about"></p>
+              <p class="soft" data-t="finds.packages"></p>
+            </div>
+            <p class="fate gone"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM10 6l-4 4M6 6l4 4"/></svg><span data-a="fate.good"></span></p>
+          </li>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><rect class="v" x="14" y="32" width="12" height="12" rx="2.4"/><rect class="v" x="28" y="32" width="12" height="12" rx="2.4"/><rect class="v" x="14" y="46" width="12" height="12" rx="2.4"/><rect class="v" x="28" y="46" width="12" height="12" rx="2.4"/><rect class="v" x="21" y="17" width="12" height="12" rx="2.4"/><rect class="l" x="54" y="32" width="12" height="12" rx="2.4"/><rect class="l" x="68" y="32" width="12" height="12" rx="2.4"/><rect class="l" x="54" y="46" width="12" height="12" rx="2.4"/><rect class="l" x="68" y="46" width="12" height="12" rx="2.4"/><rect class="l" x="61" y="17" width="12" height="12" rx="2.4"/></svg>
+            <div>
+              <h3 data-a="groups.copies.name"></h3>
+              <p data-a="groups.copies.about"></p>
+            </div>
+            <p class="fate bin"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.25h11M12.25 4.25l-.6 8.6a1 1 0 0 1-1 .9h-5.3a1 1 0 0 1-1-.9l-.6-8.6M6 4.25V2.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v1.5"/></svg><span data-a="fate.copies"></span></p>
+          </li>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><rect class="v3" x="12" y="51" width="7" height="7" rx="1.75"/><rect class="v" x="24" y="54" width="4" height="4" rx="1"/><rect class="v2" x="33" y="46" width="12" height="12" rx="2.4" transform="rotate(-14 39 52)"/><rect class="v" x="50" y="52" width="6" height="6" rx="1.5"/><rect class="v3" x="61" y="49" width="9" height="9" rx="2.25" transform="rotate(12 65 53)"/><rect class="v" x="76" y="55" width="3" height="3" rx="0.75"/><rect class="v" x="47" y="38" width="8" height="8" rx="2" transform="rotate(20 51 42)"/><rect class="v2" x="84" y="53" width="5" height="5" rx="1.25"/></svg>
+            <div>
+              <h3 data-a="groups.temp.name"></h3>
+              <p data-a="groups.temp.about"></p>
+            </div>
+            <p class="fate bin"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.25h11M12.25 4.25l-.6 8.6a1 1 0 0 1-1 .9h-5.3a1 1 0 0 1-1-.9l-.6-8.6M6 4.25V2.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v1.5"/></svg><span data-a="fate.bin"></span></p>
+          </li>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><rect class="v2" x="6" y="46" width="12" height="12" rx="2.4"/><rect class="v2" x="20" y="46" width="12" height="12" rx="2.4"/><rect class="v2" x="34" y="46" width="12" height="12" rx="2.4"/><rect class="v2" x="48" y="46" width="12" height="12" rx="2.4"/><rect class="v2" x="62" y="46" width="12" height="12" rx="2.4"/><rect class="v2" x="76" y="46" width="12" height="12" rx="2.4"/><rect class="l" x="27" y="30" width="12" height="12" rx="2.4" transform="rotate(-18 33 36)"/><rect class="l" x="41" y="26" width="12" height="12" rx="2.4"/><rect class="l" x="55" y="30" width="12" height="12" rx="2.4" transform="rotate(18 61 36)"/></svg>
+            <div>
+              <h3 data-a="groups.branches.name"></h3>
+              <p data-a="groups.branches.about"></p>
+            </div>
+            <p class="fate gone"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM10 6l-4 4M6 6l4 4"/></svg><span data-a="fate.branches"></span></p>
+          </li>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><rect class="v3" x="26" y="16" width="42" height="42" rx="2.4" style="rx:5px"/><rect class="lit" x="33" y="23" width="12" height="12" rx="2.4"/><rect class="lit" x="49" y="23" width="12" height="12" rx="2.4"/><rect class="dim" x="33" y="39" width="12" height="12" rx="2.4"/><rect class="lit" x="49" y="39" width="12" height="12" rx="2.4"/></svg>
+            <div>
+              <h3 data-a="programs.title"></h3>
+              <p data-a="programs.hint"></p>
+              <p class="soft" data-t="finds.programs"></p>
+            </div>
+            <p class="fate memory"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.75h8a.75.75 0 0 1 .75.75v7a.75.75 0 0 1-.75.75H4a.75.75 0 0 1-.75-.75v-7A.75.75 0 0 1 4 3.75ZM5.5 1.75v2M8 1.75v2M10.5 1.75v2M5.5 12.25v2M8 12.25v2M10.5 12.25v2"/></svg><span data-t="finds.memory"></span></p>
+          </li>
+          <li>
+            <svg class="thing" viewBox="0 0 96 60" aria-hidden="true"><path class="line" d="M22 13h30a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H34l-8 7v-7h-4a5 5 0 0 1-5-5V18a5 5 0 0 1 5-5Z"/><path class="line" d="M63 27h10a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5h-3v7l-8-7H46a5 5 0 0 1-5-5v-3"/></svg>
+            <div>
+              <h3 data-a="groups.chats.name"></h3>
+              <p data-a="groups.chats.about"></p>
+              <p class="soft" data-t="finds.chats"></p>
+            </div>
+            <p class="fate info"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM8 7.5v3.25M8 5.2v.1"/></svg><span data-a="fate.chats"></span></p>
+          </li>
+        </ul>
+      </section>
+      <div id="window"></div>
+      <section class="before-install">
+        <h2 data-t="before.title"></h2>
+        <dl>
+          <div><dt data-t="before.askTitle"></dt><dd data-t="before.ask"></dd></div>
+          <div><dt data-t="before.binTitle"></dt><dd data-t="before.bin"></dd></div>
+          <div><dt data-t="before.aiTitle"></dt><dd data-t="before.ai"></dd></div>
+          <div><dt data-t="before.onlineTitle"></dt><dd data-t="before.online"></dd></div>
+          <div><dt data-t="before.signTitle"></dt><dd data-t="before.sign"></dd></div>
+        </dl>
+      </section>
+      <section class="end">
+        <div>
+          <h2 data-t="end.title"></h2>
+          <p class="lead" data-t="end.about"></p>
+          <div class="act on-pc">
+            <a class="button go" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+            <p class="soft" data-t="start.note"></p>
+          </div>
+          <div class="act on-phone">
+            <div class="link-buttons"></div>
+            <p class="soft" data-t="start.phone"></p>
+          </div>
+        </div>
+        <svg class="broom" viewBox="20 -60 200 290" aria-hidden="true"><g transform="rotate(-12 116 220)"><path class="handle" d="M116 -36V98"/><path class="straw" d="M100 134H132L166 214H66Z"/><path class="air" d="M98 194V230M134 194V230"/></g></svg>
+      </section>
     </main>
+    <footer>
+      <a href="https://github.com/Shilo/ByteBroom" data-t="end.code"></a>
+      <a href="https://github.com/Shilo/ByteBroom/blob/main/LICENSE" data-t="end.license"></a>
+      <a href="https://github.com/Shilo/Shilo/blob/main/TERMS.md" data-t="end.terms"></a>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -14,6 +14,7 @@ const window = createWhisper<typeof appEnglish>();
 window.registerLoader(import.meta.glob('../../src/locales/*.json'));
 
 export type Key = WhisperKeys<typeof english>;
+export type AppKey = WhisperKeys<typeof appEnglish>;
 
 const listeners = new Set<() => void>();
 
@@ -47,4 +48,4 @@ export const onLanguage = (listener: () => void) => void listeners.add(listener)
 export const t: typeof site.t = (key, more) => site.t(key, { ...facts(site.getLocale()), ...more });
 
 /** A text of the app: `app('keep.edits')`. */
-export const app = (key: WhisperKeys<typeof appEnglish>, more?: Record<string, unknown>) => window.t(key, more);
+export const app = (key: AppKey, more?: Record<string, unknown>) => window.t(key, more);

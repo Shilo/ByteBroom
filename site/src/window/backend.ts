@@ -1,5 +1,22 @@
+import type { ScanEvent } from '../../../src/model';
+import { scan as scanSample } from '../../../src/sample';
+
+let firstScan = true;
+
+export async function scan(report: (event: ScanEvent) => void) {
+  const initial = firstScan;
+  firstScan = false;
+  await scanSample(report);
+  if (initial) {
+    // The app redraws synchronously on the done event. Click its own group control
+    // so the selection, byte totals, and Review all use the app's normal logic.
+    const packages = document.querySelector<HTMLInputElement>('input[aria-labelledby^="group-packages "]');
+    if (packages && !packages.checked && packages.checkVisibility()) packages.click();
+  }
+}
+
 export {
-  scan, clean, stopCleaning, findAdvisers, setKey, askAdviser,
+  clean, stopCleaning, findAdvisers, setKey, askAdviser,
   openFolder, openTerms, findUpdate, openDownload,
 } from '../../../src/sample';
 export { lookAtPrograms, stopPrograms } from '../../../src/programs-sample';

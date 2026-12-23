@@ -1,51 +1,67 @@
-.window-demo {
+.window-demo.window-demo {
   min-inline-size: 0;
+  padding-block: clamp(3rem, 6vw, 5.5rem) 0;
 }
 
-.window-demo-header {
-  position: sticky;
-  inset-block-start: 4.5rem;
-  z-index: 1;
-  background: var(--wall);
-  padding-block: .5rem;
-  color: var(--text);
+.window-demo-layout {
+  display: grid;
+  grid-template: 'toolbar' auto 'preview' auto / minmax(0, 1100px);
 }
 
-.window-demo-header p {
-  margin-block: .5rem;
+.window-demo-toolbar {
+  display: contents;
+}
+
+.window-demo-toolbar p {
+  grid-area: toolbar;
+  align-content: center;
+  margin: 0;
+  min-block-size: 3.75rem;
   color: var(--soft);
 }
 
-.window-demo-header button {
-  min-block-size: 44px;
-  padding: .55rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: .45rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  cursor: pointer;
+.window-demo-toggle.go {
+  grid-area: preview;
+  place-self: center;
+  z-index: 1;
+  min-block-size: 3.375rem;
+  font-size: 1.125rem;
+  text-align: center;
+  box-shadow: 0 .3rem 1rem rgb(22 18 35 / .25);
 }
 
-/* The closed control sits on the preview border. The live app keeps its own toolbar clear. */
-.window-demo-header button[aria-expanded='false'] {
-  transform: translateY(.8rem);
+.window-demo[data-open] .window-demo-toolbar {
+  grid-area: toolbar;
+  position: sticky;
+  inset-block-start: 4.5rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-block-size: 3.75rem;
+  padding-block: .25rem;
+  background: var(--wall);
 }
 
-.window-demo-header button:hover {
-  filter: brightness(.9);
+.window-demo[data-open] .window-demo-toolbar p {
+  min-block-size: 0;
 }
 
-.window-demo-header button:active {
-  filter: brightness(.8);
+.window-demo[data-open] .window-demo-toggle {
+  flex-shrink: 0;
+  max-inline-size: 48%;
+  text-align: center;
 }
 
 .window-demo-preview {
   position: relative;
-  inline-size: min(100%, 1100px);
+  grid-area: preview;
+  inline-size: 100%;
   aspect-ratio: 1100 / 760;
   border: 1px solid var(--line);
-  border-radius: .5rem;
+  border-block-end: 0;
+  border-radius: .5rem .5rem 0 0;
   overflow: hidden;
   background: var(--floor);
 }
@@ -59,13 +75,30 @@
   border: 0;
 }
 
+.window-demo .window-demo-art {
+  display: none;
+  inline-size: 8rem;
+}
+
+
+@media (min-width: 80rem) {
+  .window-demo-layout {
+    grid-template: 'toolbar .' auto 'preview art' auto / minmax(0, 1100px) minmax(8rem, 1fr);
+  }
+
+  .window-demo .window-demo-art {
+    display: block;
+    grid-area: art;
+    align-self: end;
+  }
+}
+
 @media (width < 48rem) {
-  .window-demo-header {
+  .window-demo[data-open] .window-demo-toolbar {
     inset-block-start: 3.75rem;
   }
 
   .window-demo-preview {
-    inline-size: min(100%, 336px);
     block-size: min(760px, 70svh);
     min-block-size: 15rem;
     aspect-ratio: auto;
@@ -74,5 +107,7 @@
   .window-demo-preview img {
     object-fit: none;
     object-position: left top;
+    max-inline-size: 336px;
+    margin-inline: auto;
   }
 }

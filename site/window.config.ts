@@ -18,6 +18,18 @@ export function windowDemoConfig(): Plugin {
         },
       },
     }),
+    transform(code, id) {
+      if (resolve(id.split('?')[0]) !== resolve(app, 'sample.ts')) return null;
+      const delay = 'const wait = () => new Promise((done) => setTimeout(done, 80));';
+      if (!code.includes(delay)) this.error('The app sample scan delay changed. Update the preview adapter.');
+      return {
+        code: 'let previewHasScanned = false;\n' + code.replace(delay, `
+  const animate = previewHasScanned;
+  previewHasScanned = true;
+  const wait = () => animate ? new Promise((done) => setTimeout(done, 80)) : Promise.resolve();`),
+        map: null,
+      };
+    },
     load(id) {
       if (id !== '\0' + previews) return null;
       const names = existsSync(previewDir) ? readdirSync(previewDir).filter((name) => name.endsWith('.avif')) : [];

@@ -1,0 +1,40 @@
+.window-demo {
+  min-inline-size: 0;
+}
+
+.window-demo-header {
+  padding-block: .5rem;
+  color: var(--text);
+}
+
+.window-demo-header p {
+  margin-block: .5rem;
+  color: var(--soft);
+}
+
+.window-demo-header button {
+  min-block-size: 44px;
+  padding: .55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.window-demo-header button:hover {
+  filter: brightness(.9);
+}
+
+.window-demo-header button:active {
+  filter: brightness(.8);
+}
+
+.window-demo iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(23rem, 65svh, 42rem);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}

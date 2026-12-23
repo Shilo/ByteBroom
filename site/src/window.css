@@ -42,3 +42,9 @@
   border: 1px solid var(--line);
   border-radius: .5rem;
 }
+
+@media (width < 48rem) {
+  .window-demo-header {
+    inset-block-start: 3.75rem;
+  }
+}

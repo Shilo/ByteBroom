@@ -43,7 +43,7 @@ No single sign is enough. A program is offered only if **all** signs for its kin
 
 | Sign | When it is wrong |
 |---|---|
-| The program that started it is gone | Often. 35 of 226 programs in use looked like this. (P) Git Bash does it from birth, and so does Edge below T3 Code |
+| The program that started it is gone | Often. 35 of 226 programs in use looked like this. (P) Git Bash does it from birth, and so did Edge below T3 Code before its [fix](https://github.com/pingdotgg/t3code/pull/63293) |
 | It has the mark of a chat, which [Claude Code](https://code.claude.com/docs/en/env-vars), T3 Code, Codex, and OpenCode put on what they start | Also on programs that a chat opened for a person. So only two exact kinds count, and nothing with a window |
 | Servers, and the last 5 browsers of a chat: the chat was quiet for 8 hours | People went on with 2% of 1,974 chats after 8 quiet hours, and with 6% after one hour (P) |
 | Nobody is connected to it, now or in the last 2 minutes | Blind for a script that ends abruptly: Windows forgets it at once (P) |
@@ -97,11 +97,11 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 - **Allow shells in a server's family?** The first plan said no. A reviewer started servers in six ordinary ways and showed that this hides most of them. Decision: yes, if each shell has only one child.
 - **One quiet hour for a chat that has ended?** Rejected: apps end the program of a quiet chat and go on with it later.
 - **How old must a hidden browser be?** We first chose an hour. An examiner showed from the log that this hides most of the worst day, because 60 browsers came within 20 minutes. Another one showed that 15 minutes can hit two helpers that work side by side. Decision: 15 minutes, and the last 5 browsers of a chat stay.
-- **Is it worth building?** On a normal day no, on the bad days yes. The strongest argument against it: the largest pile probably has one cause that T3 Code can fix, newer versions of Claude Code and T3 Code already leave fewer servers, and the log has no new case since December 6. For it: a wrong stop costs a restart and not a file, [people ask for it](https://github.com/openai/codex/issues/42244), and it costs one line in the window. If a few months bring no leftover, take it out again.
+- **Is it worth building?** On a normal day no, on the bad days yes. The strongest argument against it: the largest pile probably had one cause, which T3 Code fixed on December 22, 2026, newer versions of Claude Code and T3 Code already leave fewer servers, and the log has no new case since December 6. For it: a wrong stop costs a restart and not a file, [people ask for it](https://github.com/openai/codex/issues/42244), and it costs one line in the window. If a few months bring no leftover, take it out again.
 
-## One cause to report
+## One cause, reported and fixed
 
-The two worst piles very likely had one cause. (G) Windows puts the setting `__COMPAT_LAYER=DetectorsAppHealth` on some apps, and T3 Code passes it on to what it starts. With it, a hidden Edge restarts itself, and its script ends the wrong program. (P, 3 tries with it, 1 without) Orca had the same and [fixed it](https://github.com/stablyai/orca/issues/58145) by not passing it on. T3 Code could do that too, and the largest case would be gone at its source.
+The two worst piles very likely had one cause. (G) Windows puts the setting `__COMPAT_LAYER=DetectorsAppHealth` on some apps, and T3 Code passed it on to what it started. With it, a hidden Edge restarts itself, and its script ends the wrong program. (P, 3 tries with it, 1 without) Orca had the same and [fixed it](https://github.com/stablyai/orca/issues/58145) by not passing it on. T3 Code did the same after [our report](https://github.com/pingdotgg/t3code/issues/63251), in [a change](https://github.com/pingdotgg/t3code/pull/63293) from December 22, 2026. Its makers saw 15 or 16 Edge programs left before it and none after it, on Windows Server with OpenCode. (R) We have not tried it on Windows 11 with Claude Code yet. ByteBroom needs no change: its rule asks whether the program that started a browser is gone, and that is true for a left browser with or without the restart. Older versions of T3 Code and other causes can still leave browsers.
 
 ## Later, not built
 

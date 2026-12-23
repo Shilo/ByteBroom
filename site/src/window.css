@@ -1,4 +1,5 @@
 .window-demo.window-demo {
+  --window-bar: 3.75rem;
   min-inline-size: 0;
   padding-block: clamp(3rem, 6vw, 5.5rem) 0;
 }
@@ -16,7 +17,7 @@
   grid-area: toolbar;
   align-content: center;
   margin: 0;
-  min-block-size: 3.75rem;
+  min-block-size: var(--window-bar);
   color: var(--soft);
 }
 
@@ -39,7 +40,7 @@
   align-items: center;
   justify-content: space-between;
   gap: .65rem;
-  min-block-size: 3.75rem;
+  min-block-size: var(--window-bar);
   padding-block: .25rem;
   background: var(--wall);
 }
@@ -94,6 +95,18 @@
 }
 
 @media (width < 48rem) {
+  .window-demo {
+    --window-bar: 4.5rem;
+  }
+
+  .window-demo-toolbar p {
+    font-size: .8125rem;
+    line-height: 1.3;
+  }
+
+  .window-demo[data-open] .window-demo-toggle {
+    font-size: .875rem;
+  }
   .window-demo[data-open] .window-demo-toolbar {
     inset-block-start: 3.75rem;
   }

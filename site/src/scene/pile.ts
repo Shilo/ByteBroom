@@ -138,5 +138,5 @@ export function pour(all: Piece[], base: number, slope: number, seed: number): H
 
 export const heaps = (sizes: Leftovers) => {
   const all = pieces(sizes);
-  return { wide: pour(all, 17, 2.2, 13), narrow: pour(all, 12, 1.8, 9) };
+  return { wide: pour(all, 17, 2.2, 13), narrow: pour(all, 12, 1.8, 7) };
 };

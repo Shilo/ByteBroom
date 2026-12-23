@@ -20,7 +20,7 @@ export function createShare(): HTMLElement {
       write();
     }, 3000);
   };
-  const copy = button({ class: 'button' }, async () => {
+  const copy = button({ class: 'button go' }, async () => {
     try {
       await navigator.clipboard.writeText(link());
       say('start.copied');
@@ -33,12 +33,14 @@ export function createShare(): HTMLElement {
       await navigator.share({ title: 'ByteBroom', url: link() });
     } catch (error) {
       // Closing the sheet of the phone is no failure.
-      if ((error as Error).name !== 'AbortError') copy.click();
+      if ((error as Error).name === 'AbortError') return;
+      [share.hidden, copy.hidden] = [true, false];
+      copy.click();
     }
   });
-  // Without a share sheet, copying is the main way.
+  // The phone's own sheet can copy too, so there is only one button.
   share.hidden = !('share' in navigator);
-  copy.classList.toggle('go', share.hidden);
+  copy.hidden = !share.hidden;
   const write = () => {
     setText(share, t('start.share'));
     setText(copy, t('start.copyLink'));

@@ -45,7 +45,7 @@
     "copyLink": "링크 복사",
     "copied": "링크를 복사했어요",
     "notCopied": "링크를 복사하지 못했어요.",
-    "phone": "ByteBroom은 Windows 11에서 실행돼요. PC에서 이 페이지를 여세요."
+    "phone": "ByteBroom은 Windows 11에서 실행돼요. PC에서 이 페이지를 여세요."
   },
   "mess": {
     "title": "이 페이지: {page}. 이 페이지를 만든 폴더: {folder}.",

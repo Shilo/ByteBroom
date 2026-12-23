@@ -23,7 +23,7 @@ export function createStill(host: HTMLElement, shown: Shown) {
     const ratio = Math.min(devicePixelRatio, 3);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, width, height);
-    const unit = Math.min((width - 8) / (heap.width + 0.4), (height - 8) / (heap.height + 0.2));
+    const unit = Math.min((width - 8) / (heap.width + 0.4), (height - 4) / (heap.height + 0.2));
     const left = (width - heap.width * unit) / 2;
     const line = 1.5 / unit;
     // Solid blocks lie over the empty shapes.
@@ -32,7 +32,7 @@ export function createStill(host: HTMLElement, shown: Shown) {
         const state = shown[one.piece.part as keyof Shown];
         if ((state !== 'gone') !== isSolid) continue;
         c.save();
-        c.translate(left + one.x * unit, height - 2 - one.y * unit);
+        c.translate(left + one.x * unit, height - one.y * unit);
         c.rotate(-one.angle);
         c.scale(unit, unit);
         drawPiece(c, one, look, isSolid ? undefined : [look.empty, line]);

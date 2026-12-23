@@ -13,7 +13,7 @@ const fateText = { good: 'fate.good', bin: 'fate.bin', stays: 'list.stay', look:
 const outline: Record<Fate, Shown['copy']> = { good: 'gone', bin: 'gone', stays: 'stays', look: 'look' };
 
 export function createWhatIf(): HTMLElement {
-  let choice: Situation = 'saved';
+  let choice: Situation = 'edit';
   const title = el('h2', { id: 'what-if-title' });
   const legend = el('legend', {});
   const choices = el('fieldset', { class: 'what-if-choices' }, legend);
@@ -60,8 +60,10 @@ export function createWhatIf(): HTMLElement {
     const decision = reason ? app(reason, { count: 1, n: formatNumber(1, undefined, locale) }) : '';
     result.replaceChildren(
       rows,
-      ...(decision ? [el('p', { class: 'what-if-reason' }, decision)] : []),
-      ...(choice === 'edit' ? [el('p', {}, t('whatIf.packagesStillGo'))] : []),
+      el('div', { class: 'what-if-why' },
+        ...(decision ? [el('p', {}, decision)] : []),
+        ...(choice === 'edit' ? [el('p', { class: 'soft' }, t('whatIf.packagesStillGo'))] : []),
+      ),
     );
   }
 
@@ -74,6 +76,7 @@ export function createWhatIf(): HTMLElement {
 
   onLanguage(write);
   write();
+  draw();
   return el('section', { class: 'what-if', 'aria-labelledby': title.id },
     title,
     el('div', { class: 'what-if-layout' }, choices, host, result),

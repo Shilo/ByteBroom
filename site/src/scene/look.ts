@@ -28,8 +28,9 @@ export const LOOKS: Record<Theme, Look> = {
     copy: '#b3a2fb', page: '#ffbd66', handle: '#1c1830', straw: '#ffbd66', bin: '#1c1830', binInside: '#37305a', name: '#ffffff', ribbon: '#37287d', empty: '#a99ed0', look: '#8a4b00',
   },
   dark: {
-    wall: '#151419', floor: '#1f1c29', shadow: '#110f16', dust: '#3b3454',
-    packages: ['#8468f0', '#7457e8', '#6549d4', '#573fbd', '#4a37a0'],
-    copy: '#b3a2fb', page: '#ffbd66', handle: '#ffffff', straw: '#ffbd66', bin: '#4c4860', binInside: '#2a2736', name: '#ffffff', ribbon: '#37287d', empty: '#5b5378', look: '#f0b95c',
+    wall: '#151419', floor: '#1f1c29', shadow: '#110f16', dust: '#4a4269',
+    // Brighter than by day, so that every block and the bin stand out from the night.
+    packages: ['#9078f5', '#8468f0', '#7457e8', '#6b50dd', '#644bd3'],
+    copy: '#c3b5ff', page: '#ffbd66', handle: '#ffffff', straw: '#ffbd66', bin: '#767193', binInside: '#443f5a', name: '#ffffff', ribbon: '#37287d', empty: '#776d9c', look: '#f0b95c',
   },
 };

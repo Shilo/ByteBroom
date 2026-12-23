@@ -45,7 +45,7 @@
     "copyLink": "复制链接",
     "copied": "链接已复制",
     "notCopied": "无法复制链接。",
-    "phone": "ByteBroom 在 Windows 11 上运行。请在电脑上打开此页面。"
+    "phone": "ByteBroom 在 Windows 11 上运行。请在电脑上打开此页面。"
   },
   "mess": {
     "title": "这个页面占 {page}，制作它的文件夹占 {folder}。",

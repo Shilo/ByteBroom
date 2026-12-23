@@ -46,7 +46,7 @@
     "copyLink": "Copy link",
     "copied": "Link copied",
     "notCopied": "The link could not be copied.",
-    "phone": "ByteBroom runs on Windows 11. Open this page on your PC."
+    "phone": "ByteBroom runs on Windows 11. Open this page on your PC."
   },
   "mess": {
     "title": "This page takes {page}. The folder it was made in takes {folder}.",

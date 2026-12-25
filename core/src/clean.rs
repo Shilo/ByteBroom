@@ -6,7 +6,7 @@
 mod delete;
 pub(crate) mod set_aside;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::HashSet;
 use std::fs;

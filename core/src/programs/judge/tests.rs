@@ -6,6 +6,8 @@ use std::fs;
 use tempfile::TempDir;
 
 use super::*;
+use crate::clean::tests::rights;
+use crate::programs::again;
 use crate::programs::chats::Open;
 use crate::programs::world::Connection;
 use crate::recycle::tests::junction;
@@ -435,6 +437,26 @@ fn only_the_last_browsers_of_a_chat_need_the_chat_to_be_quiet() {
 
 /// `/branch` goes on in a chat with a new name, and the old one is never written again.
 #[test]
+fn the_last_browsers_stay_if_nobody_knows_which_chats_are_open() {
+    let started = |time| {
+        with(|case| {
+            case.start(8, 0, "claude.exe", &[]);
+            case.program(8).created = ago(time);
+        })
+    };
+    for mut case in [with(|case| case.unclear = true), started(HOUR * 3)] {
+        assert_eq!(case.browser(), Some(Stay(Stays::Unchecked)));
+        // The worst days still have an answer.
+        for id in 1..=LAST_BROWSERS as u32 {
+            case.another_browser(BROWSER + 50 * id, HOUR);
+        }
+        assert_eq!(case.browser(), Some(MayStop));
+    }
+    // Another program has its number now.
+    assert_eq!(started(HOUR).browser(), Some(MayStop));
+}
+
+#[test]
 fn the_last_browser_stays_while_its_claude_code_goes_on_in_another_chat() {
     let case = with(|case| {
         case.transcript(OTHER, Duration::ZERO);
@@ -544,6 +566,71 @@ fn never_lists_servers_of_two_chats_as_one() {
         case.mark(SERVER + 1, CLAUDE_CHAT, OTHER);
     });
     assert_eq!(case.server(), None);
+}
+
+/// A server can run chats itself, such as a web page for agents.
+#[test]
+fn never_lists_a_server_that_another_chat_works_below() {
+    let below = |case: &mut Case| case.start(SERVER + 1, SERVER, "node.exe", &["build.js"]);
+    assert_eq!(with(below).server(), Some(MayStop));
+    for mark in [CLAUDE_CHAT, T3_CHAT, CODEX_CHAT, OPEN_CODE_CHAT] {
+        let case = with(|case| {
+            below(case);
+            case.mark(SERVER + 1, mark, OTHER);
+        });
+        assert_eq!(case.server(), None, "{mark}");
+    }
+    // Claude Code from npm is `node.exe` too, and has the marks of the chat that started it.
+    let case = with(|case| {
+        below(case);
+        case.transcript(OTHER, HOUR * 9);
+        case.open(
+            SERVER + 1,
+            OTHER,
+            case.folder.path().join("elsewhere"),
+            HOUR * 9,
+        );
+    });
+    assert_eq!(case.server(), None);
+}
+
+/// A server that starts something after 8 quiet hours is in use again.
+#[test]
+fn a_server_with_a_new_program_is_not_what_the_person_saw() {
+    let seen = |change: fn(&mut Case)| {
+        let mut case = with(|case| case.start(SERVER + 1, SERVER, "node.exe", &["worker.js"]));
+        let seen = case.families().pop().unwrap();
+        change(&mut case);
+        again(&seen, Some(&case.families())).err()
+    };
+    assert_eq!(seen(|_| {}), None);
+    let new = |case: &mut Case| case.start(SERVER + 2, SERVER, "node.exe", &["worker.js"]);
+    assert_eq!(seen(new), Some(Stays::Changed));
+    // One less can still go, and Windows starts this one by itself.
+    assert_eq!(seen(|case| _ = case.now.programs.pop()), None);
+    assert_eq!(
+        seen(|case| case.start(SERVER + 2, SERVER, "conhost.exe", &[])),
+        None
+    );
+}
+
+/// Edge starts and ends its own helpers all the time, also when nobody uses it.
+#[test]
+fn a_browser_with_a_new_helper_is_still_what_the_person_saw() {
+    const TOP: u32 = 80;
+    let mut case = with(|case| {
+        case.start(TOP, 4, "bash.exe", &["-c", "while true; do msedge; done"]);
+        case.program(TOP).created = ago(HOUR * 3);
+        case.program(BROWSER).parent = TOP;
+    });
+    let seen = case.families().remove(0);
+    assert_eq!(seen.what, What::Browser);
+    case.start(BROWSER + 2, BROWSER, "msedge.exe", &["--type=utility"]);
+    assert_eq!(again(&seen, Some(&case.families())).err(), None);
+    // The shell started another browser since then.
+    case.program(BROWSER).created += 1;
+    let refused = again(&seen, Some(&case.families())).err();
+    assert_eq!(refused, Some(Stays::Changed));
 }
 
 #[test]
@@ -693,6 +780,24 @@ fn a_server_stays_while_another_chat_works_in_its_project() {
     assert_eq!(another("code/app-two", HOUR), Some(MayStop));
     // Above the home folder, so it says nothing about this project.
     assert_eq!(another("", HOUR), Some(MayStop));
+}
+
+#[test]
+fn a_server_stays_unchecked_while_an_open_chat_cannot_be_read() {
+    for (program, folder) in [(12, "code/app"), (8, "elsewhere")] {
+        let case = with(|case| {
+            case.transcript(OTHER, HOUR * 9);
+            case.open(program, OTHER, case.folder.path().join(folder), HOUR * 9);
+        });
+        assert_eq!(case.server(), Some(MayStop), "{folder}");
+        let helpers = case.folder.path().join("home/.claude/projects/C--app");
+        let helpers = helpers.join(OTHER);
+        fs::create_dir(&helpers).unwrap();
+        rights(&helpers, &["/deny", "*S-1-1-0:(RD)"]);
+        let server = case.server();
+        rights(&helpers, &["/reset"]);
+        assert_eq!(server, Some(Stay(Stays::Unchecked)), "{folder}");
+    }
 }
 
 #[test]

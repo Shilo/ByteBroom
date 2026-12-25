@@ -34,6 +34,8 @@ pub struct Chats {
 struct Past {
     /// When the chat or one of its helpers last wrote something. `None` if that is not certain.
     written: Option<u64>,
+    /// It has files, but not all of them can be read.
+    unreadable: bool,
     worked_in: Option<PathBuf>,
 }
 
@@ -112,9 +114,11 @@ impl Chats {
         Some(open.map(|chat| chat.since).fold(written, u64::max))
     }
 
-    /// When an open chat was last used. A new one has written nothing yet.
-    pub fn used_now(&self, chat: &Open) -> u64 {
-        self.used(&chat.session).unwrap_or(chat.since)
+    /// When an open chat was last used. A new one has written nothing yet. `None` if some of its
+    /// files cannot be read, because it can be at work then.
+    pub fn used_now(&self, chat: &Open) -> Option<u64> {
+        let is_known = !self.past(&chat.session).unreadable;
+        is_known.then(|| self.used(&chat.session).unwrap_or(chat.since))
     }
 
     /// The folder the chat was started in, from its first lines.
@@ -145,6 +149,7 @@ impl Chats {
             .collect();
         let first = folders.first();
         Past {
+            unreadable: written.is_none(),
             written: written.and_then(|times| times.into_iter().max()),
             worked_in: first
                 .and_then(|folder| claude::working_folder(folder, &[session.to_owned()])),
@@ -160,7 +165,6 @@ fn written(folder: &Path, session: &str) -> Option<u64> {
         return own;
     }
     let helpers = walk::measure(&helpers, &HashSet::new());
-    // One that cannot be read can be at work.
     helpers
         .unreadable
         .is_empty()
@@ -302,7 +306,8 @@ mod tests {
         let home = Home::new();
         home.session(8, 134_424_170_082_803_796, HOUR);
         let chats = home.chats();
-        assert!(!is_quiet(chats.used_now(&chats.open[0]), SystemTime::now()));
+        let used = chats.used_now(&chats.open[0]).unwrap();
+        assert!(!is_quiet(used, SystemTime::now()));
         assert_eq!(chats.open[0].program, 8);
     }
 

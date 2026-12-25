@@ -10,7 +10,7 @@ use std::net::SocketAddr;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::chats::{Chats, is_quiet};
+use super::chats::{Chats, Open, is_quiet};
 use super::details::Details;
 use super::shown::{Stays, What};
 use super::world::{Running, World};
@@ -54,6 +54,7 @@ const CLAUDE_CHAT: &str = "CLAUDE_CODE_SESSION_ID";
 const T3_CHAT: &str = "T3CODE_THREAD_ID";
 const CODEX_CHAT: &str = "CODEX_THREAD_ID";
 const OPEN_CODE_CHAT: &str = "OPENCODE_SESSION_ID";
+const CHATS: [&str; 4] = [CLAUDE_CHAT, T3_CHAT, CODEX_CHAT, OPEN_CODE_CHAT];
 /// On what the process manager PM2 keeps running on purpose.
 const PM2: &str = "PM2_HOME";
 /// Arguments for Node.js that are not in the command line.
@@ -157,7 +158,7 @@ fn browser(case: &Case, top: &Running) -> Option<Family> {
         return None;
     }
     let (app, chat) = details.app()?;
-    let used = last_used(case, &details);
+    let used = last_used(case, top, &details);
     let stays = if is_connected(case, &family, &[]) {
         Some(Stays::Connected)
     } else if age(browser, case.time)? < BROWSER_IS_NEW {
@@ -190,7 +191,7 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
     if ports.is_empty() {
         return None;
     }
-    let mut servers = Vec::new();
+    let (mut servers, mut others) = (Vec::new(), Vec::new());
     for member in members.iter().filter(|one| one.name != "conhost.exe") {
         let details = (case.read)(member)?;
         let name = &*member.name;
@@ -205,25 +206,33 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         } else {
             name == "esbuild.exe"
         };
-        if !allowed || !details.is_ordinary() {
+        // Claude Code from npm is `node.exe` too.
+        let is_chat = case.chats.open.iter().any(|chat| chat.program == member.id);
+        if !allowed || is_chat || !details.is_ordinary() {
             return None;
         }
         if SERVERS.contains(&name) && !case.now.ports(member.id).is_empty() {
             servers.push(details);
+        } else {
+            others.push(details);
         }
     }
     let runs = servers.iter().find_map(Details::runs);
     // Git Bash does not hand on the marks to itself, so those above the server can have none.
     let details = servers.first()?;
     let session = details.claude_chat()?.to_owned();
-    if !servers
-        .iter()
-        .all(|one| one.claude_chat() == Some(&session))
+    // A server can run chats itself, such as a web page for agents.
+    let is_own = |one: &Details| {
+        let mut marks = CHATS.iter().filter(|mark| one.variable(mark).is_some());
+        marks.all(|mark| one.variable(mark) == details.variable(mark))
+    };
+    if !servers.iter().chain(&others).all(is_own)
+        || !servers.iter().all(|one| one.claude_chat().is_some())
     {
         return None;
     }
-    let used = last_used(case, details);
-    let stays = if case.chats.unclear || used.is_none() || is_unlisted(case, top, details) {
+    let used = last_used(case, top, details);
+    let stays = if used.is_none() {
         Some(Stays::Unchecked)
     } else if used.is_some_and(|used| !is_quiet(used, case.time)) {
         Some(Stays::ChatInUse)
@@ -231,10 +240,9 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         Some(Stays::Connected)
     } else if is_working(case, &members) {
         Some(Stays::Working)
-    } else if is_used_by_another_chat(case, details) {
-        Some(Stays::OtherChat)
     } else {
-        has_window(case, &members).then_some(Stays::Window)
+        let window = || has_window(case, &members).then_some(Stays::Window);
+        needed_by_another_chat(case, details).or_else(window)
     };
     Some(Family {
         what: What::Server,
@@ -291,7 +299,11 @@ pub fn started(program: &Running) -> Option<u64> {
 }
 
 /// When its Claude chat was last used. `/branch` goes on in the same Claude Code with a new chat.
-fn last_used(case: &Case, details: &Details) -> Option<u64> {
+/// `None` if nobody can say.
+fn last_used(case: &Case, top: &Running, details: &Details) -> Option<u64> {
+    if case.chats.unclear || is_unlisted(case, top, details) {
+        return None;
+    }
     // A Codex that a Claude chat started hands on the marks of both, and the Claude chat can be
     // quiet while that one works.
     let other_apps = [CODEX_CHAT, OPEN_CODE_CHAT];
@@ -302,15 +314,14 @@ fn last_used(case: &Case, details: &Details) -> Option<u64> {
         return None;
     }
     let used = case.chats.used(details.claude_chat()?)?;
-    let same_claude = case
+    let mut same_claude = case
         .chats
         .open
         .iter()
         .filter(|chat| details.is_from(chat.program));
-    same_claude
-        .map(|chat| case.chats.used_now(chat))
-        .fold(used, u64::max)
-        .into()
+    same_claude.try_fold(used, |used, chat| {
+        Some(used.max(case.chats.used_now(chat)?))
+    })
 }
 
 fn has_window(case: &Case, members: &[Running]) -> bool {
@@ -363,28 +374,32 @@ fn is_working(case: &Case, members: &[Running]) -> bool {
     })
 }
 
-/// Claude Code lists all of its open chats. If the one that started the server runs and is not in
-/// the list, then nobody knows what else is missing there.
-fn is_unlisted(case: &Case, top: &Running, server: &Details) -> bool {
+/// Claude Code lists all of its open chats. If the one that started this program runs and is not
+/// in the list, then nobody knows what else is missing there.
+fn is_unlisted(case: &Case, top: &Running, details: &Details) -> bool {
     let mut programs = case.now.programs.iter();
-    programs.any(|program| server.is_from(program.id) && program.created <= top.created)
+    programs.any(|program| details.is_from(program.id) && program.created <= top.created)
         && !case
             .chats
             .open
             .iter()
-            .any(|chat| server.is_from(chat.program))
+            .any(|chat| details.is_from(chat.program))
 }
 
 /// A new chat in the same project finds the server running and uses it.
-fn is_used_by_another_chat(case: &Case, server: &Details) -> bool {
+fn needed_by_another_chat(case: &Case, server: &Details) -> Option<Stays> {
     let home = ai_apps::real(&case.places.home);
     let folder = ai_apps::real(&server.folder);
-    case.chats.open.iter().any(|chat| {
+    let is_near = |chat: &&Open| {
         let other = ai_apps::real(&chat.folder);
         // A chat in the home folder does not work on everything below it.
-        let is_near = ai_apps::inside(&other, &folder)
-            || ai_apps::inside(&folder, &other) && !ai_apps::inside(&home, &other);
-        is_near && !is_quiet(case.chats.used_now(chat), case.time)
+        ai_apps::inside(&other, &folder)
+            || ai_apps::inside(&folder, &other) && !ai_apps::inside(&home, &other)
+    };
+    let mut near = case.chats.open.iter().filter(is_near);
+    near.find_map(|chat| match case.chats.used_now(chat) {
+        Some(used) => (!is_quiet(used, case.time)).then_some(Stays::OtherChat),
+        None => Some(Stays::Unchecked),
     })
 }
 

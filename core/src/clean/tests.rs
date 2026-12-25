@@ -851,7 +851,7 @@ fn packages_that_went_away_are_gone() {
     assert_eq!(kept(&result), stays(Keep::Changed));
 }
 
-fn rights(path: &Path, change: &[&str]) {
+pub(crate) fn rights(path: &Path, change: &[&str]) {
     let changed = Command::new("icacls").arg(path).args(change).output();
     assert!(changed.unwrap().status.success());
 }

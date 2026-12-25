@@ -80,7 +80,7 @@ impl Look {
         let held: Vec<(u32, Vec<Result<Ready, Stays>>)> = chosen
             .map(|(row, families)| {
                 let hold = |family: &Family| match family.stays {
-                    None => Ready::hold(family.top(), now.as_deref(), reach),
+                    None => Ready::hold(family, now.as_deref(), reach),
                     // Nobody agreed to stop it.
                     Some(stays) => Err(stays),
                 };
@@ -109,12 +109,19 @@ fn judge(earlier: &[(&World, Duration)], now: &World, places: &Places) -> Vec<Fa
     })
 }
 
-/// The family of this program in a new look, if it may still be stopped.
-fn again<'a>(top: &Running, now: Option<&'a [Family]>) -> Result<&'a Family, Stays> {
+/// The same family in a new look, if it may still be stopped.
+fn again<'a>(seen: &Family, now: Option<&'a [Family]>) -> Result<&'a Family, Stays> {
     let mut now = now.ok_or(Stays::Unchecked)?.iter();
     let same = now
-        .find(|family| family.top().is(top))
+        // A shell can start another program meanwhile.
+        .find(|family| family.top().is(seen.top()) && family.main().is(seen.main()))
         .ok_or(Stays::Changed)?;
+    // A server that starts something is in use again. A browser does that by itself.
+    let was_seen = |program: &Running| seen.members.iter().any(|one| one.is(program));
+    let mut members = same.members.iter().filter(ends_only_if_told);
+    if same.what == What::Server && !members.all(was_seen) {
+        return Err(Stays::Changed);
+    }
     same.stays.map_or(Ok(same), Err)
 }
 
@@ -125,8 +132,8 @@ struct Ready {
 }
 
 impl Ready {
-    fn hold(top: &Running, now: Option<&[Family]>, reach: &Reach) -> Result<Ready, Stays> {
-        let members = again(top, now)?.members.clone();
+    fn hold(seen: &Family, now: Option<&[Family]>, reach: &Reach) -> Result<Ready, Stays> {
+        let members = again(seen, now)?.members.clone();
         let held = Held::open(members.iter().filter(ends_only_if_told), reach)?;
         Ok(Ready { members, held })
     }

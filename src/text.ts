@@ -20,6 +20,7 @@ export interface View {
 }
 
 const MB = 1024 ** 2;
+const GB = 1024 ** 3;
 
 // Product names are the same in every language.
 const APPS: Record<App, string> = { t3: 'T3 Code', claude: 'Claude Code', codex: 'Codex', openCode: 'OpenCode' };
@@ -54,8 +55,11 @@ export function headline(view: View): string {
 
 const driveName = ({ name }: Drive) => name.replace(/\\$/, '');
 
-export const driveLines = (drives: Drive[]) =>
-  drives.map((drive) => t('header.drive', { drive: driveName(drive), size: roundSize(drive.free) }));
+/** Both, because a tenth of a big drive is still a lot of room. */
+export const isAlmostFull = ({ free, total }: Drive) => free < total / 10 && free < 50 * GB;
+
+export const driveLine = (drive: Drive) =>
+  t(isAlmostFull(drive) ? 'header.driveFull' : 'header.drive', { drive: driveName(drive), size: roundSize(drive.free) });
 
 /** What a tick on the row chooses. Chats cannot go, so this is all of them. */
 export function amount(kind: Kind, { bytes, freeCount, items }: Group | Project): string {

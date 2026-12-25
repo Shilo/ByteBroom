@@ -18,6 +18,7 @@
       "other": "Projets vérifiés : {done} sur {n}"
     },
     "drive": "{drive} {size} libres",
+    "driveFull": "{drive} {size} libres, presque plein",
     "scanning": "Analyse en cours",
     "scanAgain": "Relancer l’analyse",
     "tryAgain": "Réessayer",

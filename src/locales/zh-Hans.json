@@ -16,6 +16,7 @@
       "other": "已检查 {done}/{n} 个项目"
     },
     "drive": "{drive} {size} 可用",
+    "driveFull": "{drive} {size} 可用，即将用尽",
     "scanning": "正在扫描",
     "scanAgain": "重新扫描",
     "tryAgain": "重试",

@@ -1,6 +1,6 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { Adviser, CleanEvent, Review, ScanEvent } from './model';
+import type { Adviser, CleanEvent, Drive, Review, ScanEvent } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
@@ -22,6 +22,11 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
 export async function stopCleaning(): Promise<void> {
   if (sample) return sample.stopCleaning();
   await invoke('stop_cleaning');
+}
+
+/** `null` while nobody can see the window. */
+export async function freeSpace(): Promise<Drive[] | null> {
+  return sample ? sample.freeSpace() : invoke('free_space');
 }
 
 /** Those that can give a second opinion now. */

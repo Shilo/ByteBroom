@@ -8,15 +8,16 @@ use std::ffi::OsStr;
 use std::fmt::Display;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use bytebroom_core::advice::{self, Adviser, Review};
-use bytebroom_core::model::{CleanEvent, Event};
+use bytebroom_core::model::{CleanEvent, Drive, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
 use bytebroom_core::reach::{stays_here, windows_folder};
 use bytebroom_core::update;
+use bytebroom_core::walk::drives::Live;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 
 use advisers::Advisers;
 use desk::Desk;
@@ -54,6 +55,21 @@ async fn clean(
         result
     })
     .await
+}
+
+/// The free space of each drive right now. `None` while nobody can see the window.
+#[tauri::command]
+async fn free_space(
+    window: WebviewWindow,
+    live: State<'_, Arc<Mutex<Live>>>,
+) -> Result<Option<Vec<Drive>>, String> {
+    if window.is_minimized().unwrap_or(false) {
+        // Files can change now, and the disk can go to sleep after that. So the last answers do not count.
+        *live.lock().unwrap() = Live::default();
+        return Ok(None);
+    }
+    let live = live.inner().clone();
+    in_background(move || Ok(Some(live.lock().unwrap().now()))).await
 }
 
 /// Ends the cleanup after the item it is working on.
@@ -188,6 +204,7 @@ fn main() {
     let desk = Arc::new(Desk::default());
     tauri::Builder::default()
         .manage(desk.clone())
+        .manage(Arc::new(Mutex::new(Live::default())))
         .manage(Arc::new(Programs::default()))
         .manage(Arc::new(Advisers::default()))
         .on_window_event(move |_, event| {
@@ -202,6 +219,7 @@ fn main() {
             scan,
             clean,
             stop_cleaning,
+            free_space,
             find_advisers,
             set_key,
             ask_adviser,

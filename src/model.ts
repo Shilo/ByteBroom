@@ -43,10 +43,10 @@ export interface Item {
 export interface Drive {
   name: string;
   free: number;
+  total: number;
 }
 
 export interface Summary {
-  drives: Drive[];
   unreadable: string[];
 }
 

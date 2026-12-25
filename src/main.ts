@@ -4,6 +4,7 @@ import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type In
 import { forgetAnswer } from './advice';
 import { startCleanup } from './cleanup';
 import { action, button, el, keepCurrent, setText, type Child } from './dom';
+import { drives, followDrives } from './drives';
 import { findBox } from './find';
 import { duration, number, plural } from './format';
 import { announce, announceSoon, announceTitle, focusTitle, foot, isNarrow, isPaged, page, sentences, show, showPage, side, tools } from './frame';
@@ -12,13 +13,13 @@ import { groupPage, searchPage } from './group-page';
 import { filterByAge, freeBytes, groupItems, isLeftover, KINDS, looksFirst, type Group, type Listed, type MinDays } from './groups';
 import { t } from './i18n';
 import { icon, sign } from './icons';
-import type { Item, Kind, ScanEvent, Summary } from './model';
+import type { Item, Kind, ScanEvent } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
 import { programs } from './programs';
 import { search } from './search';
 import { settings } from './settings';
-import { chosenAmount, chosenLine, driveLines, droppedLine, headline, hiddenLine, type Phase, type View } from './text';
+import { chosenAmount, chosenLine, droppedLine, headline, hiddenLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
 
 /** An older list says how old it is. A cleanup then looks for changes first, which the core decides by itself. */
@@ -40,7 +41,6 @@ let last: Kind = 'packages';
 let folders = 0;
 /** Set once Git has started to check the projects. */
 let checking: { done: number; total: number } | null = null;
-let summary: Summary | null = null;
 let scanEnded = 0;
 let failure = '';
 /** A cleanup failed, so nobody knows what is left. */
@@ -88,9 +88,8 @@ const left = programs(() => {
 const nav = el('nav', {}, ...entries.map(({ element }) => element), el('hr'), left.entry);
 arrowKeys(nav);
 
-const drives = el('p', { class: 'drives' });
 const unreadable = el('div', { class: 'unreadable' });
-side.append(title, problem, ages.element, nav, el('div', { class: 'status' }, drives, unreadable));
+side.append(title, problem, ages.element, nav, unreadable);
 
 // The foot: the one way on.
 
@@ -99,7 +98,7 @@ const note = el('p', { class: 'note' });
 const amount = el('span');
 const reviewButton = action({ class: 'go', 'data-page': 'review' }, () => page !== 'review' && review(), el('span', {}, t('choose.review')), amount);
 const againButton = action({ class: 'go' }, scanAgain);
-foot.append(progress, note, reviewButton, againButton);
+foot.append(progress, note, drives, reviewButton, againButton);
 
 // The bar.
 
@@ -213,7 +212,6 @@ function draw() {
   find.input.disabled = !ended || items.length === 0;
   own.allowLanguage(ended);
   setText(problem, phase === 'failed' ? t('failed.details', { error: failure }) : '');
-  drives.replaceChildren(...driveLines(summary?.drives ?? []).map((line) => el('span', {}, line)));
 
   const older = new Set(allowed.map(({ id }) => id));
   view = {
@@ -314,12 +312,11 @@ function review(before = 0, wasPaged = isPaged()) {
       announce(t('choose.none'));
     },
     openSettings,
-    cleaned: (results, now) => {
+    cleaned: (results, recycled) => {
       const before = items;
-      items = afterCleaning(before, results, inside, now?.recycled ?? null);
-      if (now) summary!.drives = now.drives;
+      items = afterCleaning(before, results, inside, recycled);
       // Without the bin, the list does not have what just went there.
-      if (!now?.recycled) isUnsure = true;
+      if (!recycled) isUnsure = true;
       chooseAgain(stillChosen(ticks, results, before, items));
       find.reset();
       dropped = '';
@@ -359,9 +356,8 @@ function receive(event: ScanEvent) {
     progress.value = event.done;
   } else if (event.type === 'items') items.push(...event.items);
   else {
-    summary = event.summary;
     scanEnded = Date.now();
-    drawUnreadable(summary.unreadable);
+    drawUnreadable(event.summary.unreadable);
     end('done');
     return;
   }
@@ -384,7 +380,6 @@ async function start() {
   folders = 0;
   checking = null;
   progress.removeAttribute('value');
-  summary = null;
   isUnsure = false;
   dropped = '';
   announce(t('header.looking'));
@@ -402,4 +397,5 @@ async function start() {
 
 start();
 showGroup(last);
+void followDrives();
 void own.lookForUpdate();

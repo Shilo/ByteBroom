@@ -899,7 +899,6 @@ fn ends_with_a_summary() {
     let Some(Event::Done { summary }) = events.last() else {
         panic!("no summary");
     };
-    assert!(!summary.drives.is_empty());
     assert!(summary.unreadable.is_empty());
     assert!(matches!(events[0], Event::Progress { folders } if folders > 1));
 }

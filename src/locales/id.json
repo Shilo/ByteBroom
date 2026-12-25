@@ -16,6 +16,7 @@
       "other": "{done} dari {n} proyek sudah diperiksa"
     },
     "drive": "{drive} {size} kosong",
+    "driveFull": "{drive} {size} kosong, hampir penuh",
     "scanning": "Memindai",
     "scanAgain": "Pindai lagi",
     "tryAgain": "Coba lagi",

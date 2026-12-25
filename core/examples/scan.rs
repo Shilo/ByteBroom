@@ -12,6 +12,7 @@ use bytebroom_core::ai_apps::Places;
 use bytebroom_core::model::Event;
 use bytebroom_core::recycle::held::Bins;
 use bytebroom_core::scan;
+use bytebroom_core::walk::drives;
 use serde_json::{Value, json};
 
 #[derive(Default)]
@@ -56,7 +57,7 @@ fn main() {
         }).collect::<serde_json::Map<String, Value>>(),
         "seconds": totals.seconds,
         "folders": totals.folders,
-        "drives": totals.summary["drives"],
+        "drives": drives::free_space(),
         "unreadableFolders": totals.summary["unreadable"].as_array().map(Vec::len),
     });
     if !flags.is_empty() {

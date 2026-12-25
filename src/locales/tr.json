@@ -18,6 +18,7 @@
       "other": "{done} / {n} proje kontrol edildi"
     },
     "drive": "{drive} {size} boş",
+    "driveFull": "{drive} {size} boş, neredeyse dolu",
     "scanning": "Taranıyor",
     "scanAgain": "Yeniden tara",
     "tryAgain": "Yeniden dene",

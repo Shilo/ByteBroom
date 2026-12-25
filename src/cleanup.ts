@@ -6,7 +6,7 @@ import { number, plural } from './format';
 import { announce, announceTitle, focusTitle, sentences, show } from './frame';
 import { t } from './i18n';
 import { longList } from './long-list';
-import type { Cleaned, Drive, Item } from './model';
+import type { Cleaned, Item } from './model';
 import { line, nameRow, reviewHead, reviewParts } from './review';
 import { confirmText, doneHint, doneTitle, freeSpaceChange, onlyBin, reason, reviewTitle } from './text';
 
@@ -17,8 +17,8 @@ interface Callbacks {
   /** How many items were kept that way just before. */
   stay: number;
   openSettings: () => void;
-  /** What the cleanup says about the PC at its end. `null` when it failed. */
-  cleaned: (results: Cleaned[], now: { drives: Drive[]; recycled: Item[] | null } | null) => void;
+  /** `recycled` is what is in the Recycle Bin now. `null` when nobody knows, also because the cleanup failed. */
+  cleaned: (results: Cleaned[], recycled: Item[] | null) => void;
   backToList: () => void;
   scanAgain: () => void;
   /** What to know about a list that is not new any more. */
@@ -94,7 +94,7 @@ async function run({ items }: Plan, { cleaned, backToList, scanAgain }: Callback
         count();
         return;
       }
-      cleaned(results, event);
+      cleaned(results, event.recycled);
       const outcome = outcomeOf(items, results);
       finish(
         doneTitle(outcome),

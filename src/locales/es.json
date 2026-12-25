@@ -18,6 +18,7 @@
       "other": "Proyectos comprobados: {done} de {n}"
     },
     "drive": "{drive} {size} libres",
+    "driveFull": "{drive} {size} libres, casi llena",
     "scanning": "Analizando",
     "scanAgain": "Analizar de nuevo",
     "tryAgain": "Reintentar",

@@ -12,6 +12,7 @@
     "folders": { "one": "Looked in {n} folder so far", "other": "Looked in {n} folders so far" },
     "checking": { "one": "Checked {done} of {n} project", "other": "Checked {done} of {n} projects" },
     "drive": "{drive} {size} free",
+    "driveFull": "{drive} {size} free, almost full",
     "scanning": "Scanning",
     "scanAgain": "Scan again",
     "tryAgain": "Try again",

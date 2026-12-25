@@ -185,7 +185,6 @@ pub struct Cleaned {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
-    pub drives: Vec<Drive>,
     /// Folders that could not be read.
     pub unreadable: Vec<String>,
 }
@@ -195,4 +194,5 @@ pub struct Summary {
 pub struct Drive {
     pub name: String,
     pub free: u64,
+    pub total: u64,
 }

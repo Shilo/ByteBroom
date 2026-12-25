@@ -5,7 +5,7 @@ import en from './locales/en.json';
 import type { Item, Keep } from './model';
 import { planOf, type Outcome } from './choose';
 import {
-  allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, droppedLine, emptyLine, exactLine, extrasLine, freeSpaceChange,
+  allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, driveLine, droppedLine, emptyLine, exactLine, extrasLine, freeSpaceChange,
   headline, itemLine, itemName, lookLine, lookNames, notInGitLine, packagesLine, placeOf, projectLine, question, reason, reviewTitle,
   type View,
 } from './text';
@@ -279,9 +279,18 @@ test('the end never calls space free that is still in the Recycle Bin', () => {
   expect(words({})).toEqual(['Nothing was deleted', undefined]);
 });
 
+test('a drive says when it is almost full, but not while there is a lot of room', () => {
+  const line = (free: number, total: number) => driveLine({ name: 'C:', free: free * GB, total: total * GB });
+  expect(line(122, 953)).toBe('C: 122\u00a0GB free');
+  expect(line(40, 930)).toBe('C: 40\u00a0GB free, almost full');
+  expect(line(60, 1863)).toBe('C: 60\u00a0GB free');
+  expect(line(40, 100)).toBe('C: 40\u00a0GB free');
+});
+
 test('free space is compared only where it grew', () => {
-  const before = [{ name: 'C:\\', free: 93 * GB }, { name: 'D:\\', free: 800 * GB }];
-  const after = [{ name: 'C:\\', free: 133 * GB }, { name: 'D:\\', free: 790 * GB }];
+  const total = 1000 * GB;
+  const before = [{ name: 'C:\\', free: 93 * GB, total }, { name: 'D:\\', free: 800 * GB, total }];
+  const after = [{ name: 'C:\\', free: 133 * GB, total }, { name: 'D:\\', free: 790 * GB, total }];
   expect(freeSpaceChange(before, after)).toEqual(['C: had 93\u00a0GB free, now 133\u00a0GB']);
 });
 

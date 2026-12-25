@@ -16,6 +16,7 @@
       "other": "프로젝트 {n}개 중 {done}개 확인"
     },
     "drive": "{drive} {size} 사용 가능",
+    "driveFull": "{drive} {size} 사용 가능, 거의 가득 참",
     "scanning": "스캔 중",
     "scanAgain": "다시 스캔",
     "tryAgain": "다시 시도",

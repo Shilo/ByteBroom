@@ -18,6 +18,7 @@
       "other": "{done} von {n} Projekten geprüft"
     },
     "drive": "{drive} {size} frei",
+    "driveFull": "{drive} {size} frei, fast voll",
     "scanning": "Scan läuft",
     "scanAgain": "Neu scannen",
     "tryAgain": "Erneut versuchen",

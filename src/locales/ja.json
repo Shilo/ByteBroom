@@ -16,6 +16,7 @@
       "other": "{n}件中{done}件のプロジェクトを確認"
     },
     "drive": "{drive} 空き容量 {size}",
+    "driveFull": "{drive} 空き容量 {size}、残りわずか",
     "scanning": "スキャン中",
     "scanAgain": "再スキャン",
     "tryAgain": "再試行",

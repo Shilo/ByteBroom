@@ -221,7 +221,11 @@ const samples: Record<string, () => Item[]> = {
 };
 
 const sampleName = () => new URLSearchParams(location.search).get('sample') ?? '';
-const drives: Drive[] = [{ name: 'C:', free: 122.4 * 1024 * MB }, { name: 'D:', free: 804 * 1024 * MB }];
+const GB = 1024 * MB;
+const drive = (name: string, free: number, total: number): Drive => ({ name, free: free * GB, total: total * GB });
+const drives = [drive('C:', 122.4, 953), drive('D:', 804, 1863), drive('E:', 8.2, 465), drive('F:', 1860, 3726)];
+const drivesNow = () => structuredClone(drives.slice(0, { one: 1, many: 4 }[sampleName()] ?? 2));
+export const freeSpace = async (): Promise<Drive[]> => drivesNow();
 let scanned: Item[] = [];
 let stopped = false;
 
@@ -240,7 +244,7 @@ export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
     if (name === 'fail' && step === 30) throw 'the disk was removed';
   }
   const unreadable = name === 'empty' ? [] : ['C:\\Projects\\old-backup', 'D:\\Archive\\locked'];
-  onEvent({ type: 'done', summary: { drives: structuredClone(drives), unreadable } });
+  onEvent({ type: 'done', summary: { unreadable } });
 }
 
 /** The third of each kind stays, so that every reason can be seen. */
@@ -254,7 +258,7 @@ const ORDER: Kind[] = ['recycled', 'packages', 'temp', 'copies', 'downloads', 'b
 
 export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {
   stopped = false;
-  const before = structuredClone(drives);
+  const before = drivesNow();
   if (sampleName() === 'old') {
     for (let step = 1; step <= 30 && !stopped; step++) {
       await new Promise((done) => setTimeout(done, 100));
@@ -290,7 +294,7 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
       recycled(kind === 'downloads' ? name : `${name} (ByteBroom)`, path.slice(0, path.lastIndexOf('\\')), bytes, 0, { count, newFiles: Number(kind === 'copies'), extras: [name] })),
   ];
   scanned = [...scanned.filter(({ kind }) => kind !== 'recycled'), ...now];
-  onEvent({ type: 'done', before, drives: structuredClone(drives), recycled: now });
+  onEvent({ type: 'done', before, drives: drivesNow(), recycled: now });
 }
 
 export async function stopCleaning(): Promise<void> {

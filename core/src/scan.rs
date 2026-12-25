@@ -94,7 +94,6 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
 
     report(Event::Done {
         summary: Summary {
-            drives: drives::free_space(),
             unreadable: unreadable.into_inner().unwrap().into_iter().collect(),
         },
     });

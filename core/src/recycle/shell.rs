@@ -1,4 +1,4 @@
-//! Asks the Windows shell to recycle a folder.
+//! Asks the Windows shell to recycle a file or a folder.
 //!
 //! `RecycleItem` only recycles. `IFileOperation`, the usual way, deletes for good when it cannot
 //! recycle, and no flag makes it fail instead.
@@ -21,10 +21,10 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{Error, HSTRING, PWSTR, Result};
 
-use super::NotMoved;
+use super::{NotMoved, held};
 
-pub(super) fn recycle(folder: &Path) -> std::result::Result<(), NotMoved> {
-    match in_apartment(|| recycle_and_look(folder)) {
+pub(super) fn recycle(path: &Path) -> std::result::Result<(), NotMoved> {
+    match in_apartment(|| recycle_and_look(path)) {
         Ok(true) => Ok(()),
         Ok(false) => Err(NotMoved::Failed),
         Err(error) => Err(reason(&error)),
@@ -42,12 +42,13 @@ fn reason(error: &Error) -> NotMoved {
     }
 }
 
-/// Moves the folder, then looks in the bin whether it can go back to its old place from there.
-fn recycle_and_look(folder: &Path) -> Result<bool> {
+/// Moves it, then looks in the bin whether it can go back to its old place from there.
+fn recycle_and_look(path: &Path) -> Result<bool> {
     let bin = bin()?;
+    let is_folder = path.is_dir();
     // SAFETY: the text ends with a zero, and all objects outlive the calls that use them.
     let place = unsafe {
-        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder), None)?;
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(path), None)?;
         let source: ITransferSource = item.GetParent()?.BindToHandler(None, &BHID_Transfer)?;
         let moved = source.RecycleItem(&item, &bin, TSF_NORMAL.0 as u32)?;
         PathBuf::from(text(moved.GetDisplayName(SIGDN_FILESYSPATH)?))
@@ -55,7 +56,14 @@ fn recycle_and_look(folder: &Path) -> Result<bool> {
     // SAFETY: the text ends with a zero, and `bin` outlives the call.
     let entry: IShellItem2 =
         unsafe { SHCreateItemFromRelativeName(&bin, &HSTRING::from(place.as_path()), None) }?;
-    Ok(place.is_dir() && original_path(&entry)? == folder)
+    // The shell can leave out the end of a file name, depending on a setting of Explorer.
+    let is_known = held::came_from(&place).is_some_and(|from| from == path);
+    let is_there = if is_folder {
+        place.is_dir()
+    } else {
+        place.is_file()
+    };
+    Ok(is_there && (is_known || original_path(&entry)? == path))
 }
 
 pub(super) fn bin() -> Result<IShellItem> {
@@ -86,7 +94,7 @@ pub(super) fn original_path(entry: &IShellItem2) -> Result<PathBuf> {
 ///
 /// # Safety
 /// `from` comes from the shell, and nobody else uses or frees it.
-pub(super) unsafe fn text(from: PWSTR) -> OsString {
+pub(crate) unsafe fn text(from: PWSTR) -> OsString {
     // SAFETY: the shell's texts end with a zero. The caller promises the rest.
     unsafe {
         let copy = OsString::from_wide(from.as_wide());

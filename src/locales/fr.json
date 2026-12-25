@@ -21,7 +21,8 @@
     "scanning": "Analyse en cours",
     "scanAgain": "Relancer l’analyse",
     "tryAgain": "Réessayer",
-    "onlyLook": "Certains éléments sont à vérifier d’abord"
+    "onlyLook": "Certains éléments sont à vérifier d’abord",
+    "onlyPrivate": "Vérifiez Téléchargements et la Corbeille"
   },
   "window": {
     "minimize": "Réduire",
@@ -90,6 +91,14 @@
       "name": "Branches terminées",
       "about": "Anciens travaux déjà présents dans la branche principale."
     },
+    "downloads": {
+      "name": "Téléchargements",
+      "about": "Ce que contient votre dossier Téléchargements. ByteBroom ne peut pas savoir ce dont vous avez encore besoin, c’est donc à vous de décider."
+    },
+    "recycled": {
+      "name": "Corbeille",
+      "about": "Ce que vous ou vos applications avez supprimé sur ce PC. Cela prend de la place jusqu’à sa sortie de la Corbeille. L’ancienneté se compte à partir du jour de la suppression."
+    },
     "chats": {
       "name": "Discussions",
       "about": "Vos conversations passées avec des applis d’IA."
@@ -130,6 +139,11 @@
     "stay": "Doit rester",
     "nothingThatOldYet": "Encore rien d’aussi ancien"
   },
+  "headings": {
+    "installers": "Programmes et fichiers d’installation",
+    "archives": "Archives",
+    "other": "Autres fichiers et dossiers"
+  },
   "counts": {
     "branches": {
       "one": "{n} branche",
@@ -146,11 +160,16 @@
     "folders": {
       "one": "{n} dossier",
       "other": "{n} dossiers"
+    },
+    "items": {
+      "one": "{n} élément",
+      "other": "{n} éléments"
     }
   },
   "item": {
     "changed": "Dernière modification : {when}",
     "projectChanged": "Dernière modification du projet : {when}",
+    "deleted": "Suppression : {when}",
     "inCopy": "Dans la copie « {copy} »",
     "madeBy": "Créée par {app}",
     "quoted": "« {name} »",
@@ -165,6 +184,8 @@
     "openFolder": "Ouvrir le dossier",
     "openFolderNamed": "Ouvrir le dossier : « {name} »",
     "openFailed": "Impossible d’ouvrir ce dossier. Il a peut-être été déplacé ou supprimé.",
+    "openBin": "Ouvrir la Corbeille",
+    "openBinNamed": "Ouvrir la Corbeille : « {name} »",
     "copyQuestion": "Copier la question pour l’IA",
     "copyQuestionNamed": "Copier la question pour l’IA : « {name} »",
     "copied": "Copiée. Collez-la maintenant",
@@ -177,7 +198,9 @@
     "showNames": "Afficher tous les noms",
     "moreFiles": "Il y en a d’autres. Ouvrez le dossier pour tout voir.",
     "finished": "Contient des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :",
-    "finishedInside": "Ses paquets contiennent des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :"
+    "finishedInside": "Ses paquets contiennent des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :",
+    "holdsProject": "Contient un projet Git. Son travail n’existe peut-être qu’ici :",
+    "onlyCopy": "C’est peut-être votre seul exemplaire. Vérifiez d’abord ce qu’il contient."
   },
   "keep": {
     "edits": "Contient des modifications qui ne sont enregistrées nulle part ailleurs.",
@@ -194,7 +217,8 @@
     "unchecked": "ByteBroom n’a pas pu faire la vérification et n’y touche donc pas, par précaution.",
     "changed": "Un changement a eu lieu après l’analyse, ByteBroom n’y a donc pas touché. Relancez l’analyse pour voir l’état actuel.",
     "inUse": "Un de ses fichiers est ouvert dans un programme. Fermez ce programme et réessayez.",
-    "binFull": "Il n’y a pas assez de place dans la Corbeille. Regardez ce qu’elle contient avant de la vider, puis réessayez.",
+    "binFull": "Il n’y a pas assez de place dans la Corbeille. Supprimez ce dont vous n’avez pas besoin sous « Corbeille » dans la liste, puis réessayez.",
+    "noBin": "La Corbeille est désactivée pour ce lecteur ou inutilisable. Par sécurité, cet élément reste donc en place.",
     "refused": "Git a refusé la suppression, cela reste donc en place.",
     "failed": "Un problème est survenu. Une partie a peut-être déjà disparu."
   },
@@ -251,7 +275,15 @@
       "one": "{n} élément temporaire",
       "other": "{n} éléments temporaires"
     },
+    "downloads": {
+      "one": "{n} élément de Téléchargements",
+      "other": "{n} éléments de Téléchargements"
+    },
     "branches": "Leur travail restera dans la branche principale, sur ce PC ou en ligne.",
+    "recycled": {
+      "one": "{n} élément de la Corbeille. Vous ne pourrez plus le restaurer ensuite.",
+      "other": "{n} éléments de la Corbeille. Vous ne pourrez plus les restaurer ensuite."
+    },
     "confirm": "Supprimer {size}",
     "confirmCount": {
       "one": "Supprimer {n} élément",
@@ -282,6 +314,7 @@
     "full": "Examen complet",
     "fullAbout": "Envoie aussi des messages de commit et le contenu des fichiers qui seraient perdus. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
     "open": "Demander à une IA",
+    "notPrivate": "Le contenu de Téléchargements et de la Corbeille n’est pas envoyé.",
     "goes": "Cela part en ligne vers l’IA que vous interrogez. Cela compte dans l’utilisation de votre forfait, ou est facturé sur votre clé API.",
     "ask": "Demander à {app}",
     "asking": "{app} regarde votre liste",
@@ -345,7 +378,7 @@
     },
     "nothing": "Rien n’a été supprimé",
     "moreInBin": "Il y a aussi {size} dans la Corbeille.",
-    "emptyBin": "Videz la Corbeille pour libérer cet espace.",
+    "inBin": "Cela y prend encore de la place. Vous pouvez le restaurer, ou le regarder sous « Corbeille » dans la liste et le supprimer définitivement.",
     "drive": "{drive} avait {before} libres, maintenant {after}",
     "all": "Tout ce que vous avez sélectionné a été nettoyé.",
     "stopped": {
@@ -359,8 +392,7 @@
     "left": "Le dossier se trouve maintenant ici : « {path} »",
     "back": "Retour à la liste",
     "failed": "Le nettoyage s’est arrêté avant la fin",
-    "failedHint": "Relancez l’analyse pour voir ce qui reste.",
-    "lookInBin": "Vous pouvez restaurer des copies depuis la Corbeille. La vider est définitif, regardez-les donc d’abord."
+    "failedHint": "Relancez l’analyse pour voir ce qui reste."
   },
   "old": {
     "title": "Cette liste est trop ancienne",

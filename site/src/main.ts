@@ -85,7 +85,7 @@ function mess() {
     const { isClean } = scene;
     setText(until.children[0], `${t('mess.try')} ${app('choose.until')}`);
     // What the bin still holds stands at the button, and is read out together with the result.
-    const inBin = `${app('done.moreInBin', { size: sizes().copy })} ${app('done.emptyBin')}`;
+    const inBin = app('done.moreInBin', { size: sizes().copy });
     setText(until.children[1], inBin);
     until.children[0].classList.toggle('away', isClean);
     until.children[1].classList.toggle('away', !isClean);

@@ -19,7 +19,8 @@
     "scanning": "正在扫描",
     "scanAgain": "重新扫描",
     "tryAgain": "重试",
-    "onlyLook": "有些内容需要您先看一下"
+    "onlyLook": "有些内容需要您先看一下",
+    "onlyPrivate": "请查看“下载”和回收站"
   },
   "window": {
     "minimize": "最小化",
@@ -82,6 +83,14 @@
       "name": "已完成的分支",
       "about": "工作成果已在主分支中的旧分支。"
     },
+    "downloads": {
+      "name": "下载",
+      "about": "“下载”文件夹中的内容。ByteBroom 无法知道您还需要哪些，因此由您决定。"
+    },
+    "recycled": {
+      "name": "回收站",
+      "about": "您或您的应用在这台电脑上删除的内容。在离开回收站之前，它们会一直占用空间。时间从删除当天算起。"
+    },
     "chats": {
       "name": "对话",
       "about": "您以前与 AI 应用的对话。"
@@ -119,6 +128,11 @@
     "stay": "必须保留",
     "nothingThatOldYet": "暂未找到这么早的内容"
   },
+  "headings": {
+    "installers": "安装程序和其他程序",
+    "archives": "压缩包",
+    "other": "其他文件和文件夹"
+  },
   "counts": {
     "branches": {
       "other": "{n} 个分支"
@@ -131,11 +145,15 @@
     },
     "folders": {
       "other": "{n} 个文件夹"
+    },
+    "items": {
+      "other": "{n} 项"
     }
   },
   "item": {
     "changed": "上次更改：{when}",
     "projectChanged": "项目上次更改：{when}",
+    "deleted": "删除时间：{when}",
     "inCopy": "位于副本“{copy}”中",
     "madeBy": "由 {app} 创建",
     "quoted": "“{name}”",
@@ -149,6 +167,8 @@
     "openFolder": "打开文件夹",
     "openFolderNamed": "打开文件夹：“{name}”",
     "openFailed": "无法打开此文件夹。它可能已被移动或删除。",
+    "openBin": "打开回收站",
+    "openBinNamed": "打开回收站：“{name}”",
     "copyQuestion": "复制要问 AI 的问题",
     "copyQuestionNamed": "复制要问 AI 的问题：“{name}”",
     "copied": "已复制，请粘贴给 AI",
@@ -160,7 +180,9 @@
     "showNames": "显示所有名称",
     "moreFiles": "还有更多文件。请打开文件夹查看全部。",
     "finished": "包含成品文件，重新构建无法得到完全相同的文件：",
-    "finishedInside": "其中的依赖包含有成品文件，重新构建无法得到完全相同的文件："
+    "finishedInside": "其中的依赖包含有成品文件，重新构建无法得到完全相同的文件：",
+    "holdsProject": "其中有 Git 项目，里面的工作可能只存在于这里：",
+    "onlyCopy": "这可能是您唯一的一份。请先查看其中的内容。"
   },
   "keep": {
     "edits": "其中有更改没有保存在其他任何地方。",
@@ -177,7 +199,8 @@
     "unchecked": "ByteBroom 未能检查它，为安全起见予以保留。",
     "changed": "它在扫描后发生了更改，因此已保留。重新扫描即可查看它现在的状态。",
     "inUse": "有程序打开了其中的文件。请关闭该程序，然后重试。",
-    "binFull": "回收站空间不足，放不下它。清空回收站之前，请先查看里面的内容，然后重试。",
+    "binFull": "回收站空间不足，放不下它。请在列表的“回收站”中删除不需要的内容，然后重试。",
+    "noBin": "此驱动器的回收站已关闭或无法使用，为安全起见予以保留。",
     "refused": "Git 拒绝移除它，因此予以保留。",
     "failed": "出现问题。其中一部分可能已经不在了。"
   },
@@ -225,7 +248,13 @@
     "temp": {
       "other": "{n} 项临时内容"
     },
+    "downloads": {
+      "other": "“下载”中的 {n} 项"
+    },
     "branches": "其中的工作成果仍保留在这台电脑上或线上的主分支中。",
+    "recycled": {
+      "other": "回收站中的 {n} 项。删除后将无法还原。"
+    },
     "confirm": "删除 {size}",
     "confirmCount": {
       "other": "删除 {n} 项"
@@ -252,6 +281,7 @@
     "full": "全面检查",
     "fullAbout": "还会发送提交信息，以及删除后会丢失的文件的内容。看起来含有密码或密钥的文件不会发送，但这项检查可能会有遗漏。",
     "open": "询问 AI",
+    "notPrivate": "“下载”和回收站中的内容不会发送。",
     "goes": "这些内容会在线发送给您询问的 AI，并计入您在该处的套餐用量，或通过您的 API 密钥计费。",
     "ask": "询问 {app}",
     "asking": "{app} 正在查看您的列表",
@@ -307,7 +337,7 @@
     },
     "nothing": "没有删除任何内容",
     "moreInBin": "另有 {size} 已移到回收站。",
-    "emptyBin": "清空回收站才能释放这部分空间。",
+    "inBin": "它们在回收站中仍占用空间。您可以还原，也可以在列表的“回收站”中查看后永久删除。",
     "drive": "{drive} 可用空间：之前 {before}，现在 {after}",
     "all": "您选择的内容已全部清理。",
     "stopped": {
@@ -319,8 +349,7 @@
     "left": "该文件夹现在位于：“{path}”",
     "back": "返回列表",
     "failed": "清理中途停止了",
-    "failedHint": "重新扫描即可查看还剩下什么。",
-    "lookInBin": "您可以从回收站还原副本。清空回收站后就无法还原了，因此请先查看这些副本。"
+    "failedHint": "重新扫描即可查看还剩下什么。"
   },
   "old": {
     "title": "此列表已过时",

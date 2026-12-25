@@ -95,31 +95,37 @@ pub fn check_unused(folder: &Path) -> Result<()> {
     patiently(|| rename(&other, folder))
 }
 
-/// Fails if a program or library in the folder is running. Windows then refuses to open it for
-/// writing. Nothing is written, so no date changes.
-fn check_nothing_runs(folder: &Path) -> Result<()> {
-    const SHARE_ALL: u32 = 7;
-    const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
-    const SHARING_VIOLATION: i32 = 32;
-    let mut running = Ok(());
+/// Fails if this file, or a program or library in this folder, is running.
+pub fn check_nothing_runs(path: &Path) -> Result<()> {
+    let path = long(path);
+    let mut running = check_not_running(&path);
     // Whether every folder could be read is checked before and after this.
-    visit_files(&long(folder), &HashSet::new(), |file| {
-        if running.is_err() || !can_run(&file.file_name()) {
-            return;
-        }
-        let opened = File::options()
-            .write(true)
-            .share_mode(SHARE_ALL)
-            .custom_flags(OPEN_REPARSE_POINT)
-            .open(file.path());
-        // Any other error, such as for a read-only file, does not mean that it runs.
-        if let Err(error) = opened
-            && error.raw_os_error() == Some(SHARING_VIOLATION)
-        {
-            running = Err(error);
+    visit_files(&path, &HashSet::new(), |file| {
+        if running.is_ok() {
+            running = check_not_running(&file.path());
         }
     });
     running
+}
+
+/// Windows refuses to open a running program for writing. Nothing is written, so no date changes.
+fn check_not_running(file: &Path) -> Result<()> {
+    const SHARE_ALL: u32 = 7;
+    const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const SHARING_VIOLATION: i32 = 32;
+    if !can_run(file.as_os_str()) {
+        return Ok(());
+    }
+    let opened = File::options()
+        .write(true)
+        .share_mode(SHARE_ALL)
+        .custom_flags(OPEN_REPARSE_POINT)
+        .open(file);
+    match opened {
+        Err(error) if error.raw_os_error() == Some(SHARING_VIOLATION) => Err(error),
+        // Any other error, such as for a read-only file, does not mean that it runs.
+        _ => Ok(()),
+    }
 }
 
 fn can_run(file: &OsStr) -> bool {

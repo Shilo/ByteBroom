@@ -1,6 +1,6 @@
 import { bytesOf, type Outcome, type Plan } from './choose';
 import { ago, list, monthName, plural, roundSize, size, visible } from './format';
-import { changedAt, looksFirst, type Group, type Listed, type MinDays, type Project } from './groups';
+import { changedAt, isLeftover, isPrivate, looksFirst, projectName, type Group, type Listed, type MinDays, type Project } from './groups';
 import { t } from './i18n';
 import type { Found } from './search';
 import type { Adviser, App, Drive, Item, Kind } from './model';
@@ -34,9 +34,9 @@ const ADVISERS: Record<Adviser, string> = {
 };
 export const adviserName = (adviser: Adviser) => ADVISERS[adviser];
 
-/** Chats are only shown, so they are never part of the promise in the headline. */
+/** Promises only leftovers. */
 export function headline(view: View): string {
-  const groups = view.groups.filter((group) => group.kind !== 'chats');
+  const groups = view.groups.filter(({ kind }) => isLeftover(kind));
   const free = groups.reduce((sum, group) => sum + group.free, 0);
   if (view.phase === 'failed') return t('header.failed');
   // Only the number changes during and after a scan, so the line never wraps differently.
@@ -45,6 +45,7 @@ export function headline(view: View): string {
   if (view.found.size === 0) return t('header.nothing');
   if (groups.some((group) => group.lookCount > 0)) return t('header.onlyLook');
   if (groups.some((group) => group.freeCount > 0)) return t('header.almostNone');
+  if (view.groups.some(({ kind, freeCount, lookCount }) => isPrivate(kind) && freeCount + lookCount > 0)) return t('header.onlyPrivate');
   // Never "nothing" while the age filter hides something that could go.
   if (view.newer > 0 || view.groups.every((group) => group.items.length === 0))
     return t('header.noneThatOld', { days: view.days });
@@ -94,11 +95,17 @@ export function itemLine(item: Item, now: number, paths: string[] = []): string[
   if (item.kind === 'copies' && item.app) parts.push(t('item.madeBy', { app: APPS[item.app] }));
   if (item.kind === 'chats' && item.count > 0) parts.push(t('counts.chats', plural(item.count)));
   if (item.kind === 'temp' && item.count > 0) parts.push(t('counts.files', plural(item.count)));
+  // Most of them are one file.
+  if (item.kind === 'downloads' && item.count > 1) parts.push(t('counts.files', plural(item.count)));
   const changed = changedAt(item);
-  if (changed !== null)
-    parts.push(t(item.kind === 'packages' ? 'item.projectChanged' : 'item.changed', { when: ago(changed, now) }));
+  const words = item.kind === 'packages' ? 'item.projectChanged' : item.kind === 'recycled' ? 'item.deleted' : 'item.changed';
+  if (changed !== null) parts.push(t(words, { when: ago(changed, now) }));
   return [...parts, ...paths];
 }
+
+/** Where a person knows it from. In the Recycle Bin, Windows gives everything another name. */
+export const placeOf = ({ kind, name, path, projectPath }: Item) =>
+  kind === 'recycled' ? `${projectPath.replace(/\\$/, '')}\\${name}` : path;
 
 export const NAMES_SHOWN = 3;
 
@@ -108,7 +115,7 @@ export function someNames(names: string[], count = names.length): string {
   return list(count > first.length ? [...first, t('item.more')] : first);
 }
 
-/** The names of what needs a look, the packages in a copy with their folder. */
+/** The names of what needs a look, the packages in a copy with their folder. None if that is the item itself. */
 export function lookNames({ newFiles, extras, lookInside = [] }: Listed): string[] {
   // The new files come first in `extras`, and only those belong here.
   if (newFiles > 0) return extras.slice(0, newFiles);
@@ -118,6 +125,8 @@ export function lookNames({ newFiles, extras, lookInside = [] }: Listed): string
 /** Why somebody has to look at it before it can go. */
 export function lookLine(item: Listed): string | null {
   if (!looksFirst(item)) return null;
+  if (item.kind === 'recycled') return t('item.holdsProject');
+  if (item.kind === 'downloads') return t('item.onlyCopy');
   if (item.newFiles === 0) return t('item.finishedInside');
   return item.kind === 'packages' ? t('item.finished') : t('item.newFiles', plural(item.newFiles));
 }
@@ -149,7 +158,7 @@ export function packagesLine(packages: Item[]): string[] {
 
 /** What tells a name apart when it is not under its project. */
 export const whereLine = (item: Item): string[] => [
-  item.project,
+  projectName(item),
   ...(item.copy ? [t('item.inCopy', { copy: item.copy })] : []),
 ];
 
@@ -173,7 +182,7 @@ export function droppedLine(items: Item[]): string {
 }
 
 /** Whether everything can be restored. */
-export const onlyBin = ({ packages, branches }: Plan) => packages.length === 0 && branches.length === 0;
+export const onlyBin = ({ items, copies, temp, downloads }: Plan) => items.length === copies.length + temp.length + downloads.length;
 
 export function reviewTitle(plan: Plan): string {
   const bytes = bytesOf(plan.items);
@@ -204,10 +213,10 @@ export function doneTitle({ freed, binned, gone }: Outcome): string {
   return gone > 0 ? t('done.count', plural(gone)) : t('done.nothing');
 }
 
-/** Emptying the bin is final, so it is suggested only when no copy is in it. */
-export function doneHint({ freed, binned, binnedCopies }: Outcome): string | undefined {
+/** Copies in the bin can hold work, so this sends nobody to empty it without a look at what is there. */
+export function doneHint({ freed, binned }: Outcome): string | undefined {
   if (binned < MB) return undefined;
-  const next = binnedCopies > 0 ? t('done.lookInBin') : t('done.emptyBin');
+  const next = t('done.inBin');
   return freed >= MB ? `${t('done.moreInBin', { size: roundSize(binned) })} ${next}` : next;
 }
 

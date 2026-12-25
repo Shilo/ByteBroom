@@ -1,6 +1,7 @@
 import { t } from './i18n';
+import { projectName } from './groups';
 import type { Item } from './model';
-import { appName, itemName } from './text';
+import { appName, itemName, placeOf } from './text';
 
 /** Where a match starts and ends in a text, for `slice`. */
 export type Mark = [start: number, end: number];
@@ -65,11 +66,11 @@ const rows = new WeakMap<Item, Row>();
 function rowOf(item: Item): Row {
   let row = rows.get(item);
   if (!row) {
-    const names = [itemName(item), item.project, item.copy ?? ''];
+    const names = [itemName(item), projectName(item), item.copy ?? ''];
     row = {
       names: names.map(fold).join('\n'),
       tokens: names.map((name) => ({ name, list: tokensOf(name) })),
-      path: fold(item.path),
+      path: fold(placeOf(item)),
       projectPath: fold(item.projectPath),
       app: item.app ? ` ${fold(appName(item.app))}` : '',
     };
@@ -241,7 +242,7 @@ export function search(items: Item[], typed: string): Found | null {
       const hidden = words.filter((word) => !isShown(word, item, row));
       const inPath = hidden.filter((word) => row.path.includes(word));
       const inProject = hidden.filter((word) => !row.path.includes(word) && row.projectPath.includes(word));
-      return [...(inPath.length > 0 ? [item.path] : []), ...(inProject.length > 0 ? [item.projectPath] : [])];
+      return [...(inPath.length > 0 ? [placeOf(item)] : []), ...(inProject.length > 0 ? [item.projectPath] : [])];
     },
   };
 }

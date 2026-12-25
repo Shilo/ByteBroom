@@ -23,6 +23,8 @@ decide what goes.
 | **Git worktrees**    | Extra project copies left after an agent finishes                |
 | **Git branches**     | Branches whose work is already merged                            |
 | **Temporary files**  | Scratch folders, screenshots, logs, and data of test browsers    |
+| **Downloads**        | Old installers, archives, and other files you downloaded         |
+| **Recycle Bin**      | What was deleted before and still takes up space                 |
 | **Programs**         | Hidden test browsers and servers that a chat left running        |
 | **AI conversations** | Old sessions, threads, and transcripts (planned)                 |
 
@@ -61,6 +63,8 @@ from half a minute to a few minutes, depending on how many folders you have and 
 - **Unsaved work stays safe.** Uncommitted changes, unpushed commits, and items in use are protected. Private files such
   as `.env` go to the Recycle Bin with their copy, so you can get them back.
 - **When in doubt, keep it.** If ByteBroom is unsure about an item, it keeps it and tells you why.
+- **Personal files are your call.** Downloads only go to the Recycle Bin. ByteBroom never counts them, or what is in the
+  bin, as space you can free, and never tells an AI about them.
 - **AI only advises.** A second opinion is optional and can never delete anything. A quick review sends only names,
   sizes, and dates. If you choose a full review, the AI also reads the files that would be lost. ByteBroom leaves out
   files that seem to hold passwords or keys, but it can miss one.

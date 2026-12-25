@@ -49,6 +49,12 @@ export async function openFolder(path: string): Promise<void> {
   await invoke('open_folder', { path });
 }
 
+/** Shows the Recycle Bin of Windows, where things can be looked at and restored. */
+export async function openBin(): Promise<void> {
+  if (sample) return sample.openBin();
+  await invoke('open_bin');
+}
+
 export async function openTerms(): Promise<void> {
   if (sample) return sample.openTerms();
   await invoke('open_terms');

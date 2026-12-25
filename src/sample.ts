@@ -3,7 +3,7 @@
 // 1,700 packages. "many" adds 1,000 items that have to stay. "one" has one project in each group, "new" only new things.
 // Add &update=0.3.0 for a newer version.
 import { packagesInside } from './choose';
-import { changedAt } from './groups';
+import { changedAt, isLeftover, isPrivate } from './groups';
 import type { Adviser, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
 
 const MB = 1024 ** 2;
@@ -86,6 +86,48 @@ function lookFirst(owner: string): Item[] {
   ];
 }
 
+/** What is in the Recycle Bin, as the core describes it. `folder` is where it was before. */
+const recycled = (name: string, folder: string, bytes: number, days: number, more: Partial<Item> = {}): Item =>
+  item('recycled', name, folder.split('\\').at(-1)!, bytes, {
+    projectPath: folder,
+    path: `C:\\$Recycle.Bin\\S-1-5-21\\$R${nextId}`,
+    count: 1,
+    lastChanged: Date.now() - days * DAY,
+    projectChanged: null,
+    ...more,
+  });
+
+const download = (name: string, project: 'installers' | 'archives' | 'other', bytes: number, days: number, more: Partial<Item> = {}): Item =>
+  item('downloads', name, project, bytes, {
+    projectPath: '',
+    path: `C:\\Users\\sam\\Downloads\\${name}`,
+    count: 1,
+    newFiles: Number(project === 'other'),
+    lastChanged: Date.now() - days * DAY,
+    projectChanged: null,
+    ...more,
+  });
+
+const downloads = () => [
+  download('docker-desktop-setup.exe', 'installers', 590 * MB, 64),
+  download('node-v24.msi', 'installers', 31 * MB, 38),
+  download('fonts.zip', 'archives', 84 * MB, 47),
+  download('dataset-2026.tar.gz', 'archives', 1300 * MB, 90),
+  download('tidepool-invoice.pdf', 'other', 2 * MB, 120),
+  download('plum-weather-photos', 'other', 2700 * MB, 210, { count: 412, newFiles: 412 }),
+  download('kettle-api', 'other', 48 * MB, 75, { count: 320, newFiles: 320, keep: 'innerProject' }),
+];
+
+const bin = () => [
+  recycled('harbor-trip.mp4', 'C:\\Users\\sam\\Videos', 4300 * MB, 41),
+  recycled('screen-recordings', 'C:\\Users\\sam\\Videos', 1900 * MB, 72, { count: 38 }),
+  recycled('plum-weather-old', 'C:\\Projects', 640 * MB, 55, { newFiles: 1, extras: ['plum-weather-old'], count: 912 }),
+  recycled('photo-export.zip', 'C:\\Users\\sam\\Downloads', 780 * MB, 33),
+  recycled('setup.exe', 'C:\\Users\\sam\\Downloads', 96 * MB, 12),
+  recycled('login-page-4 (ByteBroom)', 'C:\\Users\\sam\\.t3\\worktrees\\tidepool', 310 * MB, 2, { newFiles: 1, extras: ['login-page-4 (ByteBroom)'], count: 455 }),
+  recycled('notes.txt', 'C:\\Users\\sam\\Desktop', 4000, 90),
+];
+
 const inApp = (app: App, name: string, bytes: number) =>
   item('chats', 'All chats', name, bytes, { app, projectPath: '', path: 'C:\\AppData\\chats', keep: 'onlyInApp' });
 
@@ -126,11 +168,11 @@ export function busyPc(): Item[] {
       item('chats', i % 3 ? `${pick(PROJECTS)}-${i}` : `2026-${String(1 + (i % 12)).padStart(2, '0')}`, i % 3 ? 'Claude Code' : 'Codex',
         random() ** 2 * 190 * MB, { projectPath: '', count: 1 + Math.floor(random() * 60), app: i % 3 ? 'claude' : 'codex' }),
     );
-  items.push(inApp('t3', 'T3 Code', 2100 * MB), inApp('openCode', 'OpenCode', 340 * MB));
+  items.push(...downloads(), ...bin(), inApp('t3', 'T3 Code', 2100 * MB), inApp('openCode', 'OpenCode', 340 * MB));
   // Most of the space is new, so the three ages differ as much as they do on a real PC.
   for (const own of items) {
     const days = (Date.now() - changedAt(own)!) / DAY;
-    if (own.kind !== 'chats') own.bytes = Math.round(own.bytes * (days > 30 ? 0.3 : days > 7 ? 0.75 : 1.6));
+    if (isLeftover(own.kind)) own.bytes = Math.round(own.bytes * (days > 30 ? 0.3 : days > 7 ? 0.75 : 1.6));
   }
   return items.sort(() => random() - 0.5);
 }
@@ -145,6 +187,8 @@ const few = () => [
     { ...inCopy(owner, 'node_modules', 240 * MB, index === 3 ? 'linked' : null), ...recent },
   ]),
   ...lookFirst('tidepool'),
+  ...downloads(),
+  ...bin(),
 ];
 
 /** Each group has one project, and Git has 98 finished branches in it. */
@@ -162,7 +206,7 @@ const many = () => [
 ];
 
 /** Everything that could go is newer than the safest age. */
-const fresh = () => few().map((own) => ({ ...own, lastChanged: Date.now() - 3 * DAY, projectChanged: null }));
+const fresh = () => few().filter(({ kind }) => !isPrivate(kind)).map((own) => ({ ...own, lastChanged: Date.now() - 3 * DAY, projectChanged: null }));
 
 const samples: Record<string, () => Item[]> = {
   few,
@@ -204,8 +248,9 @@ const TROUBLE: Partial<Record<Kind, Partial<Record<number, Keep>>>> = {
   packages: { 2: 'inUse' },
   temp: { 2: 'binFull' },
   copies: { 2: 'changed', 4: 'failed' },
+  recycled: { 2: 'inUse' },
 };
-const ORDER: Kind[] = ['packages', 'temp', 'copies', 'branches'];
+const ORDER: Kind[] = ['recycled', 'packages', 'temp', 'copies', 'downloads', 'branches'];
 
 export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {
   if (sampleName() === 'old') throw 'old';
@@ -221,15 +266,24 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
     const turn = (seen[kind] = (seen[kind] ?? -1) + 1);
     const held = inside.get(id)?.map((own) => results.get(own.id)?.keep).find(Boolean);
     const keep = held ?? TROUBLE[kind]?.[turn] ?? null;
-    const freed = keep === null && kind === 'packages' ? bytes : 0;
-    const binned = keep === null && kind !== 'packages' ? bytes : 0;
+    const isBinned = kind === 'copies' || kind === 'temp' || kind === 'downloads';
+    const freed = keep === null && !isBinned ? bytes : 0;
+    const binned = keep === null && isBinned ? bytes : 0;
     const result = { id, freed, binned, keep, left: keep === 'failed' ? `C:\\Projects\\${name} (ByteBroom)` : null };
     results.set(id, result);
     drives[0].free += freed;
     onEvent({ type: 'cleaned', result });
   }
+  const moved = scanned.filter(({ id }) => results.get(id)?.binned);
   scanned = scanned.filter(({ id }) => results.get(id)?.keep !== null);
-  onEvent({ type: 'done', drives: structuredClone(drives) });
+  // A new number for each, as the core does it.
+  const now = [
+    ...scanned.filter(({ kind }) => kind === 'recycled').map((own) => ({ ...own, id: nextId++ })),
+    ...moved.map(({ kind, name, path, bytes, count }) =>
+      recycled(kind === 'downloads' ? name : `${name} (ByteBroom)`, path.slice(0, path.lastIndexOf('\\')), bytes, 0, { count, newFiles: Number(kind === 'copies'), extras: [name] })),
+  ];
+  scanned = [...scanned.filter(({ kind }) => kind !== 'recycled'), ...now];
+  onEvent({ type: 'done', drives: structuredClone(drives), recycled: now });
 }
 
 export async function stopCleaning(): Promise<void> {
@@ -267,6 +321,10 @@ export async function askAdviser(adviser: Adviser, ids: number[], full: boolean)
 export async function openFolder(path: string): Promise<void> {
   if (path.endsWith('target')) throw 'not a folder';
   console.info('Open folder', path);
+}
+
+export async function openBin(): Promise<void> {
+  console.info('Open the Recycle Bin');
 }
 
 export async function openTerms(): Promise<void> {

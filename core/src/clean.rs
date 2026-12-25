@@ -19,11 +19,11 @@ use crate::git::branches::Branch;
 use crate::git::checkout::Place;
 use crate::git::{Failed, Git};
 use crate::model::{CleanEvent, Cleaned, Item, Keep, Kind};
-use crate::recycle::{Bin, NotMoved, RecycleBin};
+use crate::recycle::{self, Bin, NotMoved, RecycleBin, held};
 use crate::scan;
 use crate::walk::{drives, measure, own_files};
 use delete::delete;
-use set_aside::{SetAside, check_unused, is_missing};
+use set_aside::{SetAside, check_nothing_runs, check_unused, is_missing, long};
 
 type Report<'a> = &'a (dyn Fn(CleanEvent) + Sync);
 
@@ -36,29 +36,38 @@ pub fn run(items: Vec<Item>, stop: &AtomicBool, report: Report) {
 /// Cleans with these AI app folders and this bin.
 pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBool, report: Report) {
     let mut cleaner = Cleaner::new(places, bin);
-    for item in in_order(items) {
+    let items = in_order(items);
+    let empties_bin = items.iter().any(|item| item.kind == Kind::Recycled);
+    for item in items {
         if stop.load(Relaxed) {
             break;
         }
         let result = cleaner.clean(&item);
         report(CleanEvent::Cleaned { result });
     }
+    if empties_bin {
+        recycle::refresh_icon();
+    }
     report(CleanEvent::Done {
         drives: drives::free_space(),
+        recycled: scan::numbered(held::found(&places.bins).items),
     });
 }
 
-/// Packages first, because they free the most and the copies around them get smaller. Items of
-/// one project come one after another, so that it is judged only once.
+/// The bin first, because that makes room in it for what comes later. Then packages, because they
+/// free the most and the copies around them get smaller. Items of one project come one after
+/// another, so that it is judged only once.
 fn in_order(mut items: Vec<Item>) -> Vec<Item> {
     let mut seen = HashSet::new();
     items.retain(|item| seen.insert(item.id));
     let kind = |item: &Item| match item.kind {
-        Kind::Packages => 0,
-        Kind::Temp => 1,
-        Kind::Copies => 2,
-        Kind::Branches => 3,
-        Kind::Chats => 4,
+        Kind::Recycled => 0,
+        Kind::Packages => 1,
+        Kind::Temp => 2,
+        Kind::Copies => 3,
+        Kind::Downloads => 4,
+        Kind::Branches => 5,
+        Kind::Chats => 6,
     };
     items.sort_by(|a, b| (kind(a), &a.path).cmp(&(kind(b), &b.path)));
     items
@@ -120,6 +129,7 @@ impl From<NotMoved> for Stays {
         match reason {
             NotMoved::Full => Keep::BinFull,
             NotMoved::InUse => Keep::InUse,
+            NotMoved::NoBin => Keep::NoBin,
             NotMoved::Failed => Keep::Failed,
         }
         .into()
@@ -147,6 +157,8 @@ impl<'a> Cleaner<'a> {
             (None, Kind::Temp) => self.temp(item),
             (None, Kind::Copies) => self.copy(item),
             (None, Kind::Branches) => self.branch(item),
+            (None, Kind::Downloads) => self.download(item),
+            (None, Kind::Recycled) => self.recycled(item),
             (None, Kind::Chats) => Err(Keep::OnlyInApp.into()),
         };
         let (gone, keep, left) = match outcome {
@@ -207,7 +219,7 @@ impl<'a> Cleaner<'a> {
         check_same(item, ai_apps::temp_again(self.places, folder).as_ref())?;
         let aside = SetAside::new(folder)?;
         let moved = check_holds(&aside.folder, item)
-            .and_then(|()| self.check_room(&aside.folder, item))
+            .and_then(|()| Ok(self.bin.check_room(&aside.folder, item.bytes)?))
             .and_then(|()| self.move_to_bin(&aside.folder, item));
         let gone = moved.map_err(|stays| put_back(aside, stays))?;
 
@@ -247,7 +259,7 @@ impl<'a> Cleaner<'a> {
         let moved = self
             .check_history(&place, &commit)
             .and_then(|()| check_holds(&aside.folder, item))
-            .and_then(|()| self.check_room(&aside.folder, item))
+            .and_then(|()| Ok(self.bin.check_room(&aside.folder, item.bytes)?))
             .and_then(|()| self.move_to_bin(&aside.folder, item));
         let gone = moved.map_err(|stays| put_back(aside, stays))?;
 
@@ -292,6 +304,45 @@ impl<'a> Cleaner<'a> {
         }
     }
 
+    /// Keeps its name all the time, so that Windows can restore it as it was. Windows does not
+    /// recycle what a program has open.
+    fn download(&self, item: &Item) -> Outcome {
+        let path = Path::new(&item.path);
+        check_in_place(path)?;
+        check_same(item, ai_apps::download_again(self.places, path).as_ref())?;
+        check_nothing_runs(path)?;
+        self.bin.check_room(path, item.bytes)?;
+        self.move_to_bin(path, item)
+    }
+
+    /// Deletes for good what is in the bin already. What it was goes before the note about it, so
+    /// that Windows still shows what is left if this stops half way.
+    fn recycled(&self, item: &Item) -> Outcome {
+        let place = Path::new(&item.path);
+        check_in_place(place)?;
+        let now = held::again(&self.places.bins, place);
+        check_same(item, now.as_ref())?;
+        let known = |item: &Item| (item.project_path.clone(), item.name.clone());
+        if now.as_ref().map(known) != Some(known(item)) {
+            return Err(Keep::Changed.into());
+        }
+        let gone = if place.is_dir() {
+            check_unused(place)?;
+            delete_for_good(place)?
+        } else {
+            fs::remove_file(long(place))?;
+            Gone {
+                freed: item.bytes,
+                ..Gone::default()
+            }
+        };
+        if let Some(note) = held::note_of(place) {
+            // Windows does not show a note alone, and leaves some behind itself.
+            let _ = fs::remove_file(note);
+        }
+        Ok(gone)
+    }
+
     fn commit(&self, place: &Place) -> Result<String, Failed> {
         self.git.open(place.own.clone()).commit()
     }
@@ -307,17 +358,9 @@ impl<'a> Cleaner<'a> {
         }
     }
 
-    fn check_room(&self, folder: &Path, item: &Item) -> Result<(), Stays> {
-        if self.bin.has_room(folder, item.bytes) {
-            Ok(())
-        } else {
-            Err(Keep::BinFull.into())
-        }
-    }
-
-    fn move_to_bin(&self, folder: &Path, item: &Item) -> Outcome {
-        let taken = match self.bin.take(folder, item.bytes) {
-            Ok(()) if !is_missing(folder) => Err(NotMoved::Failed),
+    fn move_to_bin(&self, path: &Path, item: &Item) -> Outcome {
+        let taken = match self.bin.take(path, item.bytes) {
+            Ok(()) if !is_missing(path) => Err(NotMoved::Failed),
             taken => taken,
         };
         taken?;

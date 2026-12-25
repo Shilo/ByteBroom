@@ -1,6 +1,6 @@
 // Mirrors core/src/model.rs. Change both together.
 
-export type Kind = 'packages' | 'copies' | 'temp' | 'branches' | 'chats';
+export type Kind = 'packages' | 'copies' | 'temp' | 'branches' | 'downloads' | 'recycled' | 'chats';
 export type App = 't3' | 'claude' | 'codex' | 'openCode';
 export type Keep =
   | 'edits'
@@ -17,6 +17,7 @@ export type Keep =
   | 'changed'
   | 'inUse'
   | 'binFull'
+  | 'noBin'
   | 'refused'
   | 'failed';
 
@@ -83,4 +84,5 @@ export interface Review {
   unasked: number;
 }
 
-export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[] };
+/** `recycled` is what is in the Recycle Bin now. */
+export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[]; recycled: Item[] };

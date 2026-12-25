@@ -25,6 +25,7 @@ use std::time::{Duration, Instant, SystemTime};
 use crate::ai_apps::{self, Places};
 use chats::Chats;
 use details::details;
+pub(crate) use details::own_id;
 use judge::{Case, Family, families, started};
 use reach::Reach;
 use shown::{Row, Shown, Stays, Stopped, What};

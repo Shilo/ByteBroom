@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;
 use std::process::Command;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -10,9 +11,13 @@ use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::{BHID_EnumItems, IEnumShellItems, IShellItem2, SIGDN_FILESYSPATH};
 use windows::core::Interface;
 
+use super::held::Bins;
 use super::room::{Settings, decide};
 use super::*;
-use crate::walk::measure;
+use crate::ai_apps::Places;
+use crate::clean;
+use crate::model::CleanEvent;
+use crate::walk::{self, Size};
 
 const MB: u64 = 1024 * 1024;
 const GB: u64 = 1024 * MB;
@@ -40,7 +45,8 @@ fn never_uses_a_bin_that_is_off() {
         off: true,
         ..settings()
     };
-    assert_eq!(decide(off, 0, 0), Err(NotMoved::Failed));
+    // Not "full", or a person would empty it for nothing.
+    assert_eq!(decide(off, 0, 0), Err(NotMoved::NoBin));
 }
 
 #[test]
@@ -66,10 +72,11 @@ fn a_policy_can_only_lower_the_limit() {
 }
 
 #[test]
-fn has_room_follows_the_size() {
+fn the_room_follows_the_size() {
     let dir = tempfile::tempdir().unwrap();
-    assert!(!RecycleBin.has_room(dir.path(), u64::MAX));
-    assert!(!RecycleBin.has_room(&dir.path().join("missing"), 0));
+    let room = |folder: &Path, bytes| RecycleBin.check_room(folder, bytes);
+    assert_eq!(room(dir.path(), u64::MAX), Err(NotMoved::Full));
+    assert_eq!(room(&dir.path().join("missing"), 0), Err(NotMoved::Failed));
 }
 
 #[test]
@@ -82,9 +89,11 @@ fn refuses_what_windows_could_take_for_another_folder() {
     fs::create_dir(&dotted).unwrap();
     fs::write(dir.path().join("file"), "").unwrap();
 
-    for name in ["link", "file", "missing"] {
+    for name in ["link", "missing"] {
         assert_eq!(ordinary_path(&dir.path().join(name)), None, "{name}");
     }
+    let file = dir.path().join("file");
+    assert_eq!(ordinary_path(&file), drives::real_path(&file));
     assert_eq!(ordinary_path(&dotted), None);
     assert_eq!(ordinary_path(&real), drives::real_path(&real));
 }
@@ -186,7 +195,11 @@ impl Drop for Yard {
     fn drop(&mut self) {
         for Entry { place, .. } in self.mine() {
             println!("removing {}", place.display());
-            fs::remove_dir_all(&place).unwrap();
+            if place.is_dir() {
+                fs::remove_dir_all(&place).unwrap();
+            } else {
+                fs::remove_file(&place).unwrap();
+            }
             fs::remove_file(info_file(&place)).unwrap();
         }
     }
@@ -218,7 +231,7 @@ pub(crate) fn junction(link: &Path, target: &Path) {
     assert!(made.status.success());
 }
 
-/// Uses Explorer's own "Restore" on one entry, and says whether the folder came back.
+/// Uses Explorer's own "Restore" on one entry, and says whether it came back.
 fn restore(entry: &Entry) -> bool {
     let script = "(New-Object -ComObject Shell.Application).NameSpace(10).Items() | \
         Where-Object Path -eq $env:ENTRY | ForEach-Object { $_.InvokeVerb('undelete') }";
@@ -235,10 +248,22 @@ fn restore(entry: &Entry) -> bool {
     assert!(!entry.place.exists());
     // Windows leaves it behind after a restore.
     let _ = fs::remove_file(info_file(&entry.place));
-    long(&entry.from).is_dir()
+    long(&entry.from).exists()
 }
 
-/// Moves a folder to the real bin and back, and checks that nothing in it changed.
+/// Also of a single file.
+fn measure(path: &Path, skip: &HashSet<PathBuf>) -> Size {
+    let meta = fs::symlink_metadata(path).unwrap();
+    let mut size = Size::default();
+    if meta.is_dir() {
+        size = walk::measure(path, skip);
+    } else {
+        size.add_file(&meta);
+    }
+    size
+}
+
+/// Moves something to the real bin and back, and checks that nothing in it changed.
 fn there_and_back(yard: &Yard, folder: &Path) {
     let before = measure(&long(folder), &HashSet::new());
     assert!(before.files > 0 && before.unreadable.is_empty());
@@ -305,6 +330,78 @@ fn moves_awkward_folders_that_explorer_can_restore() {
 
 #[test]
 #[ignore = "uses the real Recycle Bin"]
+fn moves_awkward_files_that_explorer_can_restore() {
+    let yard = Yard::new();
+    let deep = [&*"d".repeat(100); 3].join(r"\");
+    fs::create_dir_all(long(&yard.root.join(&deep))).unwrap();
+    // Windows itself moves these folders along when a person deletes the page in Explorer.
+    let others = ["page_files", "page.files"].map(|name| yard.folder(name));
+    for name in [
+        "letter.pdf",
+        "no-end",
+        ".env",
+        "setup.exe",
+        "photos.zip",
+        "page.html",
+        "ünï & 100% [x] 'q' 日本 $R.tar.gz",
+        &format!(r"{deep}\file.zip"),
+    ] {
+        let file = yard.root.join(name);
+        fs::write(long(&file), [7; 1000]).unwrap();
+        there_and_back(&yard, &file);
+        assert_eq!(fs::read(long(&file)).unwrap(), [7; 1000], "{name}");
+    }
+
+    // A shortcut goes itself, not what it leads to.
+    let target = yard.root.join("letter.pdf");
+    let shortcut = yard.root.join("letter.lnk");
+    let script = "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:LINK); \
+        $s.TargetPath = $env:TARGET; $s.Save()";
+    let made = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .envs([("LINK", &shortcut), ("TARGET", &target)])
+        .status();
+    assert!(made.unwrap().success());
+    there_and_back(&yard, &shortcut);
+    assert!(target.exists());
+
+    let guarded = yard.root.join("read-only.zip");
+    fs::write(&guarded, "x").unwrap();
+    let set = Command::new("attrib").arg("+R").arg(&guarded).status();
+    assert!(set.unwrap().success());
+    there_and_back(&yard, &guarded);
+    let set = Command::new("attrib").arg("-R").arg(&guarded).status();
+    assert!(set.unwrap().success());
+
+    assert!(others.iter().all(|folder| folder.join("sub/z").exists()));
+    yard.same_others();
+}
+
+#[test]
+#[ignore = "uses the real Recycle Bin"]
+fn leaves_a_file_in_use_in_place() {
+    let yard = Yard::new();
+    for share in [0, 1, 7] {
+        let file = yard.root.join(format!("used-{share}.zip"));
+        fs::write(&file, "x").unwrap();
+        let handle = OpenOptions::new().read(true).share_mode(share).open(&file);
+        let answer = RecycleBin.take(&file, 1);
+        drop(handle.unwrap());
+        // Another program that lets everyone delete the file expects that this happens.
+        if answer.is_ok() {
+            assert_eq!(share, 7);
+            assert!(restore(&yard.mine()[0]));
+        } else {
+            assert_eq!(answer, Err(NotMoved::InUse), "{share}");
+        }
+        assert!(file.exists());
+    }
+    assert_eq!(yard.mine(), []);
+    yard.same_others();
+}
+
+#[test]
+#[ignore = "uses the real Recycle Bin"]
 fn leaves_a_folder_in_use_complete_and_in_place() {
     const FOLDERS_TOO: u32 = 0x0200_0000;
     let yard = Yard::new();
@@ -346,9 +443,67 @@ fn windows_deletes_nothing_where_there_is_no_bin() {
     assert!(network.is_dir(), "this PC does not share its drives");
 
     assert_eq!(shell::recycle(&network), Err(NotMoved::Failed));
-    assert_eq!(RecycleBin.take(&network, 0), Err(NotMoved::Failed));
-    assert!(!RecycleBin.has_room(&network, 0));
+    assert_eq!(RecycleBin.take(&network, 0), Err(NotMoved::NoBin));
+    assert_eq!(RecycleBin.check_room(&network, 0), Err(NotMoved::NoBin));
     assert_eq!(measure(&folder, &HashSet::new()), before);
+}
+
+#[test]
+#[ignore = "uses the real Recycle Bin"]
+fn lists_what_windows_lists_and_makes_room_by_deleting_it() {
+    let yard = Yard::new();
+    let folder = yard.folder("gone");
+    let bytes = measure(&folder, &HashSet::new()).bytes;
+    assert_eq!(RecycleBin.take(&folder, bytes), Ok(()));
+
+    let all = Bins::of_this_user();
+    let mut ours: Vec<_> = held::found(&all)
+        .items
+        .iter()
+        .map(|item| Entry {
+            from: Path::new(&item.project_path).join(&item.name),
+            place: PathBuf::from(&item.path),
+        })
+        .collect();
+    ours.sort();
+    let theirs = entries();
+    // No names, because those of the owner are private.
+    println!("{} entries, Windows shows {}", ours.len(), theirs.len());
+    assert!(ours == theirs);
+
+    let places = Places {
+        home: yard.root.join("no-home"),
+        temp: yard.root.join("no-temp"),
+        downloads: None,
+        bins: Bins {
+            only: Some(yard.root.clone()),
+            ..all
+        },
+    };
+    let mine = held::found(&places.bins).items;
+    let [item] = &mine[..] else {
+        panic!("not one entry: {mine:?}");
+    };
+    assert_eq!((item.name.as_str(), item.bytes), ("gone", bytes));
+    let drive = folder.ancestors().last().unwrap();
+    let held = room::held_bytes(drive).unwrap();
+    let results = Mutex::new(Vec::new());
+    clean::run_in(
+        mine.clone(),
+        &places,
+        &RecycleBin,
+        &AtomicBool::new(false),
+        &|event| results.lock().unwrap().push(event),
+    );
+    let results = results.into_inner().unwrap();
+    let CleanEvent::Cleaned { result } = &results[0] else {
+        panic!("{results:?}");
+    };
+    assert_eq!((result.keep, result.freed), (None, bytes));
+    // Windows counts what is there, so there is room at once.
+    assert_eq!(room::held_bytes(drive).unwrap(), held - bytes);
+    assert_eq!(yard.mine(), []);
+    yard.same_others();
 }
 
 #[test]

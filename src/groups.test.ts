@@ -26,7 +26,7 @@ const item = (more: Partial<Item>): Item => ({
 
 test('groups always come in the same order, also when empty', () => {
   expect(groupItems([]).map((group) => group.kind)).toEqual(KINDS);
-  expect(groupItems([item({ kind: 'chats' })]).map((group) => group.items.length)).toEqual([0, 0, 0, 0, 1]);
+  expect(groupItems([item({ kind: 'chats' })]).map((group) => group.items.length)).toEqual([0, 0, 0, 0, 0, 0, 1]);
 });
 
 test('an item that has to stay is counted but never as free space', () => {
@@ -99,9 +99,16 @@ test('copies are sorted by the size with their packages', () => {
   expect(one.projects[0].items.map(({ name }) => name)).toEqual(['small', 'big']);
 });
 
-test('chats, what has to stay, and what needs a look first are not free', () => {
-  const items = [item({ bytes: 5 }), item({ keep: 'edits' }), item({ newFiles: 1 }), item({ kind: 'chats' })];
-  expect(freeBytes(items)).toBe(5);
+test('chats, private things, what has to stay, and what needs a look first are not free', () => {
+  const others = [{ keep: 'edits' }, { newFiles: 1 }, { kind: 'chats' }, { kind: 'recycled' }, { kind: 'downloads' }] as const;
+  expect(freeBytes([item({ bytes: 5 }), ...others.map(item)])).toBe(5);
+});
+
+test('Downloads has a heading for each group that the core knows', () => {
+  const downloads = ['installers', 'archives', 'other'].map((project, index) =>
+    item({ kind: 'downloads', project, projectPath: '', bytes: 30 - index }));
+  const names = groupItems(downloads).find(({ kind }) => kind === 'downloads')!.projects.map(({ name }) => name);
+  expect(names).toEqual(['Installers and programs', 'Archives', 'Other files and folders']);
 });
 
 test('a project with something big to look at first is not hidden at the end', () => {

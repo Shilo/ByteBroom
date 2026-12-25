@@ -17,7 +17,7 @@ export async function scan(report: (event: ScanEvent) => void) {
 
 export {
   clean, stopCleaning, findAdvisers, setKey, askAdviser,
-  openFolder, openTerms, findUpdate, openDownload,
+  openFolder, openBin, openTerms, findUpdate, openDownload,
 } from '../../../src/sample';
 export { lookAtPrograms, stopPrograms } from '../../../src/programs-sample';
 

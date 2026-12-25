@@ -21,7 +21,8 @@
     "scanning": "Scan läuft",
     "scanAgain": "Neu scannen",
     "tryAgain": "Erneut versuchen",
-    "onlyLook": "Einiges musst du dir erst ansehen"
+    "onlyLook": "Einiges musst du dir erst ansehen",
+    "onlyPrivate": "Sieh dir Downloads und den Papierkorb an"
   },
   "window": {
     "minimize": "Minimieren",
@@ -90,6 +91,14 @@
       "name": "Fertige Branches",
       "about": "Alte Arbeitsstände, die schon im Haupt-Branch sind."
     },
+    "downloads": {
+      "name": "Downloads",
+      "about": "Was in deinem Downloads-Ordner liegt. ByteBroom kann nicht wissen, was du davon noch brauchst, also entscheidest du."
+    },
+    "recycled": {
+      "name": "Papierkorb",
+      "about": "Was du oder deine Apps auf diesem PC gelöscht haben. Es belegt Platz, bis es aus dem Papierkorb verschwindet. Das Alter zählt ab dem Tag, an dem es gelöscht wurde."
+    },
     "chats": {
       "name": "Chats",
       "about": "Deine bisherigen Unterhaltungen mit KI-Apps."
@@ -130,6 +139,11 @@
     "stay": "Muss bleiben",
     "nothingThatOldYet": "Noch nichts so Altes"
   },
+  "headings": {
+    "installers": "Installationsdateien und Programme",
+    "archives": "Archive",
+    "other": "Andere Dateien und Ordner"
+  },
   "counts": {
     "branches": {
       "one": "{n} Branch",
@@ -146,11 +160,16 @@
     "folders": {
       "one": "{n} Ordner",
       "other": "{n} Ordner"
+    },
+    "items": {
+      "one": "{n} Element",
+      "other": "{n} Elemente"
     }
   },
   "item": {
     "changed": "Zuletzt {when} geändert",
     "projectChanged": "Projekt zuletzt {when} geändert",
+    "deleted": "{when} gelöscht",
     "inCopy": "In der Kopie „{copy}“",
     "madeBy": "Angelegt von {app}",
     "quoted": "„{name}“",
@@ -165,6 +184,8 @@
     "openFolder": "Ordner öffnen",
     "openFolderNamed": "Ordner öffnen: „{name}“",
     "openFailed": "Dieser Ordner konnte nicht geöffnet werden. Vielleicht wurde er verschoben oder gelöscht.",
+    "openBin": "Papierkorb öffnen",
+    "openBinNamed": "Papierkorb öffnen: „{name}“",
     "copyQuestion": "Frage für KI kopieren",
     "copyQuestionNamed": "Frage für KI kopieren: „{name}“",
     "copied": "Kopiert. Jetzt einfügen",
@@ -177,7 +198,9 @@
     "showNames": "Alle Namen anzeigen",
     "moreFiles": "Es gibt noch mehr. Öffne den Ordner, um alle zu sehen.",
     "finished": "Enthält fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:",
-    "finishedInside": "Die Pakete darin enthalten fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:"
+    "finishedInside": "Die Pakete darin enthalten fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:",
+    "holdsProject": "Enthält ein Git-Projekt. Arbeit darin gibt es vielleicht nur hier:",
+    "onlyCopy": "Das ist vielleicht deine einzige Kopie. Sieh dir erst an, was darin ist."
   },
   "keep": {
     "edits": "Enthält Änderungen, die nirgendwo sonst gespeichert sind.",
@@ -194,7 +217,8 @@
     "unchecked": "ByteBroom konnte das nicht prüfen, deshalb bleibt es sicherheitshalber.",
     "changed": "Hat sich nach dem Scan geändert und wurde deshalb nicht gelöscht. Scanne neu, um den aktuellen Stand zu sehen.",
     "inUse": "Ein Programm hat eine Datei darin geöffnet. Schließe das Programm und versuche es erneut.",
-    "binFull": "Im Papierkorb ist dafür kein Platz. Sieh dir an, was darin liegt, bevor du ihn leerst, und versuche es dann erneut.",
+    "binFull": "Im Papierkorb ist dafür kein Platz. Lösche in der Liste unter „Papierkorb“, was du nicht brauchst, und versuche es dann erneut.",
+    "noBin": "Der Papierkorb ist für dieses Laufwerk ausgeschaltet oder nicht nutzbar, daher bleibt es sicherheitshalber hier.",
     "refused": "Git wollte das nicht entfernen, deshalb bleibt es.",
     "failed": "Etwas ist schiefgegangen. Ein Teil davon ist vielleicht schon weg."
   },
@@ -251,7 +275,15 @@
       "one": "{n} temporäres Element",
       "other": "{n} temporäre Elemente"
     },
+    "downloads": {
+      "one": "{n} Element aus Downloads",
+      "other": "{n} Elemente aus Downloads"
+    },
     "branches": "Die Arbeit darin bleibt im Haupt-Branch, auf diesem PC oder online.",
+    "recycled": {
+      "one": "{n} Element im Papierkorb. Danach kannst du es nicht wiederherstellen.",
+      "other": "{n} Elemente im Papierkorb. Danach kannst du sie nicht wiederherstellen."
+    },
     "confirm": "{size} löschen",
     "confirmCount": {
       "one": "{n} Element löschen",
@@ -282,6 +314,7 @@
     "full": "Gründliche Prüfung",
     "fullAbout": "Schickt auch Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
     "open": "Eine KI fragen",
+    "notPrivate": "Was in Downloads und im Papierkorb liegt, wird nicht gesendet.",
     "goes": "Das geht online an die KI, die du fragst. Es wird dort auf deinen Tarif angerechnet oder über deinen API-Schlüssel abgerechnet.",
     "ask": "{app} fragen",
     "asking": "{app} sieht sich deine Liste an",
@@ -345,7 +378,7 @@
     },
     "nothing": "Es wurde nichts gelöscht",
     "moreInBin": "Weitere {size} liegen im Papierkorb.",
-    "emptyBin": "Leere den Papierkorb, um diesen Platz freizugeben.",
+    "inBin": "Dort belegt es noch Platz. Du kannst es wiederherstellen oder es dir in der Liste unter „Papierkorb“ ansehen und endgültig löschen.",
     "drive": "{drive} vorher {before} frei, jetzt {after}",
     "all": "Alles, was du ausgewählt hast, ist aufgeräumt.",
     "stopped": {
@@ -359,8 +392,7 @@
     "left": "Der Ordner ist jetzt hier: „{path}“",
     "back": "Zurück zur Liste",
     "failed": "Aufräumen vorzeitig abgebrochen",
-    "failedHint": "Scanne neu, um zu sehen, was noch da ist.",
-    "lookInBin": "Du kannst Kopien aus dem Papierkorb wiederherstellen. Ihn zu leeren ist endgültig, sieh sie dir also vorher an."
+    "failedHint": "Scanne neu, um zu sehen, was noch da ist."
   },
   "old": {
     "title": "Diese Liste ist zu alt",

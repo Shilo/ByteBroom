@@ -7,7 +7,7 @@ AI-assisted development leaves data behind: every agent session can create a wor
 The flow is scan, review, confirm, delete. Scanning is read-only and nothing is deleted without the user's confirmation. An optional AI review can give a second opinion on selected items, but it only advises.
 Quality bar: extremely safe, stable, and easy for someone who is not a Git expert, with strong defaults and few settings. Losing a user's work is the worst possible failure, so when ByteBroom is unsure, it keeps the item and says why.
 
-Status: scans and cleans packages, project copies, temporary files, and finished branches, and stops test browsers and servers left running; chats are only shown. Debug builds clean only the folder in `BYTEBROOM_ONLY` and stop only programs of `cargo run --example leftovers`. Stack, UI, deletion rules, and scope are decided in docs/research-spike.md; ask before changing them.
+Status: scans and cleans packages, project copies, temporary files, finished branches, Downloads, and the Recycle Bin, and stops test browsers and servers left running; chats are only shown. Debug builds clean only the folder in `BYTEBROOM_ONLY` and stop only programs of `cargo run --example leftovers`. Stack, UI, deletion rules, and scope are decided in docs/research-spike.md; ask before changing them.
 
 ## Read when needed
 

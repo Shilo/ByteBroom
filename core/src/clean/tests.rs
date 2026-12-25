@@ -7,16 +7,17 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tempfile::TempDir;
-
 use super::*;
 use crate::model::Event;
+use crate::recycle::held::Bins;
+use crate::recycle::held::tests::Pretend;
+use crate::recycle::tests::junction;
 use crate::scan::tests::{Lab, of, set_time};
-use set_aside::long;
+use set_aside::{long, patiently};
 
 struct FakeBin {
-    folder: TempDir,
-    room: bool,
+    folder: Pretend,
+    room: Result<(), NotMoved>,
     refuse: Option<NotMoved>,
     /// Runs when the bin gets the folder, before it takes or refuses it.
     meanwhile: Box<dyn Fn(&Path) + Sync + Send>,
@@ -24,8 +25,8 @@ struct FakeBin {
 }
 
 impl Bin for FakeBin {
-    fn has_room(&self, folder: &Path, _bytes: u64) -> bool {
-        assert!(folder.is_dir());
+    fn check_room(&self, path: &Path, _bytes: u64) -> Result<(), NotMoved> {
+        assert!(path.exists());
         self.room
     }
 
@@ -35,7 +36,10 @@ impl Bin for FakeBin {
             return Err(reason);
         }
         let mut taken = self.taken.lock().unwrap();
-        fs::rename(folder, self.folder.path().join(taken.len().to_string())).unwrap();
+        let key = taken.len().to_string();
+        let place = self.folder.path(&format!("$R{key}"));
+        patiently(|| fs::rename(folder, &place)).unwrap();
+        self.folder.note(&key, folder.to_str().unwrap());
         taken.push(bytes);
         Ok(())
     }
@@ -44,8 +48,8 @@ impl Bin for FakeBin {
 impl FakeBin {
     fn new() -> FakeBin {
         FakeBin {
-            folder: tempfile::tempdir().unwrap(),
-            room: true,
+            folder: Pretend::new(),
+            room: Ok(()),
             refuse: None,
             meanwhile: Box::new(|_| {}),
             taken: Mutex::default(),
@@ -67,7 +71,7 @@ impl FakeBin {
     }
 
     fn path(&self, path: &str) -> PathBuf {
-        self.folder.path().join(path)
+        self.folder.path(path)
     }
 
     fn is_empty(&self) -> bool {
@@ -99,6 +103,8 @@ impl Lab {
         Places {
             home: self.path("home"),
             temp: self.path("temp"),
+            downloads: Some(self.path("downloads")),
+            bins: Bins::default(),
         }
     }
 
@@ -124,19 +130,11 @@ impl Lab {
     }
 
     fn clean_until(&self, items: &[Item], bin: &FakeBin, stop: &AtomicBool) -> Vec<Cleaned> {
-        let events = Mutex::new(Vec::new());
-        run_in(items.to_vec(), &self.places(), bin, stop, &|event| {
-            events.lock().unwrap().push(event);
-        });
-        let mut events = events.into_inner().unwrap();
-        assert!(matches!(events.pop(), Some(CleanEvent::Done { .. })));
-        events
-            .into_iter()
-            .map(|event| match event {
-                CleanEvent::Cleaned { result } => result,
-                CleanEvent::Done { .. } => panic!("done twice"),
-            })
-            .collect()
+        let places = Places {
+            bins: bin.folder.bins.clone(),
+            ..self.places()
+        };
+        clean_with(items, &places, bin, stop).0
     }
 
     fn clean_one(&self, item: &Item, bin: &FakeBin) -> Cleaned {
@@ -176,6 +174,28 @@ impl Lab {
             })
             .count()
     }
+}
+
+/// Also returns what is in the bin afterwards, as the window gets it.
+fn clean_with(
+    items: &[Item],
+    places: &Places,
+    bin: &FakeBin,
+    stop: &AtomicBool,
+) -> (Vec<Cleaned>, Vec<Item>) {
+    let events = Mutex::new(Vec::new());
+    run_in(items.to_vec(), places, bin, stop, &|event| {
+        events.lock().unwrap().push(event);
+    });
+    let mut events = events.into_inner().unwrap();
+    let Some(CleanEvent::Done { recycled, .. }) = events.pop() else {
+        panic!("not done");
+    };
+    let results = events.into_iter().map(|event| match event {
+        CleanEvent::Cleaned { result } => result,
+        CleanEvent::Done { .. } => panic!("done twice"),
+    });
+    (results.collect(), recycled)
 }
 
 /// Runs all cases at once, because each one waits for Git most of the time.
@@ -474,11 +494,14 @@ fn a_copy_goes_to_the_bin_whole_and_only_its_packages_are_deleted() {
         ("package.json", "{}"),
         ("Windows/tool", "x"),
     ] {
-        assert_eq!(fs::read_to_string(bin.path("0").join(file)).unwrap(), text);
+        assert_eq!(
+            fs::read_to_string(bin.path("$R0").join(file)).unwrap(),
+            text
+        );
     }
-    assert!(bin.path("0/scratch/empty").is_dir());
-    assert!(!bin.path("0/node_modules").exists());
-    assert!(!bin.path("0/tool/target").exists());
+    assert!(bin.path("$R0/scratch/empty").is_dir());
+    assert!(!bin.path("$R0/node_modules").exists());
+    assert!(!bin.path("$R0/tool/target").exists());
 
     assert!(!lab.knows("copy") && lab.has_branch("copy"));
     assert!(lab.knows("second") && lab.knows("missing"));
@@ -549,12 +572,17 @@ fn a_copy_stays_when_the_bin_has_no_room() {
     let lab = Lab::new();
     lab.copy("copy");
     let copy = find(&lab.aged(), Kind::Copies, "copy");
-    let bin = FakeBin {
-        room: false,
-        ..FakeBin::new()
-    };
-    assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(Keep::BinFull));
-    assert_eq!(find(&lab.look(), Kind::Copies, "copy").keep, None);
+    for (reason, keep) in [
+        (NotMoved::Full, Keep::BinFull),
+        (NotMoved::NoBin, Keep::NoBin),
+    ] {
+        let bin = FakeBin {
+            room: Err(reason),
+            ..FakeBin::new()
+        };
+        assert_eq!(kept(&lab.clean_one(&copy, &bin)), stays(keep));
+        assert_eq!(find(&lab.look(), Kind::Copies, "copy").keep, None);
+    }
 }
 
 #[test]
@@ -562,6 +590,7 @@ fn a_copy_comes_back_when_the_bin_refuses() {
     let reasons = [
         (NotMoved::Full, Keep::BinFull),
         (NotMoved::InUse, Keep::InUse),
+        (NotMoved::NoBin, Keep::NoBin),
         (NotMoved::Failed, Keep::Failed),
     ];
     each(reasons, |(reason, keep)| {
@@ -652,7 +681,7 @@ fn says_so_when_git_does_not_forget_the_copy() {
         let result = lab.clean_one(&copy, &bin);
         let expected = (Some(Keep::Refused), 0, copy.bytes, None);
         assert_eq!(kept(&result), expected);
-        assert!(bin.path("0/package.json").exists() && lab.knows("copy"));
+        assert!(bin.path("$R0/package.json").exists() && lab.knows("copy"));
         assert_eq!(lab.path("copy").exists(), !lock);
     }
 }
@@ -987,7 +1016,7 @@ fn a_temporary_folder_comes_back_when_the_bin_refuses() {
     lab.write("home/.t3/userdata/logs/a.log", "x");
     let item = find(&lab.aged(), Kind::Temp, "logs");
     let full = FakeBin {
-        room: false,
+        room: Err(NotMoved::Full),
         ..FakeBin::new()
     };
     assert_eq!(kept(&lab.clean_one(&item, &full)), stays(Keep::BinFull));
@@ -1201,6 +1230,392 @@ fn never_runs_a_hook_or_a_configured_program() {
     assert!(marker.exists());
 }
 
+// Downloads
+
+#[test]
+fn downloads_go_to_the_bin_under_their_own_names() {
+    let lab = Lab::new();
+    lab.write("downloads/setup.exe", "x");
+    lab.write("downloads/page.html", "x");
+    lab.write("downloads/page_files/a", "xx");
+    lab.write("downloads/page_files/sub/b", "xx");
+    lab.write("downloads/other", "x");
+    let mut items = lab.aged();
+    assert_eq!(items.len(), 4);
+    items.retain(|item| item.name != "other" && item.name != "page_files");
+
+    let bin = FakeBin::new();
+    for result in lab.clean(&items, &bin) {
+        assert_eq!(kept(&result), (None, 0, 1, None));
+    }
+    // What belongs to a page is a thing of its own, and nobody chose it.
+    assert!(lab.path("downloads/page_files/sub/b").exists());
+    assert!(lab.path("downloads/other").exists());
+    let folder = find(&lab.look(), Kind::Downloads, "page_files");
+    assert_eq!(kept(&lab.clean_one(&folder, &bin)), (None, 0, 4, None));
+
+    let mut seen: Vec<_> = bin
+        .folder
+        .items()
+        .iter()
+        .map(|item| Path::new(&item.project_path).join(&item.name))
+        .collect();
+    seen.sort();
+    let wanted = ["page.html", "page_files", "setup.exe"];
+    let wanted = wanted.map(|name| lab.path("downloads").join(name));
+    assert_eq!(seen, wanted);
+}
+
+#[test]
+fn a_download_that_changed_after_the_scan_stays() {
+    type Change = fn(&Lab);
+    let changes: [(&str, &str, Keep, Change); 9] = [
+        ("all of it is a link now", "a.zip", Keep::Changed, |lab| {
+            patiently(|| fs::rename(lab.path("downloads"), lab.path("moved"))).unwrap();
+            lab.junction("downloads", "moved");
+        }),
+        ("gone", "a.zip", Keep::Changed, |lab| {
+            patiently(|| fs::remove_file(lab.path("downloads/a.zip"))).unwrap();
+        }),
+        ("another size", "a.zip", Keep::Changed, |lab| {
+            lab.write("downloads/a.zip", "xy");
+            set_time(&lab.path("downloads/a.zip"), old());
+        }),
+        ("another date", "a.zip", Keep::Changed, |lab| {
+            let later = old() + Duration::from_secs(1);
+            set_time(&lab.path("downloads/a.zip"), later);
+        }),
+        ("written just now", "a.zip", Keep::Busy, |lab| {
+            lab.write("downloads/a.zip", "y");
+        }),
+        ("a folder now", "a.zip", Keep::Changed, |lab| {
+            patiently(|| fs::remove_file(lab.path("downloads/a.zip"))).unwrap();
+            lab.write("downloads/a.zip/a", "x");
+            set_time(&lab.path("downloads/a.zip/a"), old());
+        }),
+        ("a link now", "folder", Keep::Changed, |lab| {
+            patiently(|| fs::rename(lab.path("downloads/folder"), lab.path("moved"))).unwrap();
+            lab.junction("downloads/folder", "moved");
+        }),
+        ("new empty file", "folder", Keep::Changed, |lab| {
+            lab.write("downloads/folder/new", "");
+            set_time(&lab.path("downloads/folder/new"), old());
+        }),
+        ("a Git project now", "folder", Keep::InnerProject, |lab| {
+            lab.git("downloads/folder", &["init", "-q", "inner"]);
+        }),
+    ];
+    each(changes, |(case, name, keep, change)| {
+        let lab = Lab::new();
+        lab.write("downloads/a.zip", "x");
+        lab.write("downloads/folder/a", "x");
+        let item = find(&lab.aged(), Kind::Downloads, name);
+        assert_eq!(item.keep, None);
+        change(&lab);
+        let bin = FakeBin::new();
+        assert_eq!(kept(&lab.clean_one(&item, &bin)), stays(keep), "{case}");
+        assert!(bin.is_empty(), "{case}");
+    });
+}
+
+#[test]
+fn a_download_stays_when_the_bin_cannot_take_it() {
+    for (reason, keep) in [
+        (NotMoved::Full, Keep::BinFull),
+        (NotMoved::NoBin, Keep::NoBin),
+        (NotMoved::InUse, Keep::InUse),
+        (NotMoved::Failed, Keep::Failed),
+    ] {
+        let lab = Lab::new();
+        lab.write("downloads/a.zip", "x");
+        let item = find(&lab.aged(), Kind::Downloads, "a.zip");
+        let no_room = FakeBin {
+            room: Err(reason),
+            ..FakeBin::new()
+        };
+        for bin in [no_room, FakeBin::refusing(reason)] {
+            assert_eq!(kept(&lab.clean_one(&item, &bin)), stays(keep));
+            assert!(lab.path("downloads/a.zip").exists());
+        }
+    }
+}
+
+#[test]
+fn a_program_that_runs_from_downloads_stays() {
+    let lab = Lab::new();
+    let programs = ["downloads/tool.exe", "downloads/unpacked/bin/tool.exe"];
+    for program in programs {
+        lab.write(program, "");
+        fs::copy(r"C:\Windows\System32\PING.EXE", lab.path(program)).unwrap();
+    }
+    let items = lab.aged();
+    assert_eq!(items.len(), 2);
+    let mut running = programs.map(|program| {
+        let mut command = Command::new(lab.path(program));
+        let command = command.args(["-n", "60", "127.0.0.1"]).current_dir(r"C:\");
+        command.stdout(Stdio::null()).spawn().unwrap()
+    });
+    std::thread::sleep(Duration::from_secs(1));
+    let bin = FakeBin::new();
+    let results = lab.clean(&items, &bin);
+    for program in &mut running {
+        assert!(program.try_wait().unwrap().is_none());
+        program.kill().unwrap();
+        program.wait().unwrap();
+    }
+    for result in &results {
+        assert_eq!(kept(result), stays(Keep::InUse));
+    }
+    assert!(bin.is_empty());
+}
+
+#[test]
+fn a_copy_in_downloads_is_one_item() {
+    let lab = Lab::new();
+    lab.write("downloads/app-copy/a", "x");
+    fs::remove_dir_all(lab.path("downloads/app-copy")).unwrap();
+    lab.copy("downloads/app-copy");
+    lab.project("downloads/clone");
+    lab.write("downloads/clone/node_modules/x", "x");
+    let items = lab.aged();
+    let seen: Vec<_> = items
+        .iter()
+        .map(|item| (item.kind, item.name.as_str(), item.keep))
+        .collect();
+    assert_eq!(seen.len(), 3, "{seen:?}");
+    for wanted in [
+        (Kind::Copies, "downloads-app-copy", None),
+        (Kind::Packages, "node_modules", None),
+        (Kind::Downloads, "clone", Some(Keep::InnerProject)),
+    ] {
+        assert!(seen.contains(&wanted), "{seen:?}");
+    }
+}
+
+// The Recycle Bin
+
+/// Deletes things that are in the bin already. Nothing else is there to clean.
+fn empty(bin: &FakeBin, items: &[Item]) -> (Vec<Cleaned>, Vec<Item>) {
+    let places = Places {
+        home: bin.path("no-home"),
+        temp: bin.path("no-temp"),
+        downloads: None,
+        bins: bin.folder.bins.clone(),
+    };
+    clean_with(items, &places, bin, &AtomicBool::new(false))
+}
+
+fn names(bin: &FakeBin) -> Vec<String> {
+    let entries = fs::read_dir(bin.path("")).unwrap();
+    let mut names: Vec<_> = entries
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+/// A film, a folder with two files, and something that nobody chooses.
+fn filled() -> FakeBin {
+    let bin = FakeBin::new();
+    bin.folder.note("AAAAAA.mp4", r"C:\videos\film.mp4");
+    bin.folder.file("$RAAAAAA.mp4", &[7; 1000]);
+    bin.folder.note("BBBBBB", r"C:\work\folder");
+    bin.folder.file("$RBBBBBB/a", &[7; 100]);
+    bin.folder.file("$RBBBBBB/sub/b", &[7; 10]);
+    bin.folder.note("ZZZZZZ", r"C:\work\other");
+    bin.folder.file("$RZZZZZZ", b"x");
+    bin
+}
+
+#[test]
+fn deletes_from_the_bin_only_what_was_chosen() {
+    let bin = filled();
+    let items = bin.folder.items();
+    let (results, left) = empty(&bin, &items[..2]);
+    let results: Vec<_> = results.iter().map(kept).collect();
+    assert_eq!(results, [(None, 1000, 0, None), (None, 110, 0, None)]);
+    assert_eq!(names(&bin), ["$IZZZZZZ", "$RZZZZZZ"]);
+    // The rest gets a new number, so an old one never means something else.
+    let [other] = &left[..] else {
+        panic!("{left:?}");
+    };
+    assert_eq!((&other.name, &other.path), (&items[2].name, &items[2].path));
+    assert_ne!(other.id, items[2].id);
+}
+
+#[test]
+fn what_changed_in_the_bin_since_the_scan_stays() {
+    type Change = fn(&FakeBin);
+    let changes: [(&str, Change); 7] = [
+        ("restored", |bin| {
+            patiently(|| fs::rename(bin.path("$RBBBBBB"), bin.path("../restored"))).unwrap();
+            patiently(|| fs::rename(bin.path("../restored"), bin.path("elsewhere"))).unwrap();
+        }),
+        ("another old path", |bin| {
+            bin.folder.note("BBBBBB", r"C:\work\folder2");
+        }),
+        ("another old folder", |bin| {
+            bin.folder.note("BBBBBB", r"D:\work\folder");
+        }),
+        ("another time", |bin| {
+            let mut note = fs::read(bin.path("$IBBBBBB")).unwrap();
+            note[18] ^= 1;
+            bin.folder.file("$IBBBBBB", &note);
+        }),
+        ("no note", |bin| {
+            patiently(|| fs::remove_file(bin.path("$IBBBBBB"))).unwrap();
+        }),
+        ("more in it", |bin| bin.folder.file("$RBBBBBB/c", b"")),
+        ("a Git project in it", |bin| {
+            patiently(|| fs::remove_file(bin.path("$RBBBBBB/a"))).unwrap();
+            bin.folder.file("$RBBBBBB/.git/HEAD", &[7; 100]);
+        }),
+    ];
+    each(changes, |(name, change)| {
+        let bin = filled();
+        let folder = bin.folder.items().remove(1);
+        assert_eq!(folder.name, "folder");
+        change(&bin);
+        let before = names(&bin);
+        let (results, _) = empty(&bin, &[folder]);
+        assert_eq!(kept(&results[0]), stays(Keep::Changed), "{name}");
+        assert_eq!(names(&bin), before, "{name}");
+    });
+}
+
+#[test]
+fn nothing_behind_a_link_in_the_bin_is_deleted() {
+    let bin = filled();
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("photo"), "x").unwrap();
+    junction(&bin.path("$RBBBBBB/sub/link"), outside.path());
+    let folder = bin.folder.items().remove(1);
+    // After the scan, somebody puts a link in the place of another entry.
+    let film = bin.folder.items().remove(0);
+    patiently(|| fs::remove_file(bin.path("$RAAAAAA.mp4"))).unwrap();
+    junction(&bin.path("$RAAAAAA.mp4"), outside.path());
+
+    let (results, _) = empty(&bin, &[folder, film]);
+    assert_eq!(kept(&results[0]), stays(Keep::Changed));
+    assert_eq!(kept(&results[1]), (None, 110, 0, None));
+    assert!(outside.path().join("photo").exists());
+    assert!(!bin.path("$RBBBBBB").exists());
+}
+
+#[test]
+fn what_is_in_use_stays_in_the_bin() {
+    let bin = filled();
+    let items = bin.folder.items();
+    // Others may only read, as with a running program.
+    let hold = |path| {
+        let file = File::options()
+            .read(true)
+            .share_mode(1)
+            .open(bin.path(path));
+        file.unwrap()
+    };
+    let _held = (hold("$RAAAAAA.mp4"), hold("$RBBBBBB/sub/b"));
+    let before = names(&bin);
+    let (results, left) = empty(&bin, &items[..2]);
+    for result in &results {
+        assert_eq!(kept(result), stays(Keep::InUse));
+    }
+    assert_eq!((names(&bin), left.len()), (before, 3));
+    assert!(bin.path("$RBBBBBB/a").exists());
+}
+
+#[test]
+fn a_part_that_cannot_go_stays_in_the_list() {
+    let bin = filled();
+    let folder = bin.folder.items().remove(1);
+    let sub = bin.path("$RBBBBBB/sub");
+    let everyone = "*S-1-1-0";
+    rights(&sub, &["/deny", &format!("{everyone}:(DE,DC)")]);
+    rights(&sub.join("b"), &["/deny", &format!("{everyone}:(DE)")]);
+    let (results, left) = empty(&bin, &[folder]);
+    rights(&sub, &["/remove:d", everyone]);
+    rights(&sub.join("b"), &["/remove:d", everyone]);
+    assert_eq!(kept(&results[0]), (Some(Keep::Failed), 100, 0, None));
+    // Its note is still there, so Windows and the next cleanup know what it is.
+    let folder = left.iter().find(|item| item.name == "folder").unwrap();
+    assert_eq!(folder.bytes, 10);
+}
+
+#[test]
+fn deletes_awkward_things_from_the_bin() {
+    let bin = FakeBin::new();
+    bin.folder.note("AAAAAA", r"C:\work\deep");
+    let deep = long(&bin.path("$RAAAAAA")).join([&*"d".repeat(100); 4].join(r"\"));
+    fs::create_dir_all(&deep).unwrap();
+    fs::write(deep.join("file. "), "x").unwrap();
+    bin.folder.note("BBBBBB.txt", r"C:\work\guarded.txt");
+    bin.folder.file("$RBBBBBB.txt", b"x");
+    bin.folder.note("CCCCCC", r"C:\work\guarded");
+    bin.folder.file("$RCCCCCC/sub/a", b"x");
+    for path in ["$RBBBBBB.txt", "$RCCCCCC/sub/a", "$RCCCCCC/sub", "$RCCCCCC"] {
+        let set = Command::new("attrib")
+            .args(["+R", "+H", "+S"])
+            .arg(bin.path(path))
+            .status();
+        assert!(set.unwrap().success());
+    }
+    let (results, left) = empty(&bin, &bin.folder.items());
+    for result in &results {
+        assert_eq!(kept(result), (None, 1, 0, None));
+    }
+    assert_eq!((results.len(), left.len()), (3, 0));
+    assert_eq!(names(&bin), Vec::<String>::new());
+}
+
+#[test]
+fn what_a_cleanup_puts_into_the_bin_can_go_for_good_without_a_new_scan() {
+    let lab = Lab::new();
+    lab.copy("copy");
+    lab.write("copy/.env", "x");
+    lab.write("temp/claude/one/a", "x");
+    lab.write("downloads/a.zip", "x");
+    let bin = filled();
+    let mut items = lab.aged();
+    assert_eq!(items.len(), 3);
+    items.push(bin.folder.items().remove(0));
+    let places = Places {
+        bins: bin.folder.bins.clone(),
+        ..lab.places()
+    };
+    let clean = |items: &[Item]| clean_with(items, &places, &bin, &AtomicBool::new(false));
+    let (results, recycled) = clean(&items);
+    assert!(results.iter().all(|result| result.keep.is_none()));
+    // The film was the only thing in the bin that anybody chose.
+    let name = |item: &Item| item.name.clone();
+    let mut seen: Vec<_> = recycled.iter().map(name).collect();
+    seen.sort();
+    let moved = ["a.zip", "copy (ByteBroom)", "one (ByteBroom)"];
+    assert_eq!(
+        seen,
+        [&moved[..2], &["folder"], &moved[2..], &["other"]].concat()
+    );
+    let copy = recycled.iter().find(|item| item.name.starts_with("copy"));
+    let copy = copy.unwrap();
+    assert_eq!((copy.new_files, copy.keep), (1, None));
+
+    let (results, recycled) = clean(std::slice::from_ref(copy));
+    assert_eq!(kept(&results[0]), (None, copy.bytes, 0, None));
+    assert_eq!(recycled.len(), 4);
+}
+
+#[test]
+fn the_bin_goes_first_because_that_makes_room() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    let packages = lab.aged();
+    let film = filled().folder.items().remove(0);
+    let kinds: Vec<_> = in_order([packages, vec![film]].concat())
+        .iter()
+        .map(|item| item.kind)
+        .collect();
+    assert_eq!(kinds, [Kind::Recycled, Kind::Packages]);
+}
+
 // Stopped half way, as by a power cut
 
 #[test]
@@ -1402,7 +1817,7 @@ fn a_copy_stays_when_its_packages_have_a_release_that_nobody_saw() {
     let results = lab.clean(&items, &bin);
     assert_eq!(results.len(), 2);
     assert!(results.iter().all(|result| result.keep.is_none()));
-    assert!(bin.path("0/notes").exists() && !lab.path("copy").exists());
+    assert!(bin.path("$R0/notes").exists() && !lab.path("copy").exists());
 }
 
 #[test]

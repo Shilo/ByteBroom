@@ -21,7 +21,8 @@
     "scanning": "Analisando",
     "scanAgain": "Analisar de novo",
     "tryAgain": "Tentar de novo",
-    "onlyLook": "Você precisa verificar algumas coisas antes"
+    "onlyLook": "Você precisa verificar algumas coisas antes",
+    "onlyPrivate": "Confira Downloads e a Lixeira"
   },
   "window": {
     "minimize": "Minimizar",
@@ -90,6 +91,14 @@
       "name": "Branches concluídas",
       "about": "Linhas de trabalho antigas que já estão na branch principal."
     },
+    "downloads": {
+      "name": "Downloads",
+      "about": "O que está na sua pasta Downloads. O ByteBroom não tem como saber do que você ainda precisa, então você decide."
+    },
+    "recycled": {
+      "name": "Lixeira",
+      "about": "O que você ou seus aplicativos excluíram neste PC. Ocupa espaço até sair da Lixeira. A idade conta a partir do dia da exclusão."
+    },
     "chats": {
       "name": "Chats",
       "about": "Suas conversas anteriores com apps de IA."
@@ -130,6 +139,11 @@
     "stay": "Precisa ficar",
     "nothingThatOldYet": "Nada tão antigo ainda"
   },
+  "headings": {
+    "installers": "Instaladores e programas",
+    "archives": "Arquivos compactados",
+    "other": "Outros arquivos e pastas"
+  },
   "counts": {
     "branches": {
       "one": "{n} branch",
@@ -146,11 +160,16 @@
     "folders": {
       "one": "{n} pasta",
       "other": "{n} pastas"
+    },
+    "items": {
+      "one": "{n} item",
+      "other": "{n} itens"
     }
   },
   "item": {
     "changed": "Última alteração: {when}",
     "projectChanged": "Última alteração do projeto: {when}",
+    "deleted": "Excluído: {when}",
     "inCopy": "Na cópia \"{copy}\"",
     "madeBy": "Criada pelo {app}",
     "quoted": "\"{name}\"",
@@ -165,6 +184,8 @@
     "openFolder": "Abrir pasta",
     "openFolderNamed": "Abrir pasta: \"{name}\"",
     "openFailed": "Não foi possível abrir esta pasta. Ela pode ter sido movida ou excluída.",
+    "openBin": "Abrir a Lixeira",
+    "openBinNamed": "Abrir a Lixeira: \"{name}\"",
     "copyQuestion": "Copiar pergunta para a IA",
     "copyQuestionNamed": "Copiar pergunta para a IA: \"{name}\"",
     "copied": "Copiada. Agora é só colar",
@@ -177,7 +198,9 @@
     "showNames": "Mostrar todos os nomes",
     "moreFiles": "Há mais. Abra a pasta para ver todos.",
     "finished": "Contém arquivos finais que um novo build não recria de forma idêntica:",
-    "finishedInside": "Os pacotes dela contêm arquivos finais que um novo build não recria de forma idêntica:"
+    "finishedInside": "Os pacotes dela contêm arquivos finais que um novo build não recria de forma idêntica:",
+    "holdsProject": "Contém um projeto do Git. O trabalho dele pode existir só aqui:",
+    "onlyCopy": "Pode ser sua única cópia. Verifique antes o que há nela."
   },
   "keep": {
     "edits": "Tem alterações que não estão salvas em nenhum outro lugar.",
@@ -194,7 +217,8 @@
     "unchecked": "O ByteBroom não conseguiu verificar, então isto fica por precaução.",
     "changed": "Mudou depois da análise, por isso foi mantido. Analise de novo para ver como está agora.",
     "inUse": "Um dos arquivos está aberto em um programa. Feche o programa e tente de novo.",
-    "binFull": "Não cabe na Lixeira. Veja o que há nela antes de esvaziá-la e depois tente de novo.",
+    "binFull": "Não cabe na Lixeira. Exclua o que você não precisa em \"Lixeira\" na lista e depois tente de novo.",
+    "noBin": "A Lixeira está desativada para esta unidade ou não pode ser usada, então o item fica por segurança.",
     "refused": "O Git recusou a remoção, então isto fica.",
     "failed": "Algo deu errado. Uma parte pode já não existir mais."
   },
@@ -251,7 +275,15 @@
       "one": "{n} item temporário",
       "other": "{n} itens temporários"
     },
+    "downloads": {
+      "one": "{n} item de Downloads",
+      "other": "{n} itens de Downloads"
+    },
     "branches": "O trabalho delas continuará na branch principal, neste PC ou online.",
+    "recycled": {
+      "one": "{n} item da Lixeira. Depois disso, não será possível restaurá-lo.",
+      "other": "{n} itens da Lixeira. Depois disso, não será possível restaurá-los."
+    },
     "confirm": "Excluir {size}",
     "confirmCount": {
       "one": "Excluir {n} item",
@@ -282,6 +314,7 @@
     "full": "Análise completa",
     "fullAbout": "Também envia mensagens de commit e o conteúdo dos arquivos que seriam perdidos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
     "open": "Perguntar a uma IA",
+    "notPrivate": "O que está em Downloads e na Lixeira não é enviado.",
     "goes": "Isso vai pela internet para a IA que você consultar. Conta no uso do seu plano ou é cobrado na sua chave de API.",
     "ask": "Perguntar ao {app}",
     "asking": "O {app} está olhando sua lista",
@@ -345,7 +378,7 @@
     },
     "nothing": "Nada foi excluído",
     "moreInBin": "Há mais {size} na Lixeira.",
-    "emptyBin": "Esvazie a Lixeira para liberar esse espaço.",
+    "inBin": "Lá, isso ainda ocupa espaço. Você pode restaurar, ou ver em \"Lixeira\" na lista e excluir definitivamente.",
     "drive": "{drive} tinha {before} livres, agora {after}",
     "all": "Tudo o que você selecionou foi removido.",
     "stopped": {
@@ -359,8 +392,7 @@
     "left": "A pasta agora está aqui: \"{path}\"",
     "back": "Voltar à lista",
     "failed": "A limpeza parou antes do fim",
-    "failedHint": "Analise de novo para ver o que sobrou.",
-    "lookInBin": "Você pode restaurar cópias da Lixeira. Esvaziá-la é definitivo, então olhe as cópias antes."
+    "failedHint": "Analise de novo para ver o que sobrou."
   },
   "old": {
     "title": "Esta lista está antiga demais",

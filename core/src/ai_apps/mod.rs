@@ -1,24 +1,30 @@
-//! Folders that belong to AI apps: copies they made, temporary files, and chats.
+//! Folders that belong to AI apps: copies they made, temporary files, and chats. And Downloads,
+//! where people put more or less temporary files themselves.
 
 mod chats;
 pub(crate) mod claude;
 mod copies;
+mod downloads;
 mod temp;
 
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicUsize;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::at_once::at_once;
 use crate::model::{App, Item, Keep, Kind};
 use crate::reach::stays_here;
+use crate::recycle::held::Bins;
 use crate::walk::Size;
+use crate::walk::tree::{Tree, is_repository};
 
 pub use chats::chats;
 pub(crate) use copies::project_of;
 pub use copies::{forgotten, maker};
+pub use downloads::{download_again, downloads};
 pub use temp::{needs_folder, temp, temp_again};
 
 const T3: &str = "T3 Code";
@@ -33,13 +39,19 @@ const BUSY: Duration = Duration::from_secs(10 * 60);
 pub struct Places {
     pub home: PathBuf,
     pub temp: PathBuf,
+    /// `None` if this is no folder that ByteBroom should clean.
+    pub downloads: Option<PathBuf>,
+    pub bins: Bins,
 }
 
 impl Places {
     pub fn of_this_user() -> Places {
+        let home = std::env::home_dir().expect("Windows gives every user a folder");
         Places {
-            home: std::env::home_dir().expect("Windows gives every user a folder"),
+            downloads: downloads::folder_of_this_user(&home),
+            home,
             temp: std::env::temp_dir(),
+            bins: Bins::of_this_user(),
         }
     }
 }
@@ -54,6 +66,25 @@ pub struct Known {
 }
 
 impl Known {
+    /// What there is to know about one folder or file, without a whole scan.
+    fn around(path: &Path) -> Known {
+        let tree = Tree::walk(&[path.to_path_buf()], &AtomicUsize::new(0));
+        let above = path.ancestors().skip(1).filter(|f| is_repository(f));
+        Known {
+            checkouts: above
+                .map(Path::to_path_buf)
+                .chain(tree.repositories())
+                .collect(),
+            ..Known::default()
+        }
+    }
+
+    /// A `.git` in the home folder would otherwise keep everything a person has.
+    fn is_in_project(&self, path: &Path, home: &Path) -> bool {
+        let mut checkouts = self.checkouts.iter();
+        checkouts.any(|c| inside(path, c) && !inside(home, c))
+    }
+
     fn counts(&self, folder: &Path) -> bool {
         folder.ancestors().any(|a| self.counted.contains(a))
     }
@@ -85,7 +116,7 @@ impl Found {
             .collect()
     }
 
-    fn list(&mut self, folder: &Path) -> Vec<std::fs::DirEntry> {
+    pub(crate) fn list(&mut self, folder: &Path) -> Vec<std::fs::DirEntry> {
         // A link in place of an app's folder could lead to somebody's own files.
         if !stays_here(folder) || !same(real(folder).as_os_str(), folder.as_os_str()) {
             self.unreadable.push(folder.to_path_buf());
@@ -108,7 +139,7 @@ fn for_each<T: Send>(folders: &[PathBuf], job: impl Fn(&Path) -> T + Sync) -> Ve
     at_once(threads, folders, |folder| job(folder))
 }
 
-fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
+pub(crate) fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
     Item {
         id: 0,
         kind,
@@ -184,12 +215,12 @@ pub(crate) fn inside(path: &Path, folder: &Path) -> bool {
     below(path, folder).is_some()
 }
 
-fn name(path: &Path) -> String {
+pub(crate) fn name(path: &Path) -> String {
     path.file_name()
         .map_or_else(|| text(path), |name| name.to_string_lossy().into_owned())
 }
 
-fn text(path: &Path) -> String {
+pub(crate) fn text(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
@@ -210,6 +241,8 @@ mod testing {
             let places = Places {
                 home: path.join("home"),
                 temp: path.join("temp"),
+                downloads: Some(path.join("downloads")),
+                bins: Bins::default(),
             };
             Self {
                 _root: root,
@@ -224,6 +257,11 @@ mod testing {
 
         pub fn temp_file(&self, path: &str, bytes: usize) -> PathBuf {
             self.old(self.places.temp.join(path), &vec![b'x'; bytes])
+        }
+
+        pub fn download(&self, path: &str, bytes: usize) -> PathBuf {
+            let folder = self.places.downloads.as_ref().unwrap();
+            self.old(folder.join(path), &vec![b'x'; bytes])
         }
 
         pub fn transcript(&self, path: &str, cwd: &Path) -> PathBuf {
@@ -251,6 +289,8 @@ mod testing {
         let places = Places {
             home: std::env::home_dir().unwrap(),
             temp: std::env::temp_dir(),
+            downloads: None,
+            bins: Bins::default(),
         };
         let home = real(&places.home);
         let mut parts = Vec::new();

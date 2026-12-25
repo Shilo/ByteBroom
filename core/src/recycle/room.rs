@@ -1,4 +1,4 @@
-//! Finds out whether the Recycle Bin of a drive can take a folder. When its limit is reached,
+//! Finds out whether the Recycle Bin of a drive can take something. When its limit is reached,
 //! Windows deletes the oldest things in it for good, without asking.
 
 use std::ffi::OsString;
@@ -30,10 +30,10 @@ pub(super) struct Settings {
     pub drive_bytes: u64,
 }
 
-pub(super) fn check(folder: &Path, bytes: u64) -> std::result::Result<(), NotMoved> {
-    let drive = drive_of(folder).ok_or(NotMoved::Failed)?;
-    let settings = read_settings(&drive).map_err(|_| NotMoved::Failed)?;
-    let held = held_bytes(&drive).map_err(|_| NotMoved::Failed)?;
+pub(super) fn check(path: &Path, bytes: u64) -> std::result::Result<(), NotMoved> {
+    let drive = drive_of(path).ok_or(NotMoved::NoBin)?;
+    let settings = read_settings(&drive).map_err(|_| NotMoved::NoBin)?;
+    let held = held_bytes(&drive).map_err(|_| NotMoved::NoBin)?;
     decide(settings, held, bytes)
 }
 
@@ -43,7 +43,7 @@ pub(super) fn decide(
     bytes: u64,
 ) -> std::result::Result<(), NotMoved> {
     if settings.off {
-        return Err(NotMoved::Failed);
+        return Err(NotMoved::NoBin);
     }
     let limit = limit(settings);
     // Windows may count a little more than the scan did.
@@ -68,9 +68,9 @@ fn limit(settings: Settings) -> u64 {
         .map_or(own, |part| own.min(percent(part)))
 }
 
-/// `C:\` for a folder on drive C, or `None` when another drive is mounted in a folder on the way.
-fn drive_of(folder: &Path) -> Option<PathBuf> {
-    let Some(Component::Prefix(prefix)) = folder.components().next() else {
+/// `C:\` for a path on drive C, or `None` when another drive is mounted in a folder on the way.
+fn drive_of(path: &Path) -> Option<PathBuf> {
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
         return None;
     };
     let Prefix::Disk(letter) = prefix.kind() else {
@@ -80,7 +80,7 @@ fn drive_of(folder: &Path) -> Option<PathBuf> {
 
     // The prefix allows long paths, and Windows keeps it in the answer.
     let mut long = OsString::from(r"\\?\");
-    long.push(folder);
+    long.push(path);
     let mut root = vec![0; long.len() + 2];
     // SAFETY: the text ends with a zero, and the buffer outlives the call.
     unsafe { GetVolumePathNameW(PCWSTR(wide(&long).as_ptr()), &mut root) }.ok()?;

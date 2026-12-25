@@ -142,6 +142,7 @@ pub fn ask(
     stop: &AtomicBool,
 ) -> Result<Review, String> {
     let program = adviser.program().ok_or("the app is not installed")?;
+    let items = &may_be_named(items);
     let names = Names::find();
     let inside = full.then(|| inside::read(items, &names, stop));
     let limit = if full { FULL_LIMIT } else { QUICK_LIMIT };
@@ -163,6 +164,13 @@ pub fn ask(
     }
     let parts = parts.iter().map(|(part, _)| *part);
     put_together(parts.zip(answers), inside.as_ref())
+}
+
+/// Private things have nothing to do with projects, so no AI ever hears of them.
+fn may_be_named(items: &[Item]) -> Vec<Item> {
+    let mut items = items.to_vec();
+    items.retain(|item| !item.kind.is_private());
+    items
 }
 
 /// What some parts said is still worth something if others failed.

@@ -20,6 +20,7 @@ use super::stop::Held;
 use super::world::{Running, World};
 use super::{Look, look};
 use crate::ai_apps::Places;
+use crate::recycle::held::Bins;
 use crate::scan::tests::set_time;
 
 /// Tells a copy that it is one. The value is one of the marks that `details` has to find.
@@ -144,6 +145,8 @@ impl Left {
         let places = Places {
             home: stage.folder.path().join("home"),
             temp: stage.folder.path().join("temp"),
+            downloads: None,
+            bins: Bins::default(),
         };
         let chats = places.home.join(".claude/projects/C--app");
         fs::create_dir_all(&chats).unwrap();

@@ -15,7 +15,8 @@
     "scanning": "Scanning",
     "scanAgain": "Scan again",
     "tryAgain": "Try again",
-    "onlyLook": "Some things need a look first"
+    "onlyLook": "Some things need a look first",
+    "onlyPrivate": "Check Downloads and the Recycle Bin"
   },
   "window": {
     "minimize": "Minimize",
@@ -72,6 +73,14 @@
       "name": "Finished branches",
       "about": "Old lines of work that are already in the main branch."
     },
+    "downloads": {
+      "name": "Downloads",
+      "about": "What is in your Downloads folder. ByteBroom cannot know what you still need, so you decide."
+    },
+    "recycled": {
+      "name": "Recycle Bin",
+      "about": "What you or your apps deleted on this PC. It takes up space until it leaves the bin. Its age counts from the day it was deleted."
+    },
     "chats": {
       "name": "Chats",
       "about": "Your past conversations with AI apps."
@@ -103,15 +112,22 @@
     "stay": "Has to stay",
     "nothingThatOldYet": "Nothing that old yet"
   },
+  "headings": {
+    "installers": "Installers and programs",
+    "archives": "Archives",
+    "other": "Other files and folders"
+  },
   "counts": {
     "branches": { "one": "{n} branch", "other": "{n} branches" },
     "chats": { "one": "{n} chat", "other": "{n} chats" },
     "files": { "one": "{n} file", "other": "{n} files" },
-    "folders": { "one": "{n} folder", "other": "{n} folders" }
+    "folders": { "one": "{n} folder", "other": "{n} folders" },
+    "items": { "one": "{n} item", "other": "{n} items" }
   },
   "item": {
     "changed": "Last changed {when}",
     "projectChanged": "Project last changed {when}",
+    "deleted": "Deleted {when}",
     "inCopy": "In the copy \"{copy}\"",
     "madeBy": "Made by {app}",
     "quoted": "\"{name}\"",
@@ -126,6 +142,8 @@
     "openFolder": "Open folder",
     "openFolderNamed": "Open folder: \"{name}\"",
     "openFailed": "This folder could not be opened. It may have been moved or deleted.",
+    "openBin": "Open Recycle Bin",
+    "openBinNamed": "Open Recycle Bin: \"{name}\"",
     "copyQuestion": "Copy question for AI",
     "copyQuestionNamed": "Copy question for AI: \"{name}\"",
     "copied": "Copied. Now paste it",
@@ -138,7 +156,9 @@
     "showNames": "Show all names",
     "moreFiles": "There are more. Open the folder to see them all.",
     "finished": "Holds finished files that a new build does not bring back exactly:",
-    "finishedInside": "Its packages hold finished files that a new build does not bring back exactly:"
+    "finishedInside": "Its packages hold finished files that a new build does not bring back exactly:",
+    "holdsProject": "It holds a Git project. Work in it may exist only here:",
+    "onlyCopy": "It may be your only copy. Check what is in it first."
   },
   "keep": {
     "edits": "It has changes that are saved nowhere else.",
@@ -155,7 +175,8 @@
     "unchecked": "ByteBroom could not check it, so it stays to be safe.",
     "changed": "It changed after the scan, so it was kept. Scan again to see it as it is now.",
     "inUse": "A program has a file in it open. Close the program and try again.",
-    "binFull": "The Recycle Bin has no room for it. Look at what is in the bin before you empty it, then try again.",
+    "binFull": "The Recycle Bin has no room for it. Delete what you do not need under \"Recycle Bin\" in the list, then try again.",
+    "noBin": "The Recycle Bin is turned off for this drive or cannot be used, so it stays to be safe.",
     "refused": "Git would not remove it, so it stays.",
     "failed": "Something went wrong. Part of it may already be gone."
   },
@@ -194,7 +215,15 @@
     "restore": "You can restore them until you empty the bin. Only then is the space free.",
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
+    "downloads": {
+      "one": "{n} item from Downloads",
+      "other": "{n} items from Downloads"
+    },
     "branches": "Their work stays in the main branch, on this PC or online.",
+    "recycled": {
+      "one": "{n} item in the Recycle Bin. You cannot restore it after this.",
+      "other": "{n} items in the Recycle Bin. You cannot restore them after this."
+    },
     "confirm": "Delete {size}",
     "confirmCount": { "one": "Delete {n} item", "other": "Delete {n} items" },
     "notYet": "Nothing has been deleted yet.",
@@ -219,6 +248,7 @@
     "full": "Full review",
     "fullAbout": "Also sends commit messages and what is in the files that would be lost. Files that seem to hold passwords or keys are left out, but this check can miss one.",
     "open": "Ask an AI",
+    "notPrivate": "What is in Downloads and the Recycle Bin is not sent.",
     "goes": "This goes online to the AI you ask. It counts toward your plan there, or is billed to your API key.",
     "ask": "Ask {app}",
     "asking": "{app} is looking at your list",
@@ -255,7 +285,7 @@
     "count": { "one": "{n} item cleaned up", "other": "{n} items cleaned up" },
     "nothing": "Nothing was deleted",
     "moreInBin": "{size} more is in the Recycle Bin.",
-    "emptyBin": "Empty the bin to free that space.",
+    "inBin": "It still takes up space there. You can restore it, or look at it under \"Recycle Bin\" in the list and delete it for good.",
     "drive": "{drive} had {before} free, now {after}",
     "all": "Everything you chose is cleaned up.",
     "stopped": {
@@ -266,8 +296,7 @@
     "left": "The folder is now here: \"{path}\"",
     "back": "Back to the list",
     "failed": "The cleanup stopped early",
-    "failedHint": "Scan again to see what is left.",
-    "lookInBin": "You can restore copies from the bin. Emptying it is final, so look at them first."
+    "failedHint": "Scan again to see what is left."
   },
   "old": {
     "title": "This list is too old",

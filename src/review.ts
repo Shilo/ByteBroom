@@ -2,17 +2,17 @@ import { bytesOf, type Plan } from './choose';
 import { el, factsOf, type Child } from './dom';
 import { list, plural, size } from './format';
 import { sentences } from './frame';
-import { looksFirst, type Listed } from './groups';
+import { looksFirst, projectName, type Listed } from './groups';
 import { t } from './i18n';
 import { icon, sign, type IconName } from './icons';
 import { longList } from './long-list';
 import type { Item } from './model';
 import { openRow } from './open-row';
-import { itemName, lookNames, notInGit, notInGitLine, someNames, whereLine } from './text';
+import { itemName, lookNames, notInGit, notInGitLine, placeOf, someNames, whereLine } from './text';
 
 export const line = (text: string, kind = '') => el('p', { class: kind }, text);
 
-const pathOf = (item: Item) => (item.kind === 'branches' ? [] : [item.path]);
+const pathOf = (item: Item) => (item.kind === 'branches' ? [] : [placeOf(item)]);
 
 /** The path is written out here, because this is the last look before it goes. */
 export const nameRow = (item: Item, ...more: Child[]) =>
@@ -26,19 +26,18 @@ export const nameRow = (item: Item, ...more: Child[]) =>
 
 /** How much is gone for good and how much can come back, and what to know before that. */
 export function reviewHead(plan: Plan): Child[] {
-  const { packages, branches, copies, temp, lookPackages, lookCopies } = plan;
+  const { packages, branches, recycled, copies, temp, downloads, look } = plan;
   const total = (name: 'gone' | 'bin', words: string, items: Item[]) =>
     items.length === 0 ? null : el('span', { class: `total ${name}` }, icon(name), el('span', {}, words), el('span', { class: 'size' }, size(bytesOf(items))));
-  const look = lookPackages.length + lookCopies.length;
   const secret = notInGitLine(plan);
   return [
     el(
       'div',
       { class: 'totals' },
-      total('gone', t('fate.good'), [...packages, ...branches]),
-      total('bin', t('fate.bin'), [...copies, ...temp]),
+      total('gone', t('fate.good'), [...recycled, ...packages, ...branches]),
+      total('bin', t('fate.bin'), [...copies, ...temp, ...downloads]),
     ),
-    look > 0 ? sign('warning', 'look', t('review.look', plural(look))) : null,
+    look.length > 0 ? sign('warning', 'look', t('review.look', plural(look.length))) : null,
     secret ? sign('warning', 'look', secret) : null,
   ];
 }
@@ -54,7 +53,8 @@ function entryRow({ name, note, items }: Entry) {
   const look = items.filter(looksFirst);
   const mark = look.length > 0 ? sign('warning', 'look', t('list.look')) : items.some(notInGit) ? sign('warning', 'look', t('review.notInGitMark')) : null;
   const about = (item: Listed) => {
-    if (looksFirst(item)) return line(someNames(lookNames(item)), 'files');
+    const names = lookNames(item);
+    if (names.length > 0) return line(someNames(names), 'files');
     return notInGit(item) ? line(someNames(item.extras, item.count), 'files') : null;
   };
   const [only] = items;
@@ -81,16 +81,26 @@ function byProject(items: Item[], note: (count: number) => string): Entry[] {
     const key = item.projectPath || item.project;
     all.set(key, [...(all.get(key) ?? []), item]);
   }
-  return [...all.values()].map((own) => ({ name: own[0].project, note: note(own.length), items: own }));
+  return [...all.values()].map((own) => ({ name: projectName(own[0]), note: note(own.length), items: own }));
 }
 
 const part = (name: IconName, title: string, ...children: Child[]) =>
   el('section', { class: `part ${name}` }, el('h3', {}, icon(name), el('span', {}, title)), ...children);
 
 export function reviewParts(plan: Plan): HTMLElement[] {
-  const { packages, copies, temp, branches, rebuild, along } = plan;
-  const binned = [...copies, ...temp];
+  const { packages, copies, temp, branches, downloads, recycled, rebuild, along } = plan;
+  const single = [...copies, ...temp].map((item) => ({ name: itemName(item), note: item.project, items: [item] }));
+  const itemCount = (count: number) => t('counts.items', plural(count));
   return [
+    // First, because nothing can bring these back.
+    recycled.length === 0
+      ? null
+      : part(
+          'gone',
+          t('review.forGood'),
+          line(t('review.recycled', plural(recycled.length))),
+          ...rows(byProject(recycled, itemCount)),
+        ),
     packages.length === 0
       ? null
       : part(
@@ -115,7 +125,7 @@ export function reviewParts(plan: Plan): HTMLElement[] {
           line(sentences(t('counts.branches', plural(branches.length)), t('review.branches'))),
           ...rows(byProject(branches, (count) => t('counts.branches', plural(count)))),
         ),
-    binned.length === 0
+    single.length + downloads.length === 0
       ? null
       : part(
           'bin',
@@ -125,11 +135,13 @@ export function reviewParts(plan: Plan): HTMLElement[] {
               list([
                 ...(copies.length > 0 ? [t('review.copies', plural(copies.length))] : []),
                 ...(temp.length > 0 ? [t('review.temp', plural(temp.length))] : []),
+                ...(downloads.length > 0 ? [t('review.downloads', plural(downloads.length))] : []),
               ]),
               t('review.restore'),
             ),
           ),
-          ...rows(binned.map((item) => ({ name: itemName(item), note: item.project, items: [item] }))),
+          // Downloads can be hundreds of single files.
+          ...rows([...single, ...byProject(downloads, itemCount)]),
         ),
   ].filter((own) => own !== null);
 }

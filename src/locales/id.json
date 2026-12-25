@@ -19,7 +19,8 @@
     "scanning": "Memindai",
     "scanAgain": "Pindai lagi",
     "tryAgain": "Coba lagi",
-    "onlyLook": "Beberapa item perlu dilihat dulu"
+    "onlyLook": "Beberapa item perlu dilihat dulu",
+    "onlyPrivate": "Periksa Unduhan dan Keranjang Sampah"
   },
   "window": {
     "minimize": "Minimalkan",
@@ -82,6 +83,14 @@
       "name": "Branch yang sudah selesai",
       "about": "Pekerjaan lama yang sudah ada di branch utama."
     },
+    "downloads": {
+      "name": "Unduhan",
+      "about": "Isi folder Unduhan Anda. ByteBroom tidak bisa tahu apa yang masih Anda perlukan, jadi Anda yang memutuskan."
+    },
+    "recycled": {
+      "name": "Keranjang Sampah",
+      "about": "Yang dihapus oleh Anda atau aplikasi Anda di PC ini. Tetap memakan ruang sampai keluar dari Keranjang Sampah. Usianya dihitung sejak hari dihapus."
+    },
     "chats": {
       "name": "Chat",
       "about": "Percakapan lama Anda dengan aplikasi AI."
@@ -119,6 +128,11 @@
     "stay": "Harus tetap ada",
     "nothingThatOldYet": "Belum ada yang setua itu"
   },
+  "headings": {
+    "installers": "Penginstal dan program",
+    "archives": "Arsip",
+    "other": "File dan folder lain"
+  },
   "counts": {
     "branches": {
       "other": "{n} branch"
@@ -131,11 +145,15 @@
     },
     "folders": {
       "other": "{n} folder"
+    },
+    "items": {
+      "other": "{n} item"
     }
   },
   "item": {
     "changed": "Terakhir diubah {when}",
     "projectChanged": "Proyek terakhir diubah {when}",
+    "deleted": "Dihapus {when}",
     "inCopy": "Di salinan “{copy}”",
     "madeBy": "Dibuat oleh {app}",
     "quoted": "“{name}”",
@@ -149,6 +167,8 @@
     "openFolder": "Buka folder",
     "openFolderNamed": "Buka folder: “{name}”",
     "openFailed": "Folder ini tidak bisa dibuka. Mungkin sudah dipindahkan atau dihapus.",
+    "openBin": "Buka Keranjang Sampah",
+    "openBinNamed": "Buka Keranjang Sampah: “{name}”",
     "copyQuestion": "Salin pertanyaan untuk AI",
     "copyQuestionNamed": "Salin pertanyaan untuk AI: “{name}”",
     "copied": "Disalin. Sekarang tempelkan",
@@ -160,7 +180,9 @@
     "showNames": "Tampilkan semua nama",
     "moreFiles": "Masih ada lagi. Buka folder untuk melihat semuanya.",
     "finished": "Berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:",
-    "finishedInside": "Paket di dalamnya berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:"
+    "finishedInside": "Paket di dalamnya berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:",
+    "holdsProject": "Berisi proyek Git. Pekerjaan di dalamnya mungkin hanya ada di sini:",
+    "onlyCopy": "Ini mungkin satu-satunya salinan Anda. Periksa dulu isinya."
   },
   "keep": {
     "edits": "Ada perubahan yang tidak tersimpan di tempat lain.",
@@ -177,7 +199,8 @@
     "unchecked": "ByteBroom tidak bisa memeriksanya, jadi dibiarkan demi keamanan.",
     "changed": "Ada yang berubah setelah pemindaian, jadi ini tidak dihapus. Pindai lagi untuk melihat keadaannya sekarang.",
     "inUse": "Ada file di dalamnya yang sedang dibuka sebuah program. Tutup program itu, lalu coba lagi.",
-    "binFull": "Tidak ada cukup ruang untuk ini di Keranjang Sampah. Lihat isinya sebelum Anda mengosongkannya, lalu coba lagi.",
+    "binFull": "Tidak ada cukup ruang untuk ini di Keranjang Sampah. Hapus yang tidak Anda perlukan di “Keranjang Sampah” dalam daftar, lalu coba lagi.",
+    "noBin": "Keranjang Sampah dimatikan untuk drive ini atau tidak bisa dipakai, jadi item ini dibiarkan agar aman.",
     "refused": "Git menolak menghapusnya, jadi ini tetap ada.",
     "failed": "Terjadi masalah. Sebagian mungkin sudah terhapus."
   },
@@ -225,7 +248,13 @@
     "temp": {
       "other": "{n} item sementara"
     },
+    "downloads": {
+      "other": "{n} item dari Unduhan"
+    },
     "branches": "Pekerjaan di dalamnya tetap ada di branch utama, di PC ini atau online.",
+    "recycled": {
+      "other": "{n} item di Keranjang Sampah. Setelah ini Anda tidak bisa memulihkannya."
+    },
     "confirm": "Hapus {size}",
     "confirmCount": {
       "other": "Hapus {n} item"
@@ -252,6 +281,7 @@
     "full": "Tinjauan lengkap",
     "fullAbout": "Juga mengirim pesan commit dan isi file yang akan hilang. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
     "open": "Tanya AI",
+    "notPrivate": "Isi Unduhan dan Keranjang Sampah tidak dikirim.",
     "goes": "Ini dikirim secara online ke AI yang Anda tanya. Ini memakai kuota langganan Anda di sana, atau ditagihkan ke kunci API Anda.",
     "ask": "Tanya {app}",
     "asking": "{app} sedang melihat daftar Anda",
@@ -307,7 +337,7 @@
     },
     "nothing": "Tidak ada yang dihapus",
     "moreInBin": "{size} lagi ada di Keranjang Sampah.",
-    "emptyBin": "Kosongkan Keranjang Sampah agar ruang itu tersedia.",
+    "inBin": "Di sana item itu masih memakan ruang. Anda bisa memulihkannya, atau melihatnya di “Keranjang Sampah” dalam daftar dan menghapusnya secara permanen.",
     "drive": "{drive} tadinya {before} kosong, sekarang {after}",
     "all": "Semua yang Anda pilih sudah dibersihkan.",
     "stopped": {
@@ -319,8 +349,7 @@
     "left": "Folder itu sekarang ada di sini: “{path}”",
     "back": "Kembali ke daftar",
     "failed": "Pembersihan berhenti sebelum selesai",
-    "failedHint": "Pindai lagi untuk melihat apa yang tersisa.",
-    "lookInBin": "Anda bisa memulihkan salinan dari Keranjang Sampah. Mengosongkannya tidak bisa dibatalkan, jadi lihat dulu salinannya."
+    "failedHint": "Pindai lagi untuk melihat apa yang tersisa."
   },
   "old": {
     "title": "Daftar ini sudah terlalu lama",

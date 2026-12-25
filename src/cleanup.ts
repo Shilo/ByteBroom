@@ -19,8 +19,8 @@ interface Callbacks {
   /** How many items were kept that way just before. */
   stay: number;
   openSettings: () => void;
-  /** Also called when the cleanup failed: `drives` is null then. */
-  cleaned: (results: Cleaned[], drives: Drive[] | null) => void;
+  /** What the cleanup says about the PC at its end. `null` when it failed. */
+  cleaned: (results: Cleaned[], now: { drives: Drive[]; recycled: Item[] } | null) => void;
   backToList: () => void;
   scanAgain: () => void;
   /** The core would not clean anything after so long. */
@@ -92,7 +92,7 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
         count();
         return;
       }
-      cleaned(results, event.drives);
+      cleaned(results, event);
       const outcome = outcomeOf(items, results);
       finish(
         doneTitle(outcome),

@@ -9,7 +9,7 @@ import { number, plural } from './format';
 import { announce, announceSoon, announceTitle, focusTitle, foot, isNarrow, isPaged, page, sentences, show, showPage, side, tools } from './frame';
 import { groupEntry } from './group-entry';
 import { groupPage, searchPage } from './group-page';
-import { filterByAge, freeBytes, groupItems, KINDS, looksFirst, type Group, type Listed, type MinDays } from './groups';
+import { filterByAge, freeBytes, groupItems, isLeftover, KINDS, looksFirst, type Group, type Listed, type MinDays } from './groups';
 import { t } from './i18n';
 import { icon, sign } from './icons';
 import type { Item, Kind, ScanEvent, Summary } from './model';
@@ -220,7 +220,7 @@ function draw() {
     phase,
     days,
     found: new Set(items.map(({ kind }) => kind)),
-    newer: held.filter((item) => !older.has(item.id) && item.kind !== 'chats' && item.keep === null && !looksFirst(item)).length,
+    newer: held.filter((item) => !older.has(item.id) && isLeftover(item.kind) && item.keep === null && !looksFirst(item)).length,
     groups: groupItems(allowed, allowed, inside),
     search: null,
   };
@@ -322,9 +322,9 @@ function review(before = 0, wasPaged = isPaged()) {
       announce(t('choose.none'));
     },
     openSettings,
-    cleaned: (results, drives) => {
-      items = afterCleaning(items, results, inside);
-      if (drives) summary!.drives = drives;
+    cleaned: (results, now) => {
+      items = afterCleaning(items, results, inside, now?.recycled);
+      if (now) summary!.drives = now.drives;
       else isUnsure = true;
       chooseAgain(stillChosen(ticks, results));
       find.reset();

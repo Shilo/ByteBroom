@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use bytebroom_core::ai_apps::Places;
 use bytebroom_core::model::Event;
+use bytebroom_core::recycle::held::Bins;
 use bytebroom_core::scan;
 use serde_json::{Value, json};
 
@@ -39,6 +40,8 @@ fn main() {
         let places = Places {
             home: nowhere.clone(),
             temp: nowhere,
+            downloads: None,
+            bins: Bins::default(),
         };
         scan::run_in(&folders, &places, &report);
     }

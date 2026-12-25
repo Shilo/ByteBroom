@@ -110,7 +110,7 @@ test('a tick on a row chooses exactly the size on that row', () => {
 test('the review counts only projects that stay as needing a new install', () => {
   expect(planOf(items, items, new Set([1]), inside).rebuild).toBe(0);
   expect(planOf(items, items, new Set([1, 3]), inside).rebuild).toBe(1);
-  expect(planOf(items, items, new Set([1, 2]), inside).lookCopies.map(({ id }) => id)).toEqual([2]);
+  expect(planOf(items, items, new Set([1, 2]), inside).look.map(({ id }) => id)).toEqual([2]);
 });
 
 test('a copy stays when packages in it have to stay', () => {
@@ -223,8 +223,7 @@ test('a copy needs a look first when packages in it do, and the review names tho
   // A tick on a group never takes such a copy along.
   expect(offered(held, false, false).map(({ id }) => id)).toEqual([12, 10]);
   const plan = planOf(held, held, new Set([1]), within);
-  expect(plan.lookPackages.map(({ id }) => id)).toEqual([11]);
-  expect(plan.lookCopies).toEqual([]);
+  expect(plan.look.map(({ id }) => id)).toEqual([11]);
 });
 
 test('counts the copies that lose their tick only because their packages stay', () => {
@@ -242,8 +241,20 @@ test('what a cleanup did not reach or could not take yet stays ticked', () => {
   expect(ids(stillChosen(new Set([1, 2, 3, 4, 5, 6]), results))).toEqual([2, 3, 6]);
 });
 
-test('the outcome says whether copies are in the bin', () => {
-  const temp = item(7, { kind: 'temp' });
-  expect(outcomeOf([temp], [result(7, { binned: 10 })]).binnedCopies).toBe(0);
-  expect(outcomeOf(items, [result(1, { binned: 10 }), result(2, { keep: 'inUse' })]).binnedCopies).toBe(1);
+test('what is in the Recycle Bin after a cleanup takes the place of what was there before', () => {
+  const [old, other, now] = [item(7, { kind: 'recycled' }), item(8, { kind: 'recycled' }), item(9, { kind: 'recycled' })];
+  const list = [item(10), old, other];
+  expect(afterCleaning(list, [result(7)], new Map(), [now]).map(({ id }) => id)).toEqual([10, 9]);
+  expect(afterCleaning(list, [result(7)], new Map(), []).map(({ id }) => id)).toEqual([10]);
+  // A cleanup that failed says nothing about the bin.
+  expect(afterCleaning(list, [result(7)], new Map()).map(({ id }) => id)).toEqual([10, 8]);
+});
+
+test('no group box ticks a Git project in the Recycle Bin or what may be the only copy in Downloads', () => {
+  for (const kind of ['recycled', 'downloads'] as const) {
+    const own = [item(7, { kind }), item(8, { kind, newFiles: 1 })];
+    expect(offered(own, false, false)).toEqual([own[0]]);
+    expect(offered([own[1]], true, false)).toEqual([own[1]]);
+    expect(planOf(own, own, new Set([7, 8]), new Map())).toMatchObject({ [kind]: own, look: [own[1]] });
+  }
 });

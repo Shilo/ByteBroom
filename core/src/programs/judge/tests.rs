@@ -10,6 +10,7 @@ use crate::clean::tests::rights;
 use crate::programs::again;
 use crate::programs::chats::Open;
 use crate::programs::world::Connection;
+use crate::recycle::held::Bins;
 use crate::recycle::tests::junction;
 use crate::scan::tests::set_time;
 
@@ -158,6 +159,8 @@ impl Case {
         let places = Places {
             home: self.folder.path().join("home"),
             temp: self.folder.path().join("temp"),
+            downloads: None,
+            bins: Bins::default(),
         };
         let mut chats = Chats::read(&places.home, &self.now);
         chats.open.clone_from(&self.open);

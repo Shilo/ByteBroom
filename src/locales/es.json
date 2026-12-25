@@ -21,7 +21,8 @@
     "scanning": "Analizando",
     "scanAgain": "Analizar de nuevo",
     "tryAgain": "Reintentar",
-    "onlyLook": "Hay cosas que debes comprobar antes"
+    "onlyLook": "Hay cosas que debes comprobar antes",
+    "onlyPrivate": "Revisa Descargas y la Papelera de reciclaje"
   },
   "window": {
     "minimize": "Minimizar",
@@ -90,6 +91,14 @@
       "name": "Ramas terminadas",
       "about": "Líneas de trabajo antiguas que ya están en la rama principal."
     },
+    "downloads": {
+      "name": "Descargas",
+      "about": "Lo que hay en tu carpeta Descargas. ByteBroom no puede saber qué necesitas todavía, así que decides tú."
+    },
+    "recycled": {
+      "name": "Papelera de reciclaje",
+      "about": "Lo que tú o tus aplicaciones eliminaron en este PC. Ocupa espacio hasta que sale de la papelera. Su antigüedad se cuenta desde el día en que se eliminó."
+    },
     "chats": {
       "name": "Chats",
       "about": "Tus conversaciones anteriores con apps de IA."
@@ -130,6 +139,11 @@
     "stay": "Debe quedarse",
     "nothingThatOldYet": "Nada tan antiguo aún"
   },
+  "headings": {
+    "installers": "Instaladores y programas",
+    "archives": "Archivos comprimidos",
+    "other": "Otros archivos y carpetas"
+  },
   "counts": {
     "branches": {
       "one": "{n} rama",
@@ -146,11 +160,16 @@
     "folders": {
       "one": "{n} carpeta",
       "other": "{n} carpetas"
+    },
+    "items": {
+      "one": "{n} elemento",
+      "other": "{n} elementos"
     }
   },
   "item": {
     "changed": "Último cambio: {when}",
     "projectChanged": "Último cambio del proyecto: {when}",
+    "deleted": "Eliminado: {when}",
     "inCopy": "En la copia \"{copy}\"",
     "madeBy": "Creada por {app}",
     "quoted": "\"{name}\"",
@@ -165,6 +184,8 @@
     "openFolder": "Abrir carpeta",
     "openFolderNamed": "Abrir carpeta: \"{name}\"",
     "openFailed": "No se pudo abrir esta carpeta. Puede que se haya movido o eliminado.",
+    "openBin": "Abrir la Papelera de reciclaje",
+    "openBinNamed": "Abrir la Papelera de reciclaje: \"{name}\"",
     "copyQuestion": "Copiar pregunta para la IA",
     "copyQuestionNamed": "Copiar pregunta para la IA: \"{name}\"",
     "copied": "Copiada. Ahora pégala",
@@ -177,7 +198,9 @@
     "showNames": "Mostrar todos los nombres",
     "moreFiles": "Hay más. Abre la carpeta para verlos todos.",
     "finished": "Contiene archivos finales que un nuevo build no recrea de forma idéntica:",
-    "finishedInside": "Sus paquetes contienen archivos finales que un nuevo build no recrea de forma idéntica:"
+    "finishedInside": "Sus paquetes contienen archivos finales que un nuevo build no recrea de forma idéntica:",
+    "holdsProject": "Contiene un proyecto de Git. Puede que su trabajo solo exista aquí:",
+    "onlyCopy": "Puede ser tu única copia. Comprueba antes qué contiene."
   },
   "keep": {
     "edits": "Tiene cambios que no están guardados en ningún otro lugar.",
@@ -194,7 +217,8 @@
     "unchecked": "ByteBroom no pudo comprobarlo, así que se queda por precaución.",
     "changed": "Cambió después del análisis, así que se conservó. Analiza de nuevo para ver cómo está ahora.",
     "inUse": "Uno de sus archivos está abierto en un programa. Cierra el programa e inténtalo de nuevo.",
-    "binFull": "No cabe en la Papelera de reciclaje. Mira lo que hay en ella antes de vaciarla y luego inténtalo de nuevo.",
+    "binFull": "No cabe en la Papelera de reciclaje. Elimina lo que no necesites en \"Papelera de reciclaje\" en la lista y luego inténtalo de nuevo.",
+    "noBin": "La Papelera de reciclaje está desactivada para esta unidad o no se puede usar, así que se queda por seguridad.",
     "refused": "Git se negó a eliminarlo, así que se queda.",
     "failed": "Algo salió mal. Puede que una parte ya no exista."
   },
@@ -251,7 +275,15 @@
       "one": "{n} elemento temporal",
       "other": "{n} elementos temporales"
     },
+    "downloads": {
+      "one": "{n} elemento de Descargas",
+      "other": "{n} elementos de Descargas"
+    },
     "branches": "Su trabajo seguirá en la rama principal, en tu PC o en línea.",
+    "recycled": {
+      "one": "{n} elemento de la Papelera de reciclaje. Después no podrás restaurarlo.",
+      "other": "{n} elementos de la Papelera de reciclaje. Después no podrás restaurarlos."
+    },
     "confirm": "Eliminar {size}",
     "confirmCount": {
       "one": "Eliminar {n} elemento",
@@ -282,6 +314,7 @@
     "full": "Revisión completa",
     "fullAbout": "Envía también mensajes de commit y el contenido de los archivos que se perderían. Los archivos que parecen contener contraseñas o claves se dejan fuera, pero a esta comprobación se le puede escapar alguno.",
     "open": "Preguntar a una IA",
+    "notPrivate": "Lo que hay en Descargas y en la Papelera de reciclaje no se envía.",
     "goes": "Esto se envía por internet a la IA a la que preguntes. Cuenta para el uso de tu plan o se cobra a tu clave de API.",
     "ask": "Preguntar a {app}",
     "asking": "{app} está mirando tu lista",
@@ -345,7 +378,7 @@
     },
     "nothing": "No se eliminó nada",
     "moreInBin": "Hay {size} más en la Papelera de reciclaje.",
-    "emptyBin": "Vacía la papelera para liberar ese espacio.",
+    "inBin": "Allí sigue ocupando espacio. Puedes restaurarlo, o mirarlo en \"Papelera de reciclaje\" en la lista y eliminarlo definitivamente.",
     "drive": "{drive} tenía {before} libres, ahora {after}",
     "all": "Se quitó todo lo que seleccionaste.",
     "stopped": {
@@ -359,8 +392,7 @@
     "left": "La carpeta está ahora aquí: \"{path}\"",
     "back": "Volver a la lista",
     "failed": "La limpieza se detuvo antes de terminar",
-    "failedHint": "Analiza de nuevo para ver lo que queda.",
-    "lookInBin": "Puedes restaurar copias desde la papelera. Vaciarla es definitivo, así que míralas antes."
+    "failedHint": "Analiza de nuevo para ver lo que queda."
   },
   "old": {
     "title": "Esta lista es demasiado antigua",

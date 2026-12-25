@@ -21,7 +21,8 @@
     "scanning": "Taranıyor",
     "scanAgain": "Yeniden tara",
     "tryAgain": "Yeniden dene",
-    "onlyLook": "Bazı öğelere önce bakmanız gerekiyor"
+    "onlyLook": "Bazı öğelere önce bakmanız gerekiyor",
+    "onlyPrivate": "İndirilenler'e ve Geri Dönüşüm Kutusu'na bakın"
   },
   "window": {
     "minimize": "Simge durumuna küçült",
@@ -90,6 +91,14 @@
       "name": "Biten branch'ler",
       "about": "Ana branch'te zaten bulunan eski çalışmalar."
     },
+    "downloads": {
+      "name": "İndirilenler",
+      "about": "İndirilenler klasörünüzdekiler. ByteBroom neye hâlâ ihtiyacınız olduğunu bilemez, bu yüzden kararı siz verirsiniz."
+    },
+    "recycled": {
+      "name": "Geri Dönüşüm Kutusu",
+      "about": "Sizin veya uygulamalarınızın bu bilgisayarda sildikleri. Kutudan çıkana kadar yer kaplar. Yaşı, silindiği günden itibaren sayılır."
+    },
     "chats": {
       "name": "Sohbetler",
       "about": "Yapay zeka uygulamalarıyla geçmiş konuşmalarınız."
@@ -130,6 +139,11 @@
     "stay": "Kalmalı",
     "nothingThatOldYet": "Henüz o kadar eski bir şey yok"
   },
+  "headings": {
+    "installers": "Kurulum dosyaları ve programlar",
+    "archives": "Arşivler",
+    "other": "Diğer dosya ve klasörler"
+  },
   "counts": {
     "branches": {
       "one": "{n} branch",
@@ -146,11 +160,16 @@
     "folders": {
       "one": "{n} klasör",
       "other": "{n} klasör"
+    },
+    "items": {
+      "one": "{n} öğe",
+      "other": "{n} öğe"
     }
   },
   "item": {
     "changed": "Son değişiklik: {when}",
     "projectChanged": "Projede son değişiklik: {when}",
+    "deleted": "Silinme: {when}",
     "inCopy": "“{copy}” kopyasında",
     "madeBy": "Oluşturan: {app}",
     "quoted": "“{name}”",
@@ -165,6 +184,8 @@
     "openFolder": "Klasörü aç",
     "openFolderNamed": "Klasörü aç: “{name}”",
     "openFailed": "Bu klasör açılamadı. Taşınmış veya silinmiş olabilir.",
+    "openBin": "Geri Dönüşüm Kutusu'nu aç",
+    "openBinNamed": "Geri Dönüşüm Kutusu'nu aç: “{name}”",
     "copyQuestion": "Yapay zeka için soruyu kopyala",
     "copyQuestionNamed": "Yapay zeka için soruyu kopyala: “{name}”",
     "copied": "Kopyalandı. Şimdi yapıştırın",
@@ -177,7 +198,9 @@
     "showNames": "Tüm adları göster",
     "moreFiles": "Daha fazlası var. Tümünü görmek için klasörü açın.",
     "finished": "Yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar içeriyor:",
-    "finishedInside": "İçindeki paketlerde, yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar var:"
+    "finishedInside": "İçindeki paketlerde, yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar var:",
+    "holdsProject": "Bir Git projesi içeriyor. İçindeki çalışma yalnızca burada bulunuyor olabilir:",
+    "onlyCopy": "Tek kopyanız olabilir. Önce içinde ne olduğuna bakın."
   },
   "keep": {
     "edits": "Başka hiçbir yerde kayıtlı olmayan değişiklikler içeriyor.",
@@ -194,7 +217,8 @@
     "unchecked": "ByteBroom bunu kontrol edemedi, bu yüzden güvenlik için yerinde kalıyor.",
     "changed": "Taramadan sonra değişti, bu yüzden silinmedi. Şu anki hâlini görmek için yeniden tarayın.",
     "inUse": "İçindeki bir dosya bir programda açık. Programı kapatıp yeniden deneyin.",
-    "binFull": "Geri Dönüşüm Kutusu'nda bunun için yer yok. Kutuyu boşaltmadan önce içindekilere bakın, sonra yeniden deneyin.",
+    "binFull": "Geri Dönüşüm Kutusu'nda bunun için yer yok. Listede “Geri Dönüşüm Kutusu” altında gerekmeyenleri silin, sonra yeniden deneyin.",
+    "noBin": "Geri Dönüşüm Kutusu bu sürücü için kapalı veya kullanılamıyor, bu yüzden güvenlik için yerinde kalıyor.",
     "refused": "Git bunu kaldırmayı reddetti, bu yüzden yerinde kalıyor.",
     "failed": "Bir sorun oluştu. Bir kısmı çoktan silinmiş olabilir."
   },
@@ -251,7 +275,15 @@
       "one": "{n} geçici öğe",
       "other": "{n} geçici öğe"
     },
+    "downloads": {
+      "one": "İndirilenler'den {n} öğe",
+      "other": "İndirilenler'den {n} öğe"
+    },
     "branches": "İçlerindeki çalışma, bu bilgisayardaki veya çevrimiçi ana branch'te kalır.",
+    "recycled": {
+      "one": "Geri Dönüşüm Kutusu'nda {n} öğe. Bundan sonra geri yükleyemezsiniz.",
+      "other": "Geri Dönüşüm Kutusu'nda {n} öğe. Bundan sonra bunları geri yükleyemezsiniz."
+    },
     "confirm": "{size} sil",
     "confirmCount": {
       "one": "{n} öğeyi sil",
@@ -282,6 +314,7 @@
     "full": "Kapsamlı inceleme",
     "fullAbout": "Commit mesajlarını ve kaybolacak dosyaların içeriğini de gönderir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
     "open": "Yapay zekaya sor",
+    "notPrivate": "İndirilenler'de ve Geri Dönüşüm Kutusu'nda bulunanlar gönderilmez.",
     "goes": "Bu, sorduğunuz yapay zekaya çevrimiçi olarak gider. Oradaki planınızdan düşer ya da API anahtarınıza faturalandırılır.",
     "ask": "{app} uygulamasına sor",
     "asking": "{app} listenize bakıyor",
@@ -345,7 +378,7 @@
     },
     "nothing": "Hiçbir şey silinmedi",
     "moreInBin": "Geri Dönüşüm Kutusu'nda {size} daha var.",
-    "emptyBin": "Bu yeri açmak için kutuyu boşaltın.",
+    "inBin": "Orada hâlâ yer kaplıyor. Geri yükleyebilir ya da listede “Geri Dönüşüm Kutusu” altında bakıp kalıcı olarak silebilirsiniz.",
     "drive": "{drive} önceden {before} boştu, şimdi {after}",
     "all": "Seçtiğiniz her şey temizlendi.",
     "stopped": {
@@ -359,8 +392,7 @@
     "left": "Klasör artık burada: “{path}”",
     "back": "Listeye dön",
     "failed": "Temizlik yarıda kaldı",
-    "failedHint": "Geriye ne kaldığını görmek için yeniden tarayın.",
-    "lookInBin": "Kopyaları kutudan geri yükleyebilirsiniz. Kutuyu boşaltmak geri alınamaz, bu yüzden önce onlara bakın."
+    "failedHint": "Geriye ne kaldığını görmek için yeniden tarayın."
   },
   "old": {
     "title": "Bu liste çok eski",

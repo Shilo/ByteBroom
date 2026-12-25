@@ -14,7 +14,18 @@ pub enum Kind {
     Temp,
     /// Local branches whose commits are all in the main branch.
     Branches,
+    /// What is in the Downloads folder.
+    Downloads,
+    /// What is in the Recycle Bin.
+    Recycled,
     Chats,
+}
+
+impl Kind {
+    /// Can be anything that a person has, so it is never named to an AI.
+    pub fn is_private(self) -> bool {
+        matches!(self, Kind::Downloads | Kind::Recycled)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +68,8 @@ pub enum Keep {
     InUse,
     /// Found while cleaning: the Recycle Bin cannot take it without losing something.
     BinFull,
+    /// Found while cleaning: this drive has no Recycle Bin that can take it.
+    NoBin,
     /// Found while cleaning: Git did not agree to remove it.
     Refused,
     /// Found while cleaning: something went wrong. Part of it can be gone.
@@ -73,11 +86,13 @@ pub struct Item {
     pub name: String,
     /// The name of the copy that these packages are in.
     pub copy: Option<String>,
-    /// The heading the row belongs to: a project or an app.
+    /// The heading the row belongs to: a project, an app, the folder that something in the Recycle
+    /// Bin was in, or a key such as `installers` that the window has a name for.
     pub project: String,
     /// Tells apart two projects with the same name.
     pub project_path: String,
-    /// The folder to open.
+    /// The folder to open. In the Recycle Bin a name that says nothing to a person, who knows it
+    /// by `project_path` and `name`.
     pub path: String,
     /// Never counts bytes that another item already counts.
     pub bytes: u64,
@@ -85,12 +100,13 @@ pub struct Item {
     pub count: u32,
     /// Files that may exist nowhere else, so a person has to choose the item by itself. In a copy:
     /// files that nobody added to Git or told it to ignore. In packages: what no tool can make
-    /// again, such as finished releases.
+    /// again, such as finished releases. In Downloads: all but installers and archives. In the
+    /// Recycle Bin: Git projects.
     pub new_files: u32,
     /// For copies the files Git does not have, new ones first, and never more than a person would
-    /// read. For packages all new ones. Relative to `path`, names only, never contents.
+    /// read. For packages and in the Recycle Bin all new ones. Relative to `path`, names only, never contents.
     pub extras: Vec<String>,
-    /// Milliseconds since 1970.
+    /// Milliseconds since 1970. In the Recycle Bin: when it was deleted.
     pub last_changed: Option<u64>,
     /// For packages: when anything in their checkout last changed, all its packages included.
     /// They stay as old as their installation, also in a project that somebody runs every day.
@@ -133,8 +149,11 @@ pub enum Event {
 pub enum CleanEvent {
     /// One item is finished: gone, or kept with the reason.
     Cleaned { result: Cleaned },
-    /// Free space after the cleanup.
-    Done { drives: Vec<Drive> },
+    /// Free space after the cleanup, and what is in the Recycle Bin now.
+    Done {
+        drives: Vec<Drive>,
+        recycled: Vec<Item>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

@@ -13,6 +13,7 @@ use tempfile::TempDir;
 use super::scan;
 use crate::ai_apps::Places;
 use crate::model::{Event, Item, Keep, Kind};
+use crate::recycle::held::Bins;
 use crate::walk::drives::real_path;
 
 /// A folder with one project, `app`, that has a commit and ignores packages and `.env`.
@@ -108,6 +109,8 @@ impl Lab {
         let places = Places {
             home: self.path("no-home"),
             temp: self.path("no-temp"),
+            downloads: None,
+            bins: Bins::default(),
         };
         scan(std::slice::from_ref(&self.root), &places, now, &|event| {
             events.lock().unwrap().push(event);

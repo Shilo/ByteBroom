@@ -123,39 +123,48 @@ async fn find_update(app: AppHandle) -> Result<Option<String>, String> {
     in_background(move || update::find(&version, &folder)).await
 }
 
-/// Shows a folder in File Explorer. Without quotes, Explorer ends the path at a comma and starts
-/// a program of that name. It also drops a space or dot at the end of a name.
+/// Shows a folder, or a file in its folder, in File Explorer. Without quotes, Explorer ends the
+/// path at a comma and starts a program of that name. It also drops a space or dot at the end of
+/// a name.
 #[tauri::command]
 fn open_folder(path: String) -> Result<(), String> {
     let path = Path::new(&path);
     let is_plain = |name: &OsStr| !name.to_string_lossy().ends_with([' ', '.']);
-    let is_folder = path.is_absolute() && path.iter().all(is_plain) && stays_here(path);
-    if !is_folder || !path.is_dir() {
-        return Err("not a folder".into());
+    let is_known = path.is_absolute() && path.iter().all(is_plain) && stays_here(path);
+    if !is_known || !path.exists() {
+        return Err("not there".into());
     }
+    // Without this, Explorer would open the file itself, and so run a program.
+    let option = if path.is_dir() { "" } else { "/select," };
     // A name cannot hold a quote, and Explorer takes a forward slash for an option.
     let path: PathBuf = path.components().collect();
-    explorer(path.display())
+    explorer(option, path.display())
+}
+
+/// Shows the Recycle Bin, where a person can look at things and restore them.
+#[tauri::command]
+fn open_bin() -> Result<(), String> {
+    explorer("", "shell:RecycleBinFolder")
 }
 
 /// Shows the terms in the browser. The window cannot name another page.
 #[tauri::command]
 fn open_terms() -> Result<(), String> {
-    explorer("https://github.com/Shilo/Shilo/blob/main/TERMS.md")
+    explorer("", "https://github.com/Shilo/Shilo/blob/main/TERMS.md")
 }
 
 /// Shows the page with the newest version in the browser. The window cannot name another page.
 #[tauri::command]
 fn open_download() -> Result<(), String> {
-    explorer("https://github.com/Shilo/ByteBroom/releases/latest")
+    explorer("", "https://github.com/Shilo/ByteBroom/releases/latest")
 }
 
 /// Opens a folder, or a web page in the browser.
-fn explorer(target: impl Display) -> Result<(), String> {
+fn explorer(option: &str, target: impl Display) -> Result<(), String> {
     // By its full path, or Windows would look for it beside `bytebroom.exe` first.
     let windows = windows_folder().ok_or("Windows has no folder")?;
     std::process::Command::new(windows.join("explorer.exe"))
-        .raw_arg(format!("\"{target}\""))
+        .raw_arg(format!("{option}\"{target}\""))
         .spawn()
         .map(drop)
         .map_err(|error| error.to_string())
@@ -201,6 +210,7 @@ fn main() {
             stop_programs,
             find_update,
             open_folder,
+            open_bin,
             open_terms,
             open_download
         ])
@@ -214,15 +224,20 @@ mod tests {
     use std::fs;
     use std::time::Duration;
 
-    /// Opens a real File Explorer window, because only Explorer knows how it reads its argument.
+    /// Opens real File Explorer windows, because only Explorer knows how it reads its argument.
     #[test]
-    fn opening_a_folder_never_starts_a_program_beside_it() {
+    fn never_starts_a_program() {
         let root = std::env::temp_dir().join(format!("bytebroom-open-{}", std::process::id()));
         let folder = root.join("run.cmd,x").join("node_modules");
         fs::create_dir_all(&folder).unwrap();
-        fs::write(root.join("run.cmd"), "@echo ran> \"%~dp0marker\"\r\n").unwrap();
+        let programs = ["run.cmd", "run.cmd,y.cmd"].map(|name| root.join(name));
+        for program in &programs {
+            fs::write(program, "@echo ran> \"%~dp0marker\"\r\n").unwrap();
+        }
 
-        open_folder(folder.to_string_lossy().into_owned()).unwrap();
+        for path in [&folder, &programs[1]] {
+            open_folder(path.to_string_lossy().into_owned()).unwrap();
+        }
         std::thread::sleep(Duration::from_secs(5));
 
         let ran = root.join("marker").exists();
@@ -231,15 +246,13 @@ mod tests {
     }
 
     #[test]
-    fn opens_only_folders_on_this_pc() {
-        let program = std::env::current_exe().unwrap();
+    fn opens_only_what_is_on_this_pc() {
         for path in [
             "src",
             r"\\localhost\C$",
             "//localhost/C$",
             r"C:\Windows.",
             r"C:\no such folder",
-            program.to_str().unwrap(),
         ] {
             assert!(open_folder(path.into()).is_err(), "{path}");
         }

@@ -4,6 +4,7 @@ import type { Plan } from './choose';
 import { action, button, el, setText, type Child } from './dom';
 import { plural } from './format';
 import { announce, sentences } from './frame';
+import { isPrivate } from './groups';
 import { getLocale, t } from './i18n';
 import { icon } from './icons';
 import { folderButton } from './item-row';
@@ -50,7 +51,8 @@ interface Way {
  * and `next` is where the person goes on then. `way` stands beside the button to delete: it opens the offer, and later
  * leads back to the answer.
  */
-export function advicePart({ items, copies, temp }: Plan, stay: number, { keep, openSettings, left }: Way) {
+export function advicePart({ items: chosen, copies, temp }: Plan, stay: number, { keep, openSettings, left }: Way) {
+  const items = chosen.filter(({ kind }) => !isPrivate(kind));
   const heading = el('h3', { tabindex: '-1' });
   const element = el('section', { class: 'advice' }, heading);
   const goThere = (scroll = true) => {
@@ -114,6 +116,7 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, { keep, 
     if (all.length === 0) return [line(t('settings.keysAbout'), 'soft'), el('div', { class: 'choices' }, key)];
     return [
       toRead.length > 0 ? depth() : line(t('advice.quickAbout'), 'soft'),
+      items.length < chosen.length ? line(t('advice.notPrivate'), 'soft') : null,
       line(t('advice.goes'), 'soft'),
       el('div', { class: 'choices' }, ...all, key),
     ];
@@ -232,7 +235,8 @@ export function advicePart({ items, copies, temp }: Plan, stay: number, { keep, 
     return true;
   }
   // Closed at first: what is about to be deleted matters more.
-  if (!showLast()) element.hidden = status.hidden = true;
+  if (items.length === 0 || !showLast()) element.hidden = status.hidden = true;
+  if (items.length === 0) open.hidden = true;
   const suggestions = element.querySelectorAll<HTMLElement>('.named > .choices > .button');
   return { element, way, next: suggestions[Math.min(last?.place ?? 0, suggestions.length - 1)] ?? heading };
 }

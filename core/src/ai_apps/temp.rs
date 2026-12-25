@@ -3,16 +3,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
 
 use super::copies::{join_headings, project_of};
 use super::{
-    CLAUDE, Found, Known, Places, T3, busy_or_unchecked, claude, for_each, inside, item, name,
-    real, same, text,
+    CLAUDE, Found, Known, Places, T3, busy_or_unchecked, claude, for_each, item, name, real, same,
+    text,
 };
 use crate::clean::set_aside::first_name;
 use crate::model::{App, Item, Keep, Kind};
-use crate::walk::tree::{Tree, is_repository};
 use crate::walk::{self, Size};
 
 /// T3 Code makes these once and then expects them.
@@ -86,15 +84,7 @@ fn browser_tool(folder: &Path) -> Option<&'static str> {
 
 /// Judges one of these folders again, right before it is cleaned.
 pub fn temp_again(places: &Places, folder: &Path) -> Option<Item> {
-    let tree = Tree::walk(&[folder.to_path_buf()], &AtomicUsize::new(0));
-    let above = folder.ancestors().skip(1).filter(|f| is_repository(f));
-    let known = Known {
-        checkouts: above
-            .map(Path::to_path_buf)
-            .chain(tree.repositories())
-            .collect(),
-        ..Known::default()
-    };
+    let known = Known::around(folder);
     let home = real(&places.home);
     let found = &mut Found::default();
     let item = temp_item(found, &known, &home, App::Claude, folder)?;
@@ -191,12 +181,7 @@ fn temp_item(
     if size.files == 0 && size.unreadable.is_empty() {
         return None;
     }
-    // A `.git` in the home folder would otherwise keep every temporary file.
-    let in_project = known
-        .checkouts
-        .iter()
-        .any(|c| inside(folder, c) && !inside(home, c));
-    let keep = if in_project || known.has_checkout_in(folder) {
+    let keep = if known.is_in_project(folder, home) || known.has_checkout_in(folder) {
         Some(Keep::InnerProject)
     } else {
         busy_or_unchecked(&size)

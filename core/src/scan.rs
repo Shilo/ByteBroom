@@ -14,6 +14,7 @@ use std::time::{Duration, SystemTime};
 use crate::ai_apps::{self, Found, Places};
 use crate::git::Git;
 use crate::model::{Event, Item, Summary};
+use crate::recycle::held;
 use crate::walk::drives;
 use crate::walk::tree::Tree;
 use judge::Judge;
@@ -39,6 +40,7 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
     let places = &Places {
         home: real(&places.home),
         temp: real(&places.temp),
+        ..places.clone()
     };
     let unreadable = Mutex::new(BTreeSet::new());
     let skipped = |folders: Vec<PathBuf>| {
@@ -54,6 +56,7 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
 
     std::thread::scope(|scope| {
         scope.spawn(|| add(ai_apps::chats(places)));
+        scope.spawn(|| add(held::found(&places.bins)));
 
         let tree = walk(&roots, report);
         for folder in &tree.folders {
@@ -81,6 +84,10 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
             let known = known.clone();
             move || add(ai_apps::forgotten(places, &known))
         });
+        scope.spawn({
+            let known = known.clone();
+            move || add(ai_apps::downloads(places, &known))
+        });
         scope.spawn(move || add(ai_apps::temp(places, &known)));
     });
 
@@ -103,15 +110,21 @@ pub fn again(checkout: &Path, git: &Git, places: &Places) -> Vec<Item> {
     items
 }
 
-fn report_items(report: Report, mut items: Vec<Item>) {
+fn report_items(report: Report, items: Vec<Item>) {
+    if !items.is_empty() {
+        report(Event::Items {
+            items: numbered(items),
+        });
+    }
+}
+
+pub(crate) fn numbered(mut items: Vec<Item>) -> Vec<Item> {
     // Goes on in the next scan, so a number from an old list never means another item.
     static NEXT: AtomicU32 = AtomicU32::new(0);
     for item in &mut items {
         item.id = NEXT.fetch_add(1, Relaxed);
     }
-    if !items.is_empty() {
-        report(Event::Items { items });
-    }
+    items
 }
 
 /// Reads all folders and says a few times a second how many it has seen.

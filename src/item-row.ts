@@ -1,4 +1,4 @@
-import { openFolder } from './backend';
+import { openBin, openFolder } from './backend';
 import { canTick } from './choose';
 import { button, el, marked, setText, type Child } from './dom';
 import { fullDate, size } from './format';
@@ -8,7 +8,7 @@ import { icon, sign, type IconName } from './icons';
 import type { Item } from './model';
 import { MAIN, wholeRow } from './press';
 import type { Found } from './search';
-import { extrasLine, itemLine, itemName, lookLine, lookNames, NAMES_SHOWN, packagesLine, question, reason, someNames } from './text';
+import { extrasLine, itemLine, itemName, lookLine, lookNames, NAMES_SHOWN, packagesLine, placeOf, question, reason, someNames } from './text';
 import { enabled, packagesOf, tickBox } from './ticks';
 
 export function itemRow(item: Listed, now: number, alike: boolean, found: Found | null): HTMLLIElement {
@@ -18,7 +18,7 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
   const isChat = item.kind === 'chats';
   const problem = el('p', { class: 'problem', role: 'alert' });
   // Where nothing is decided by group, a person has to go and look.
-  const place = alike || look || !canTick(item) ? [item.path] : [];
+  const place = alike || look || !canTick(item) ? [placeOf(item)] : [];
   const paths = [...new Set([...place, ...(found?.paths(item) ?? [])])];
   const mark = (text: string) => marked(text, found?.marks(text));
   const facts = el(
@@ -39,7 +39,7 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
   // Tab reaches nothing else in a row without a box, so this has to say why it stays.
   const folder = folderButton(item, problem, tick ? {} : { [MAIN]: '', 'aria-describedby': said['aria-describedby'] });
 
-  const names = look ? newFiles(item) : null;
+  const names = look && lookNames(item).length > 0 ? newFiles(item) : null;
   const ask = item.kind === 'copies' && (item.keep || item.newFiles > 0) ? askButton(item, problem) : null;
   const row = el(
     'div',
@@ -75,17 +75,20 @@ export function itemRow(item: Listed, now: number, alike: boolean, found: Found 
 const mini = (name: IconName, words: string, said: string, onClick: () => void, attributes: Record<string, string> = {}) =>
   button({ class: 'mini', title: words, 'aria-label': said, ...attributes }, onClick, icon(name));
 
-/** `problem` is where it says that the folder did not open. */
-export const folderButton = (item: Item, problem: HTMLElement, attributes?: Record<string, string>) =>
-  mini('folder', t('item.openFolder'), t('item.openFolderNamed', { name: itemName(item) }), async () => {
+/** `problem` is where it says that the folder did not open. Only the Recycle Bin itself can show or restore what is in it. */
+export const folderButton = (item: Item, problem: HTMLElement, attributes?: Record<string, string>) => {
+  const [inBin, vars] = [item.kind === 'recycled', { name: itemName(item) }];
+  const [words, said] = inBin ? [t('item.openBin'), t('item.openBinNamed', vars)] : [t('item.openFolder'), t('item.openFolderNamed', vars)];
+  return mini(inBin ? 'bin' : 'folder', words, said, async () => {
     try {
-      await openFolder(item.path);
+      await (inBin ? openBin() : openFolder(item.path));
       setText(problem, '');
     } catch (error) {
       console.error(error);
       setText(problem, t('item.openFailed'));
     }
   }, attributes);
+};
 
 /** The first names, and a button for the rest. */
 function newFiles(item: Listed): { first: HTMLElement; more: Child } {

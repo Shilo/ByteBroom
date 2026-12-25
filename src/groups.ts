@@ -1,7 +1,21 @@
 import { bytesOf, type Inside } from './choose';
+import { t } from './i18n';
 import type { Item, Kind } from './model';
 
-export const KINDS: Kind[] = ['packages', 'copies', 'temp', 'branches', 'chats'];
+export const KINDS: Kind[] = ['packages', 'copies', 'temp', 'branches', 'downloads', 'recycled', 'chats'];
+
+/** Can be anything that a person has, so no AI hears of it. The core leaves it out too. */
+export const isPrivate = (kind: Kind) => kind === 'downloads' || kind === 'recycled';
+
+/**
+ * What the headline and the ages count. Chats are only shown. Nobody can say of private things that they are leftovers,
+ * and what a cleanup puts into the Recycle Bin would count twice.
+ */
+export const isLeftover = (kind: Kind) => kind !== 'chats' && !isPrivate(kind);
+
+/** The heading that an item belongs to. */
+export const projectName = ({ kind, project }: Item) =>
+  kind === 'downloads' ? t(`headings.${project as 'installers' | 'archives' | 'other'}`) : project;
 
 /** Only what changed more than this many days ago; 0 shows everything. */
 export type MinDays = 0 | 7 | 30;
@@ -39,13 +53,13 @@ const DAY = 24 * 60 * 60 * 1000;
 /** An item as the list shows it. `lookInside` are the packages in a copy that need a look first. */
 export type Listed = Item & { lookInside?: Item[] };
 
-/** New files can be work that exists nowhere else, also in packages that go along with a copy. */
+/** New files can exist nowhere else, also in packages that go along with a copy. */
 export const looksFirst = (item: Listed) => item.keep === null && (item.newFiles > 0 || !!item.lookInside?.length);
 
 const isFree = (item: Item) => item.keep === null && !looksFirst(item);
 
-/** What cleaning up would free. Chats are only shown, so they are never part of it. */
-export const freeBytes = (items: Item[]) => bytesOf(items.filter((item) => item.kind !== 'chats' && isFree(item)));
+/** What cleaning up the leftovers would free. */
+export const freeBytes = (items: Item[]) => bytesOf(items.filter((item) => isLeftover(item.kind) && isFree(item)));
 
 /** Packages are as new as their project: they keep their old dates while somebody works in it every day. */
 export const changedAt = ({ lastChanged, projectChanged }: Item) =>
@@ -115,11 +129,14 @@ function projectsOf(items: Item[], among: Item[], inside: Inside): Project[] {
   const projects = [...byKey].map(([key, own]) => ({
     ...totals(own.sort(compareItems(inside)), inside),
     key,
-    name: own[0].project,
+    name: projectName(own[0]),
     where: null as string | null,
   }));
   const keys = new Map<string, Set<string>>();
-  for (const item of among) keys.set(item.project, (keys.get(item.project) ?? new Set()).add(keyOf(item)));
+  for (const item of among) {
+    const name = projectName(item);
+    keys.set(name, (keys.get(name) ?? new Set()).add(keyOf(item)));
+  }
   for (const project of projects) if (keys.get(project.name)!.size > 1) project.where = project.key;
   return projects.sort(compareProjects);
 }

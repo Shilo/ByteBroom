@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 #[cfg(debug_assertions)]
 use bytebroom_core::ai_apps::Places;
-use bytebroom_core::model::{CleanEvent, Event, Item};
+use bytebroom_core::model::{CleanEvent, Event, Item, Kind};
+#[cfg(debug_assertions)]
+use bytebroom_core::recycle::held::Bins;
 
 /// The rest of the drive is looked at only while scanning, so what a scan says about links
 /// between projects must not be old.
@@ -54,7 +56,14 @@ impl Desk {
         let items = self.items(ids)?;
         self.stop.store(false, SeqCst);
         self.cleaning.store(true, SeqCst);
-        let result = source::clean(items, &self.stop, report);
+        let result = source::clean(items, &self.stop, &|event| {
+            if let CleanEvent::Done { recycled, .. } = &event
+                && let Some(last) = self.last.lock().unwrap().as_mut()
+            {
+                last.replace_recycled(recycled);
+            }
+            report(event);
+        });
         self.cleaning.store(false, SeqCst);
         result
     }
@@ -83,6 +92,13 @@ impl Desk {
 }
 
 impl Scanned {
+    /// A cleanup puts things into the bin, and they can be deleted for good without a new scan.
+    fn replace_recycled(&mut self, now: &[Item]) {
+        self.items.retain(|_, item| item.kind != Kind::Recycled);
+        let now = now.iter().map(|item| (item.id, item.clone()));
+        self.items.extend(now);
+    }
+
     /// `None` when the scan is too old or never found one of these.
     fn pick(&self, ids: &[u32]) -> Option<Vec<Item>> {
         if self.ended.elapsed() > FRESH {
@@ -120,6 +136,12 @@ pub fn only() -> Option<(PathBuf, Places)> {
     let places = Places {
         home: folder.join("home"),
         temp: folder.join("temp"),
+        downloads: Some(folder.join("downloads")),
+        // The real one, because cleaning uses it too.
+        bins: Bins {
+            only: Some(folder.clone()),
+            ..Bins::of_this_user()
+        },
     };
     Some((folder, places))
 }
@@ -156,7 +178,6 @@ mod source {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bytebroom_core::model::Kind;
 
     fn item(id: u32) -> Item {
         Item {
@@ -193,6 +214,19 @@ mod tests {
         if let Some(long_ago) = Instant::now().checked_sub(FRESH + Duration::from_secs(1)) {
             assert!(scanned(long_ago).pick(&[1]).is_none());
         }
+    }
+
+    #[test]
+    fn knows_what_is_in_the_bin_after_a_cleanup() {
+        let recycled = |id| Item {
+            kind: Kind::Recycled,
+            ..item(id)
+        };
+        let mut last = scanned(Instant::now());
+        last.replace_recycled(&[recycled(3), recycled(4)]);
+        last.replace_recycled(&[recycled(5)]);
+        assert_eq!(last.pick(&[1, 5]).unwrap(), [item(1), recycled(5)]);
+        assert!(last.pick(&[3]).is_none());
     }
 
     #[test]

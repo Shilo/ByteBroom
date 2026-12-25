@@ -180,6 +180,16 @@ fn the_question_holds_no_path_and_only_some_names() {
 }
 
 #[test]
+fn no_ai_ever_hears_of_private_things() {
+    let items = [
+        item(1, Kind::Downloads, "diagnosis.pdf"),
+        item(2, Kind::Copies, "copy-1"),
+        item(3, Kind::Recycled, "letter.docx"),
+    ];
+    assert_eq!(may_be_named(&items), [items[1].clone()]);
+}
+
+#[test]
 fn the_question_does_not_say_who_the_person_is() {
     let home = Item {
         project: "Ada".into(),

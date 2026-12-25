@@ -6,7 +6,7 @@ import type { Item, Keep } from './model';
 import { planOf, type Outcome } from './choose';
 import {
   allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, droppedLine, emptyLine, extrasLine, freeSpaceChange,
-  headline, itemLine, itemName, lookLine, lookNames, notInGitLine, packagesLine, projectLine, question, reason, reviewTitle,
+  headline, itemLine, itemName, lookLine, lookNames, notInGitLine, packagesLine, placeOf, projectLine, question, reason, reviewTitle,
   type View,
 } from './text';
 
@@ -91,6 +91,41 @@ test('chats are never part of the headline', () => {
   expect(headline(view(chats, { phase: 'scanning' }))).toBe('Looking for space');
 });
 
+const recycled = (more: Partial<Item> = {}) =>
+  item({ kind: 'recycled', name: 'film.mp4', project: 'Videos', projectPath: 'D:\\Videos', path: 'D:\\$Recycle.Bin\\S-1\\$RAB12CD.mp4', ...more });
+
+const download = (more: Partial<Item> = {}) =>
+  item({ kind: 'downloads', name: 'a.zip', project: 'archives', projectPath: '', path: 'C:\\Users\\sam\\Downloads\\a.zip', count: 1, ...more });
+
+test('the headline never promises the space of the Recycle Bin or of Downloads', () => {
+  expect(headline(view([item(), recycled({ bytes: 40 * GB }), download({ bytes: 40 * GB })]))).toBe('You can free up 2.0\u00a0GB');
+  // Nor does it say that there is nothing to do.
+  const onlyPrivate = 'Check Downloads and the Recycle Bin';
+  expect(headline(view([recycled()]))).toBe(onlyPrivate);
+  expect(headline(view([download({ project: 'other', newFiles: 1 })]))).toBe(onlyPrivate);
+  expect(headline(view([recycled({ newFiles: 1 }), item({ keep: 'edits' })], HIDES))).toBe(onlyPrivate);
+  expect(headline(view([recycled({ keep: 'unchecked' })]))).toBe('Nothing to free up right now');
+  expect(headline(view([], { ...HIDES, newer: 0, found: new Set(['recycled']) }))).toBe('Nothing older than 30 days');
+});
+
+test('things in the Recycle Bin show where they were and when they were deleted', () => {
+  const now = new Date(2026, 5, 20, 12).getTime();
+  const film = recycled({ lastChanged: new Date(2026, 5, 8, 12).getTime() });
+  expect(itemLine(film, now)).toEqual(['Deleted 12 days ago']);
+  expect(placeOf(film)).toBe('D:\\Videos\\film.mp4');
+  expect(placeOf(recycled({ projectPath: 'D:\\' }))).toBe('D:\\film.mp4');
+  expect(lookLine(recycled({ newFiles: 1 }))).toBe('It holds a Git project. Work in it may exist only here:');
+});
+
+test('a download says when it may be the only copy, and counts files only for a folder', () => {
+  expect(lookLine(download())).toBeNull();
+  const folder = download({ project: 'other', count: 12, newFiles: 12 });
+  expect(lookLine(folder)).toBe('It may be your only copy. Check what is in it first.');
+  // The core never sends the names of private files.
+  expect(lookNames(folder)).toEqual([]);
+  expect([itemLine(download(), 0), itemLine(folder, 0)]).toEqual([[], ['12 files']]);
+});
+
 test('a group says that everything has to stay only when that is so', () => {
   const kept = (kind: Item['kind'], ...items: Item[]) => allKept(kind, groupItems(items).find((group) => group.kind === kind)!);
   expect(kept('copies', item({ keep: 'busy' }))).toBe(true);
@@ -116,7 +151,7 @@ test('branches show their size and their number', () => {
 });
 
 test('chats show their full size', () => {
-  const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[4];
+  const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[6];
   expect(amount('chats', chats)).toBe('4.0\u00a0GB');
   expect(projectLine('chats', chats.projects[0])).toEqual([]);
   expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
@@ -158,7 +193,7 @@ test('what needs a look first says why and names the files, also of packages in 
 test('every reason to keep something has its own sentence', () => {
   const reasons = Object.keys(en.keep).filter((key) => key !== 'onlyInSomeApp') as Keep[];
   const sentences = reasons.map((keep) => reason(item({ keep, app: 't3' })));
-  expect(new Set(sentences).size).toBe(16);
+  expect(new Set(sentences).size).toBe(17);
   expect(reason(item({ keep: 'onlyInApp', app: 't3' }))).toContain('Only T3 Code can');
   expect(reason(item())).toBeNull();
 });
@@ -192,8 +227,12 @@ test('the buttons and the review say how much, or how many when it is almost not
   expect(chosenAmount(plan([branch]))).toBe('1 item chosen');
   expect(reviewTitle(plan([branch]))).toBe('Delete 1 item?');
   expect(confirmText(plan([branch]))).toBe('Delete 1 item');
-  const both = plan([item({ kind: 'packages' }), item({ id: 1 })]);
-  expect([reviewTitle(both), confirmText(both)]).toEqual(['Delete 4.0\u00a0GB?', 'Delete 4.0\u00a0GB']);
+  // What is in the bin already does not go there again, also beside something that does.
+  for (const gone of [item({ kind: 'packages' }), recycled()]) {
+    const both = plan([gone, item({ id: 1 })]);
+    expect([reviewTitle(both), confirmText(both)]).toEqual(['Delete 4.0\u00a0GB?', 'Delete 4.0\u00a0GB']);
+    expect(confirmText(plan([gone]))).toBe('Delete 2.0\u00a0GB');
+  }
 });
 
 test('the review says once that copies hold files Git does not have', () => {
@@ -218,16 +257,14 @@ test('a copy says how much of it is packages', () => {
 
 test('the end never calls space free that is still in the Recycle Bin', () => {
   const outcome = (more: Partial<Outcome>): Outcome => ({
-    freed: 0, binned: 0, binnedCopies: 0, gone: 0, stayed: new Map(), stayedCount: 0, untouched: 0, ...more,
+    freed: 0, binned: 0, gone: 0, stayed: new Map(), stayedCount: 0, untouched: 0, ...more,
   });
   const words = (more: Partial<Outcome>) => [doneTitle(outcome(more)), doneHint(outcome(more))];
-  expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40\u00a0GB', '9.0\u00a0GB more is in the Recycle Bin. Empty the bin to free that space.']);
+  expect(words({ freed: 40 * GB, binned: 9 * GB })).toEqual(['You freed 40\u00a0GB', `9.0\u00a0GB more is in the Recycle Bin. ${en.done.inBin}`]);
   expect(words({ freed: 40 * GB })).toEqual(['You freed 40\u00a0GB', undefined]);
-  expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0\u00a0GB moved to the Recycle Bin', 'Empty the bin to free that space.']);
+  expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0\u00a0GB moved to the Recycle Bin', en.done.inBin]);
   // Copies can hold work, so nobody is sent to empty the bin.
-  expect(words({ binned: 9 * GB, binnedCopies: 1 })[1]).toBe(
-    'You can restore copies from the bin. Emptying it is final, so look at them first.',
-  );
+  expect(en.done.inBin).toMatch(/restore it, or look/);
   expect(words({ gone: 12 })).toEqual(['12 items cleaned up', undefined]);
   expect(words({})).toEqual(['Nothing was deleted', undefined]);
 });

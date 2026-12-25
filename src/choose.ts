@@ -80,10 +80,10 @@ export interface Plan {
   copies: Item[];
   temp: Item[];
   branches: Item[];
-  /** Chosen packages, also those in chosen copies, with files that a new build does not bring back. */
-  lookPackages: Item[];
-  /** Chosen copies with new files of their own. */
-  lookCopies: Item[];
+  downloads: Item[];
+  recycled: Item[];
+  /** What needs a look first for its own files. A copy that needs one only for its packages is not in here twice. */
+  look: Item[];
   /** Projects that stay and lose packages. */
   rebuild: number;
   /** Packages that go only because their copy goes. */
@@ -107,15 +107,16 @@ export function planOf(allowed: Item[], shown: Item[], ticks: Ticks, inside: Ins
     copies,
     temp: of('temp'),
     branches: of('branches'),
-    lookPackages: packages.filter(looksFirst),
-    lookCopies: copies.filter(({ newFiles }) => newFiles > 0),
+    downloads: of('downloads'),
+    recycled: of('recycled'),
+    look: items.filter(({ newFiles }) => newFiles > 0),
     rebuild: new Set(staying.map((item) => item.projectPath || item.project)).size,
     along: packages.filter(({ id }) => !ticks.has(id)).length,
     hidden: items.filter(({ id }) => !visible.has(id)).length,
   };
 }
 
-/** Closing a program or emptying the bin solves these, so the item can be ticked again. */
+/** Closing a program or making room in the bin solves these, so the item can be ticked again. */
 const PASSING: Keep[] = ['inUse', 'binFull'];
 
 const canTryAgain = (result?: Cleaned) => !result || (!result.left && PASSING.includes(result.keep!));
@@ -129,24 +130,23 @@ export function stillChosen(ticks: Ticks, results: Cleaned[]): Ticks {
   return new Set([...ticks].filter((id) => canTryAgain(byId.get(id))));
 }
 
-/** The list after a cleanup, without a new scan. */
-export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside): Item[] {
+/** The list after a cleanup, without a new scan. `recycled` takes the place of what was in the Recycle Bin before. */
+export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside, recycled?: Item[]): Item[] {
   const byId = new Map(results.map((result) => [result.id, result]));
   const gone = new Set(results.filter(isGone).map(({ id }) => id));
   const leftovers = covered(gone, inside);
   return items
-    .filter(({ id }) => !leftovers.has(id))
+    .filter(({ id, kind }) => !leftovers.has(id) && !(recycled && kind === 'recycled'))
     .map((item) => {
       const result = byId.get(item.id);
       return canTryAgain(result) ? item : { ...item, keep: result!.keep, path: result!.left ?? item.path };
-    });
+    })
+    .concat(recycled ?? []);
 }
 
 export interface Outcome {
   freed: number;
   binned: number;
-  /** Copies that are in the bin now. They can hold work, so nobody should be sent to empty it. */
-  binnedCopies: number;
   gone: number;
   /** What stayed, by reason. */
   stayed: Map<Keep, { item: Item; left: string | null }[]>;
@@ -172,11 +172,9 @@ export function outcomeOf(chosen: Item[], results: Cleaned[]): Outcome {
     stayedCount++;
     stayed.set(keep!, [...(stayed.get(keep!) ?? []), { item, left }]);
   }
-  const binnedCopies = results.filter(({ id, binned }) => binned > 0 && byId.get(id)!.kind === 'copies').length;
   return {
     freed,
     binned,
-    binnedCopies,
     stayed,
     stayedCount,
     gone: results.length - kept.length,

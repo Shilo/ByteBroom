@@ -276,7 +276,7 @@
       "other": "{n} Ordner mit Paketen und Build-Dateien"
     },
     "toBin": "Kommt in den Papierkorb",
-    "restore": "Du kannst diese Elemente wiederherstellen, solange sie im Papierkorb sind. Der Platz wird erst frei, wenn sie nicht mehr dort sind.",
+    "restore": "Was im Papierkorb ist, kannst du wiederherstellen. Der Platz wird erst frei, wenn es nicht mehr dort ist.",
     "copies": {
       "one": "{n} Projektkopie",
       "other": "{n} Projektkopien"

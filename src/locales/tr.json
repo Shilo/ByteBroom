@@ -276,7 +276,7 @@
       "other": "Paket ve derleme dosyaları içeren {n} klasör"
     },
     "toBin": "Geri Dönüşüm Kutusu'na gidecek",
-    "restore": "Kutuda oldukları sürece bunları geri yükleyebilirsiniz. Yer ancak kutudan çıktıklarında açılır.",
+    "restore": "Kutuda olanı geri yükleyebilirsiniz. Yer ancak kutudan çıktığında açılır.",
     "copies": {
       "one": "{n} proje kopyası",
       "other": "{n} proje kopyası"

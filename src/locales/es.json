@@ -276,7 +276,7 @@
       "other": "{n} carpetas con paquetes y builds"
     },
     "toBin": "Irán a la Papelera de reciclaje",
-    "restore": "Puedes restaurarlos mientras estén en la papelera. El espacio solo queda libre cuando salen de ella.",
+    "restore": "Puedes restaurar lo que está en la papelera. El espacio solo queda libre cuando sale de ella.",
     "copies": {
       "one": "{n} copia de proyecto",
       "other": "{n} copias de proyecto"

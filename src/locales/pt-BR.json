@@ -276,7 +276,7 @@
       "other": "{n} pastas com pacotes e builds"
     },
     "toBin": "Irão para a Lixeira",
-    "restore": "Você pode restaurá-los enquanto estiverem na Lixeira. O espaço só fica livre depois que eles saem dela.",
+    "restore": "Você pode restaurar o que está na Lixeira. O espaço só fica livre depois que isso sai dela.",
     "copies": {
       "one": "{n} cópia de projeto",
       "other": "{n} cópias de projeto"

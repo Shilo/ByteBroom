@@ -222,7 +222,7 @@
       "other": "{n} folders with packages and build files"
     },
     "toBin": "Will go to the Recycle Bin",
-    "restore": "You can restore them as long as they are in the bin. The space is free only after they leave it.",
+    "restore": "You can restore what is in the bin. The space is free only after it leaves the bin.",
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
     "downloads": {

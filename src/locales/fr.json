@@ -276,7 +276,7 @@
       "other": "{n} dossiers avec des paquets et des builds"
     },
     "toBin": "Iront dans la Corbeille",
-    "restore": "Vous pouvez les restaurer tant qu’ils sont dans la Corbeille. L’espace ne sera libre qu’une fois qu’ils n’y seront plus.",
+    "restore": "Vous pouvez restaurer ce qui se trouve dans la Corbeille. L’espace n’est libéré qu’une fois que cela n’y est plus.",
     "copies": {
       "one": "{n} copie de projet",
       "other": "{n} copies de projets"

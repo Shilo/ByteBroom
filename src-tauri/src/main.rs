@@ -224,8 +224,9 @@ mod tests {
     use std::fs;
     use std::time::Duration;
 
-    /// Opens real File Explorer windows, because only Explorer knows how it reads its argument.
+    /// Only Explorer knows how it reads its argument. The release runs this test on GitHub.
     #[test]
+    #[ignore = "opens real windows of File Explorer"]
     fn never_starts_a_program() {
         let root = std::env::temp_dir().join(format!("bytebroom-open-{}", std::process::id()));
         let folder = root.join("run.cmd,x").join("node_modules");

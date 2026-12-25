@@ -78,7 +78,9 @@ jobs:
           icacls target /grant 'tester:(OI)(CI)M' | Out-Null
           $own = @{ TEMP = $folder; TMP = $folder; USERPROFILE = $folder; HOME = $folder }
           foreach ($test in $tests) {
-            $run = Start-Process $test.executable -Credential $login -Environment $own -Wait -PassThru `
+            # The window's own tests include one that opens File Explorer, which only disturbs people.
+            $more = $test.target.name -eq 'bytebroom' ? @{ ArgumentList = '--include-ignored' } : @{}
+            $run = Start-Process $test.executable @more -Credential $login -Environment $own -Wait -PassThru `
               -WorkingDirectory (Split-Path $test.manifest_path) `
               -RedirectStandardOutput "$folder/out.txt" -RedirectStandardError "$folder/errors.txt"
             Get-Content "$folder/out.txt", "$folder/errors.txt"

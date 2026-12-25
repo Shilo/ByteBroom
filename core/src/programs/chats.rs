@@ -141,7 +141,7 @@ impl Chats {
         // A chat that moved to another folder is in both.
         let folders = self.folders.iter();
         let folders: Vec<_> = folders
-            .filter(|folder| folder.join(&transcript).is_file())
+            .filter(|folder| !is_missing(&folder.join(&transcript)))
             .collect();
         let written: Option<Vec<_>> = folders
             .iter()
@@ -157,11 +157,16 @@ impl Chats {
     }
 }
 
+/// Not the same as a file that Windows does not let us look at.
+fn is_missing(path: &Path) -> bool {
+    path.try_exists().is_ok_and(|exists| !exists)
+}
+
 fn written(folder: &Path, session: &str) -> Option<u64> {
     let transcript = fs::metadata(folder.join(format!("{session}.jsonl"))).ok()?;
     let own = walk::changed(&transcript);
     let helpers = folder.join(session);
-    if !helpers.is_dir() {
+    if is_missing(&helpers) {
         return own;
     }
     let helpers = walk::measure(&helpers, &HashSet::new());
@@ -195,6 +200,7 @@ fn open(program: u32, file: &Value) -> Option<(u64, Open)> {
 mod tests {
     use super::super::world::Running;
     use super::*;
+    use crate::clean::tests::rights;
     use crate::scan::tests::set_time;
     use serde_json::json;
     use tempfile::TempDir;
@@ -317,6 +323,23 @@ mod tests {
         home.transcript(&format!("{CHAT}.jsonl"), HOUR * 9);
         home.transcript(&format!("{CHAT}/subagents/agent-1.jsonl"), HOUR);
         assert_eq!(home.is_quiet(), Some(false));
+    }
+
+    #[test]
+    fn an_open_chat_whose_transcript_cannot_be_looked_at_is_unknown() {
+        let home = Home::new();
+        home.transcript(&format!("{CHAT}.jsonl"), HOUR);
+        home.session(8, 134_424_170_082_803_796, HOUR * 9);
+        let folder = home.0.path().join(".claude/projects/C--app");
+        let transcript = folder.join(format!("{CHAT}.jsonl"));
+        // Windows shows the date of a file to whoever may read either the file or its folder.
+        rights(&transcript, &["/deny", "*S-1-1-0:(RA)"]);
+        rights(&folder, &["/deny", "*S-1-1-0:(RD)"]);
+        let chats = home.chats();
+        let used = chats.used_now(&chats.open[0]);
+        rights(&folder, &["/reset"]);
+        rights(&transcript, &["/reset"]);
+        assert_eq!(used, None);
     }
 
     #[test]

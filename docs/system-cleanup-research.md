@@ -26,7 +26,7 @@ Ranked by how often it happens and how much it wastes.
 | 2 | Hidden test browsers | 8 to 10 GB here (P), up to 10 processor cores (R) | Their script ends the wrong program, or is stopped before it can end the browser. See "One cause to report" (P) | **Stops** after 15 minutes |
 | 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
-| 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see below |
+| 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see [TODO.md](../TODO.md) |
 | 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, at least 1 GB of it in caches that Git ignores (P) | The engine keeps them for speed | **Cleans** `Library` as a build folder, and leaves out `.godot`, see [below](#looked-at-again-december-25-2026) |
 | 7 | Watchers in Git Bash (`tail`, `grep`, `sleep`) | Many, but a few MB each (P) | Git Bash hides them from Windows | Leaves out: no safe sign, little to win |
 | 8 | Frozen `git` programs | Mostly invisible, 40 to 50 a day on one PC (R) | A time limit stops only the starter (R) | Leaves out: needs more proof |
@@ -121,14 +121,6 @@ Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twic
 - It could call an open chat closed and show a wrong time for a closed one. (P) It could also name a private file as the program, and two chats of one project looked the same. (P)
 - **Never** offer to stop such a job, also if the list comes back: an unfinished job can lose its result.
 - A limit for heavy jobs belongs in the rules and tools that start them, not in ByteBroom.
-
-## Later, not built
-
-1. Half-finished Git files. They need their own rule, because Git may still be writing them.
-2. When a folder stays because a program uses it, name the leftover program.
-3. Old versions of Codex Desktop, 5.7 GB in 12 days here. (P)
-4. Windows ran out of network ports 41 times in 21 days here. (P) The cause is unknown.
-5. Jobs of closed chats, if a real one turns up that uses much of the processor.
 
 ## Known risks
 

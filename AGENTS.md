@@ -13,6 +13,7 @@ Status: scans and cleans packages, project copies, temporary files, finished bra
 
 - Product overview: README.md
 - Logos, social preview, and product copy: docs/brand.md
+- What to build next, in order: TODO.md (keep it current in the same change)
 - Decisions and evidence, before any design or code: docs/research-spike.md
 - Before changing how programs are found or stopped: docs/system-cleanup-research.md
 

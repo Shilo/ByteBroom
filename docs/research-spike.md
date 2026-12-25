@@ -114,6 +114,8 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
 
+What is still to build, in order, is in [TODO.md](../TODO.md).
+
 Downloads is the only personal folder that ByteBroom lists, and it stays the only one.
 
 Programs left running came forward from release 3, because they can stop work at once. Release 1 finds two exact kinds, not everything "linked to a project or an AI app": such a link does not show that something is unneeded. A log of 9 weeks and a look at a busy PC replaced the planned read-only test on real workdays. The reasons are in [system-cleanup-research.md](system-cleanup-research.md).

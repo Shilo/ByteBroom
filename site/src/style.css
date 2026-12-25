@@ -368,6 +368,12 @@ a:hover {
   background: var(--press);
 }
 
+/* The GitHub mark is a filled shape. */
+.icon.mark {
+  fill: currentColor;
+  stroke: none;
+}
+
 .opener .short {
   display: none;
   font-weight: 650;

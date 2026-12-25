@@ -354,6 +354,7 @@ a:hover {
 
 .opener {
   display: flex;
+  color: inherit;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;
@@ -909,6 +910,21 @@ footer a {
   .review {
     justify-self: start;
     min-width: min(17rem, 100%);
+  }
+}
+
+/* The smallest phones: three buttons beside the logo. */
+@media (width < 22.5rem) {
+  .bar {
+    gap: 0.25rem;
+  }
+
+  .tools {
+    gap: 0;
+  }
+
+  .opener {
+    padding-inline: 0.5rem;
   }
 }
 

@@ -1,8 +1,8 @@
 {
   "measured": "2026-12-25",
   "how": "Sum of file sizes in the project copy, by site/measure.mjs. ByteBroom itself was not run.",
-  "page": 872123,
-  "copy": 3604912,
+  "page": 872333,
+  "copy": 3605221,
   "packages": {
     "rolldown": 25396324,
     "typescript": 24346827,
@@ -20,7 +20,7 @@
     "types": 123221,
     "jridgewell": 96626,
     "picomatch": 93759,
-    "other": 81453,
+    "other": 81452,
     "tinybench": 62945,
     "fdir": 53291,
     "pathe": 51332,

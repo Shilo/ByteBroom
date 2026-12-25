@@ -27,7 +27,7 @@ Ranked by how often it happens and how much it wastes.
 | 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
 | 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see below |
-| 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, 1 to 1.5 GB of it in caches that Git ignores (P) | The engine keeps them for speed | Leaves out for now, see [below](#looked-at-again-december-25-2026) |
+| 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, at least 1 GB of it in caches that Git ignores (P) | The engine keeps them for speed | Leaves out for now, see [below](#looked-at-again-december-25-2026) |
 | 7 | Watchers in Git Bash (`tail`, `grep`, `sleep`) | Many, but a few MB each (P) | Git Bash hides them from Windows | Leaves out: no safe sign, little to win |
 | 8 | Frozen `git` programs | Mostly invisible, 40 to 50 a day on one PC (R) | A time limit stops only the starter (R) | Leaves out: needs more proof |
 | 9 | Memory that Windows itself holds after thousands of short programs | 11 to 53 GB (R), none here (P) | Errors in Windows (R) | Leaves out: only a restart helps |
@@ -63,7 +63,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 | Harm | Prevention |
 |---|---|
 | Stopping the wrong program because Windows gave its number to another one. In one log, [159 of 556 numbers](https://github.com/anthropics/claude-code/issues/96394) already belonged to another program (R) | Number and start time are compared, and the program is held open while it is stopped. No `taskkill`, never by name |
-| Breaking a running agent | The signs above. All are checked again after 2 more seconds of watching, right before stopping. A server that started another program since the person saw it stays |
+| Breaking a running agent | The signs above. All are checked again after 2 more seconds of watching, right before stopping. A server stays if a program is below it that the person did not see |
 | Stopping a database, an editor, or a person's own browser | Only the two kinds. One unknown program in the family, or one window, and all of it stays |
 | Losing what a server kept only in memory | Cannot be prevented, so the page says it above the buttons |
 | Stopping only a part, or an app that starts everything again | Parents end first and all at once. Then it looks for what is left and says so |
@@ -109,7 +109,7 @@ Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twic
 
 **Folders of game engines.** They cannot be cleaned whole like `node_modules`:
 
-- **Godot:** 566 `.godot` folders held 4 GB. 48 of them hold `export_credentials.cfg` (P), where Godot keeps [passwords and keys for exports](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html). 7 hold files with names that Godot does not use. In one copy that Codex made, these are 0.4 GB of tests, pictures, and whole projects. (P)
+- **Godot:** 566 `.godot` folders held 4 GB. 48 of them hold `export_credentials.cfg` (P), where Godot keeps [passwords and keys for exports](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html). 7 hold names that are not on our list of what Godot makes. In one copy that Codex made, these are 0.4 GB of tests, pictures, and whole projects. (P)
 - Without `.godot/imported`, a small test project did not load its pictures until Godot 4.7.2 imported them again. Then files with the same names were back, and its import settings had not changed. Deleting all of `.godot` also lost the credentials. (P)
 - **Unity:** 7 `Library` folders held 9.6 GB. (P) In the three largest ones that Git ignores, 3.5 GB is `PackageCache`. (P) It can hold packages that somebody edited. (G) Unity is not installed on this PC, so nothing was tested.
 - Only `imported` and `shader_cache` of Godot and `Bee` and `ShaderCache` of Unity look safe. (G) In the 34 folders that Git surely ignores they hold 1 GB, and in the smaller ones that were not checked at most 0.5 GB more. (P) Another 1.2 GB is in folders for which Git gave no answer (P), and there nothing shows what may go. That is too little for new rules.
@@ -118,7 +118,7 @@ Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twic
 
 - It leaves out the work of open chats on purpose, and that caused December 23.
 - 11 looks at a busy PC found no such job, but 8 of them came within a minute. (P) It also misses many small jobs of different chats.
-- It could call an open chat closed and show a wrong time for a closed one. (P) It could also name a private file as the program, and two chats of one project looked the same. (R)
+- It could call an open chat closed and show a wrong time for a closed one. (P) It could also name a private file as the program, and two chats of one project looked the same. (P)
 - **Never** offer to stop such a job, also if the list comes back: an unfinished job can lose its result.
 - A limit for heavy jobs belongs in the rules and tools that start them, not in ByteBroom.
 

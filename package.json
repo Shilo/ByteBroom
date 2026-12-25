@@ -1,6 +1,6 @@
 {
   "name": "bytebroom",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Sweep away dev trash and turn wasted bytes into free space. Find, review, and remove stale AI conversations, Git branches, worktrees, processes, caches, and leftover files across your development environment.",
   "license": "MIT",

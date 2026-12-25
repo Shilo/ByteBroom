@@ -1469,15 +1469,20 @@ fn deletes_from_the_bin_only_what_was_chosen() {
     assert_ne!(other.id, items[2].id);
 }
 
+/// Whoever writes to a file makes it the newest one. Files of a test can be from the same moment.
+fn later() -> SystemTime {
+    SystemTime::now() + Duration::from_secs(60)
+}
+
 #[test]
 fn what_changed_in_the_bin_since_the_scan_stays() {
     type Change = fn(&FakeBin);
     let changes: [(&str, Change); 13] = [
         ("a file with other content", |bin| {
-            set_time(&bin.path("$RAAAAAA.mp4"), old());
+            set_time(&bin.path("$RAAAAAA.mp4"), later());
         }),
         ("other content in it", |bin| {
-            set_time(&bin.path("$RBBBBBB/sub/b"), old());
+            set_time(&bin.path("$RBBBBBB/sub/b"), later());
         }),
         ("a file with another size", |bin| {
             bin.folder.file("$RAAAAAA.mp4", &[7; 999]);

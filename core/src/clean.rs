@@ -28,13 +28,24 @@ use set_aside::{SetAside, check_nothing_runs, check_unused, is_missing, long};
 type Report<'a> = &'a (dyn Fn(CleanEvent) + Sync);
 
 /// `items` come from the last scan, never from the window. Ends after the current item once
-/// `stop` is set.
-pub fn run(items: Vec<Item>, stop: &AtomicBool, report: Report) {
+/// `stop` is set. `is_old`: the scan was a while ago, so its answer about links is asked again.
+pub fn run(mut items: Vec<Item>, is_old: bool, stop: &AtomicBool, report: Report) {
+    if is_old {
+        look_again(&mut items, &drives::fixed(), stop, report);
+    }
     run_in(items, &Places::of_this_user(), &RecycleBin, stop, report);
+}
+
+pub fn look_again(items: &mut [Item], roots: &[PathBuf], stop: &AtomicBool, report: Report) {
+    scan::keep_linked(items, roots, stop, &|folders| {
+        report(CleanEvent::Looking { folders });
+    });
+    report(CleanEvent::Looked);
 }
 
 /// Cleans with these AI app folders and this bin.
 pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBool, report: Report) {
+    let before = drives::free_space();
     let mut cleaner = Cleaner::new(places, bin);
     let items = in_order(items);
     let empties_bin = items.iter().any(|item| item.kind == Kind::Recycled);
@@ -51,6 +62,7 @@ pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBoo
     let now = held::found(&places.bins);
     let is_read = |bin| !now.unreadable.contains(bin);
     report(CleanEvent::Done {
+        before,
         drives: drives::free_space(),
         recycled: (places.bins.folders.iter().all(is_read)).then(|| scan::numbered(now.items)),
     });
@@ -199,10 +211,13 @@ impl<'a> Cleaner<'a> {
             self.checkout = Some((checkout.to_path_buf(), items));
         }
         let mut now = self.checkout.iter().flat_map(|(_, items)| items);
-        check_same(
-            item,
-            now.find(|now| now.kind == Kind::Packages && now.path == item.path),
-        )?;
+        let now = now.find(|now| now.kind == Kind::Packages && now.path == item.path);
+        check_same(item, now)?;
+        // Somebody worked there since, and the person chose them because nobody did. Older is fine:
+        // the newest file can have been in packages that went first.
+        if now.is_some_and(|now| now.project_changed > item.project_changed) {
+            return Err(Keep::Changed.into());
+        }
         check_unused(folder)?;
         // Deleting the other packages of this checkout can have taken minutes.
         check_holds(folder, item)?;

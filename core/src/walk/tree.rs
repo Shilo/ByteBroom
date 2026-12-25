@@ -2,8 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
+use std::fs::{DirEntry, Metadata};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex};
 
 use super::{Size, drives::real_path, packages, read_folder};
@@ -55,11 +56,29 @@ impl Folder {
     }
 }
 
+/// What somebody else sees of a walk while it runs, and how they end it.
+#[derive(Default)]
+pub struct Watch<'a> {
+    /// How many folders there are so far.
+    pub seen: AtomicUsize,
+    /// Once this is set, the walk reads nothing more and returns what it has.
+    pub stop: Option<&'a AtomicBool>,
+}
+
+impl Watch<'_> {
+    fn next_id(&self) -> Id {
+        self.seen.fetch_add(1, Relaxed)
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.stop.is_some_and(|stop| stop.load(Relaxed))
+    }
+}
+
 impl Tree {
-    /// `seen` counts folders while the walk runs.
-    pub fn walk(roots: &[PathBuf], seen: &AtomicUsize) -> Tree {
+    pub fn walk(roots: &[PathBuf], watch: &Watch) -> Tree {
         let tasks = roots.iter().map(|root| Task {
-            id: seen.fetch_add(1, Relaxed),
+            id: watch.next_id(),
             parent: None,
             name: root.clone().into_os_string(),
             path: root.clone(),
@@ -71,7 +90,7 @@ impl Tree {
         let workers = if roots.is_empty() { 0 } else { workers };
         let mut found: Vec<Found> = std::thread::scope(|scope| {
             let running: Vec<_> = (0..workers)
-                .map(|_| scope.spawn(|| queue.work(seen)))
+                .map(|_| scope.spawn(|| queue.work(watch)))
                 .collect();
             running
                 .into_iter()
@@ -154,6 +173,12 @@ impl Tree {
         size
     }
 
+    /// Finds a folder by its full path.
+    pub fn find(&self, path: &Path) -> Option<Id> {
+        let (id, is_folder) = self.deepest(&self.roots(), path)?;
+        is_folder.then_some(id)
+    }
+
     /// Finds a folder by its path below another one. Windows ignores letter case, so this does too.
     pub fn below(&self, id: Id, path: &Path) -> Option<Id> {
         path.components()
@@ -164,13 +189,7 @@ impl Tree {
     /// Holds each folder on the way from the link's target up to its checkout, and the packages in
     /// the target, because what is reached through the link needs them.
     pub fn linked_from_elsewhere(&self) -> HashSet<Id> {
-        let roots: HashMap<&OsStr, Id> = self
-            .folders
-            .iter()
-            .enumerate()
-            .take_while(|(_, folder)| folder.parent.is_none())
-            .map(|(id, folder)| (folder.name.as_os_str(), id))
-            .collect();
+        let roots = self.roots();
         let mut linked = HashSet::new();
         for (from, target) in &self.links {
             let Some((target, is_folder)) = self.deepest(&roots, target) else {
@@ -189,6 +208,15 @@ impl Tree {
             }
         }
         linked
+    }
+
+    fn roots(&self) -> HashMap<&OsStr, Id> {
+        self.folders
+            .iter()
+            .enumerate()
+            .take_while(|(_, folder)| folder.parent.is_none())
+            .map(|(id, folder)| (folder.name.as_os_str(), id))
+            .collect()
     }
 
     fn add_packages(&self, folder: Id, packages: &mut HashSet<Id>) {
@@ -246,13 +274,14 @@ struct Found {
     leaves: bool,
 }
 
-/// Reads one folder and queues the folders in it.
-fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
+/// Reads one folder and queues the folders in it. After a stop, those that wait already still count,
+/// but as empty ones, so that no number is missing.
+fn read(task: Task, watch: &Watch, next: &mut Vec<Task>) -> Found {
     let mut own = Size::default();
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
     let (mut checkout, mut has_history, mut leaves) = (false, false, false);
     let mut storage_parts = 0;
-    read_folder(&task.path, &mut own, |entry, meta| {
+    let look = |entry: &DirEntry, meta: &Metadata| {
         let name = entry.file_name();
         if name.eq_ignore_ascii_case(".git") {
             let is_here = stays_here(&entry.path());
@@ -272,13 +301,16 @@ fn read(task: Task, seen: &AtomicUsize, next: &mut Vec<Task>) -> Found {
         } else if packages::is_project_file(&name) {
             project_files.push(name.to_string_lossy().into_owned());
         }
-    });
+    };
+    if !watch.is_stopped() {
+        read_folder(&task.path, &mut own, look);
+    }
     if task.path.parent().is_none() {
         folders.retain(|name| !SKIPPED.iter().any(|skip| name.eq_ignore_ascii_case(skip)));
     }
     let package = packages::can_be_made_again(&task.name, &task.beside, &project_files);
     next.extend(folders.into_iter().map(|name| Task {
-        id: seen.fetch_add(1, Relaxed),
+        id: watch.next_id(),
         parent: Some(task.id),
         path: task.path.join(&name),
         name,
@@ -308,7 +340,7 @@ pub fn is_repository(folder: &Path) -> bool {
         path: folder.to_path_buf(),
         beside: Vec::new(),
     };
-    let found = read(task, &AtomicUsize::new(0), &mut Vec::new());
+    let found = read(task, &Watch::default(), &mut Vec::new());
     found.folder.repository
 }
 
@@ -341,12 +373,12 @@ impl Queue {
         }
     }
 
-    fn work(&self, seen: &AtomicUsize) -> Vec<Found> {
+    fn work(&self, watch: &Watch) -> Vec<Found> {
         let mut found = Vec::new();
         while let Some(task) = self.take() {
             let mut own = vec![task];
             while let Some(task) = own.pop() {
-                found.push(read(task, seen, &mut own));
+                found.push(read(task, watch, &mut own));
                 if own.len() > 1 && self.waiting.load(Relaxed) > 0 {
                     let rest = own.split_off(own.len() / 2);
                     let mut shared = self.shared.lock().unwrap();

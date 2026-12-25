@@ -189,6 +189,7 @@
     "tick": "Tick what can go",
     "none": "Nothing chosen",
     "until": "Nothing is deleted until you confirm.",
+    "old": "This list is {age} old. ByteBroom checks each item again before it deletes it.",
     "showHidden": "Show",
     "droppedCopies": {
       "one": "{n} copy is no longer chosen, because its packages stay.",
@@ -275,6 +276,7 @@
   },
   "cleaning": {
     "title": "Cleaning up",
+    "looking": "Looking for changes since the scan.",
     "progress": { "one": "{done} of {n} item done", "other": "{done} of {n} items done" },
     "stop": "Stop",
     "stopping": "Stopping after this item",
@@ -299,10 +301,6 @@
     "back": "Back to the list",
     "failed": "The cleanup stopped early",
     "failedHint": "Scan again to see what is left."
-  },
-  "old": {
-    "title": "This list is too old",
-    "hint": "Things may have changed since the scan. Nothing was deleted."
   },
   "programs": {
     "title": "Programs left running",

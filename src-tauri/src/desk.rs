@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime};
 
 #[cfg(debug_assertions)]
 use bytebroom_core::ai_apps::Places;
@@ -13,8 +13,8 @@ use bytebroom_core::model::{CleanEvent, Event, Item, Kind};
 #[cfg(debug_assertions)]
 use bytebroom_core::recycle::held::Bins;
 
-/// The rest of the drive is looked at only while scanning, so what a scan says about links
-/// between projects must not be old.
+/// The rest of the drive is looked at only while scanning. After this time, a cleanup asks again what
+/// the scan said about links between projects.
 const FRESH: Duration = Duration::from_secs(30 * 60);
 
 #[derive(Default)]
@@ -29,7 +29,7 @@ pub struct Desk {
 
 struct Scanned {
     items: HashMap<u32, Item>,
-    ended: Instant,
+    ended: SystemTime,
 }
 
 impl Desk {
@@ -46,7 +46,7 @@ impl Desk {
         });
         *self.last.lock().unwrap() = Some(Scanned {
             items: items.into_inner().unwrap(),
-            ended: Instant::now(),
+            ended: SystemTime::now(),
         });
         Ok(())
     }
@@ -54,9 +54,15 @@ impl Desk {
     pub fn clean(&self, ids: &[u32], report: &(dyn Fn(CleanEvent) + Sync)) -> Result<(), String> {
         let _working = self.working.try_lock().map_err(|_| "busy")?;
         let items = self.items(ids)?;
+        let is_old = self
+            .last
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(Scanned::is_old);
         self.stop.store(false, SeqCst);
         self.cleaning.store(true, SeqCst);
-        let result = source::clean(items, &self.stop, &|event| {
+        let result = source::clean(items, is_old, &self.stop, &|event| {
             if let CleanEvent::Done {
                 recycled: Some(recycled),
                 ..
@@ -75,7 +81,7 @@ impl Desk {
     pub fn items(&self, ids: &[u32]) -> Result<Vec<Item>, String> {
         let last = self.last.lock().unwrap();
         let items = last.as_ref().and_then(|last| last.pick(ids));
-        items.ok_or("old".into())
+        items.ok_or("unknown item".into())
     }
 
     pub fn stop(&self) {
@@ -102,11 +108,13 @@ impl Scanned {
         self.items.extend(now);
     }
 
-    /// `None` when the scan is too old or never found one of these.
+    /// Also when somebody set the clock back since.
+    fn is_old(&self) -> bool {
+        !self.ended.elapsed().is_ok_and(|age| age <= FRESH)
+    }
+
+    /// `None` when the scan never found one of these.
     fn pick(&self, ids: &[u32]) -> Option<Vec<Item>> {
-        if self.ended.elapsed() > FRESH {
-            return None;
-        }
         ids.iter().map(|id| self.items.get(id).cloned()).collect()
     }
 }
@@ -124,10 +132,11 @@ mod source {
 
     pub fn clean(
         items: Vec<Item>,
+        is_old: bool,
         stop: &AtomicBool,
         report: &(dyn Fn(CleanEvent) + Sync),
     ) -> Result<(), String> {
-        bytebroom_core::clean::run(items, stop, report);
+        bytebroom_core::clean::run(items, is_old, stop, report);
         Ok(())
     }
 }
@@ -168,11 +177,15 @@ mod source {
     }
 
     pub fn clean(
-        items: Vec<Item>,
+        mut items: Vec<Item>,
+        is_old: bool,
         stop: &AtomicBool,
         report: &(dyn Fn(CleanEvent) + Sync),
     ) -> Result<(), String> {
-        let (_, places) = only().ok_or("a development build cleans only BYTEBROOM_ONLY")?;
+        let (folder, places) = only().ok_or("a development build cleans only BYTEBROOM_ONLY")?;
+        if is_old {
+            bytebroom_core::clean::look_again(&mut items, &[folder], stop, report);
+        }
         bytebroom_core::clean::run_in(items, &places, &RecycleBin, stop, report);
         Ok(())
     }
@@ -203,7 +216,7 @@ mod tests {
         }
     }
 
-    fn scanned(ended: Instant) -> Scanned {
+    fn scanned(ended: SystemTime) -> Scanned {
         Scanned {
             items: [(1, item(1)), (2, item(2))].into(),
             ended,
@@ -211,13 +224,21 @@ mod tests {
     }
 
     #[test]
-    fn gives_only_items_of_a_recent_scan() {
-        let now = scanned(Instant::now());
-        assert_eq!(now.pick(&[2]).unwrap(), [item(2)]);
-        assert!(now.pick(&[1, 3]).is_none());
-        if let Some(long_ago) = Instant::now().checked_sub(FRESH + Duration::from_secs(1)) {
-            assert!(scanned(long_ago).pick(&[1]).is_none());
-        }
+    fn gives_only_items_of_the_last_scan() {
+        let last = scanned(SystemTime::now());
+        assert_eq!(last.pick(&[2]).unwrap(), [item(2)]);
+        assert!(last.pick(&[1, 3]).is_none());
+    }
+
+    #[test]
+    fn a_list_gets_old_and_can_still_be_used() {
+        let now = SystemTime::now();
+        assert!(!scanned(now).is_old());
+        let long_ago = scanned(now - FRESH - Duration::from_secs(1));
+        assert!(long_ago.is_old());
+        assert_eq!(long_ago.pick(&[1]).unwrap(), [item(1)]);
+        // The clock was set back.
+        assert!(scanned(now + Duration::from_secs(60)).is_old());
     }
 
     #[test]
@@ -226,7 +247,7 @@ mod tests {
             kind: Kind::Recycled,
             ..item(id)
         };
-        let mut last = scanned(Instant::now());
+        let mut last = scanned(SystemTime::now());
         last.replace_recycled(&[recycled(3), recycled(4)]);
         last.replace_recycled(&[recycled(5)]);
         assert_eq!(last.pick(&[1, 5]).unwrap(), [item(1), recycled(5)]);
@@ -236,7 +257,7 @@ mod tests {
     #[test]
     fn cleans_nothing_before_a_scan_or_during_other_work() {
         let desk = Desk::default();
-        assert_eq!(desk.clean(&[1], &|_| {}), Err("old".into()));
+        assert_eq!(desk.clean(&[1], &|_| {}), Err("unknown item".into()));
         let _working = desk.working.lock().unwrap();
         assert_eq!(desk.clean(&[1], &|_| {}), Err("busy".into()));
         assert_eq!(desk.scan(&|_| {}), Err("busy".into()));

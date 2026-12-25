@@ -237,6 +237,7 @@
     "tick": "Silinebilecekleri işaretleyin",
     "none": "Hiçbir şey seçilmedi",
     "until": "Siz onaylamadan hiçbir şey silinmez.",
+    "old": "Bu liste {age} önce oluşturuldu. ByteBroom her öğeyi silmeden önce yeniden denetler.",
     "showHidden": "Göster",
     "droppedCopies": {
       "one": "{n} kopya artık seçili değil, çünkü paketleri kalıyor.",
@@ -362,6 +363,7 @@
   },
   "cleaning": {
     "title": "Temizleniyor",
+    "looking": "Taramadan sonraki değişiklikler aranıyor.",
     "progress": {
       "one": "{done} / {n} öğe tamamlandı",
       "other": "{done} / {n} öğe tamamlandı"
@@ -395,10 +397,6 @@
     "back": "Listeye dön",
     "failed": "Temizlik yarıda kaldı",
     "failedHint": "Geriye ne kaldığını görmek için yeniden tarayın."
-  },
-  "old": {
-    "title": "Bu liste çok eski",
-    "hint": "Taramadan sonra bir şeyler değişmiş olabilir. Hiçbir şey silinmedi."
   },
   "programs": {
     "title": "Açık kalan programlar",

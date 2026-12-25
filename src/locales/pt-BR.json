@@ -237,6 +237,7 @@
     "tick": "Marque o que pode ser excluído",
     "none": "Nada selecionado",
     "until": "Nada é excluído até você confirmar.",
+    "old": "Esta lista é de {age} atrás. O ByteBroom verifica cada item de novo antes de excluí-lo.",
     "showHidden": "Mostrar",
     "droppedCopies": {
       "one": "{n} cópia não está mais selecionada, porque os pacotes dela ficam.",
@@ -362,6 +363,7 @@
   },
   "cleaning": {
     "title": "Limpando",
+    "looking": "Procurando mudanças desde a análise.",
     "progress": {
       "one": "Itens processados: {done} de {n}",
       "other": "Itens processados: {done} de {n}"
@@ -395,10 +397,6 @@
     "back": "Voltar à lista",
     "failed": "A limpeza parou antes do fim",
     "failedHint": "Analise de novo para ver o que sobrou."
-  },
-  "old": {
-    "title": "Esta lista está antiga demais",
-    "hint": "Algo pode ter mudado desde a análise. Nada foi excluído."
   },
   "programs": {
     "title": "Programas ainda rodando",

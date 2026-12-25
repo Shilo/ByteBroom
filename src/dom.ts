@@ -44,6 +44,13 @@ export function marked(text: string, marks: [start: number, end: number][] = [])
   return [...parts, text.slice(done)];
 }
 
+/** Runs again each minute, and at once when a person comes back to the window. Time passes also when nobody clicks. */
+export function keepCurrent(job: () => void, signal?: AbortSignal) {
+  addEventListener('focus', job, { signal });
+  const timer = setInterval(job, 60_000);
+  signal?.addEventListener('abort', () => clearInterval(timer));
+}
+
 /** Leaves the page alone when nothing changed, so a scan does not disturb a text selection or a screen reader. */
 export function setText(element: Element, text: string) {
   const shown = visible(text);

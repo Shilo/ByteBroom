@@ -237,6 +237,7 @@
     "tick": "Wähle aus, was weg kann",
     "none": "Nichts ausgewählt",
     "until": "Gelöscht wird erst, wenn du es bestätigst.",
+    "old": "Diese Liste ist {age} alt. ByteBroom prüft jedes Element noch einmal, bevor es gelöscht wird.",
     "showHidden": "Anzeigen",
     "droppedCopies": {
       "one": "{n} Kopie ist nicht mehr ausgewählt, weil ihre Pakete bleiben.",
@@ -362,6 +363,7 @@
   },
   "cleaning": {
     "title": "Aufräumen läuft",
+    "looking": "ByteBroom sucht nach Änderungen seit dem Scan.",
     "progress": {
       "one": "{done} von {n} Element erledigt",
       "other": "{done} von {n} Elementen erledigt"
@@ -395,10 +397,6 @@
     "back": "Zurück zur Liste",
     "failed": "Aufräumen vorzeitig abgebrochen",
     "failedHint": "Scanne neu, um zu sehen, was noch da ist."
-  },
-  "old": {
-    "title": "Diese Liste ist zu alt",
-    "hint": "Seit dem Scan kann sich etwas geändert haben. Es wurde nichts gelöscht."
   },
   "programs": {
     "title": "Noch laufende Programme",

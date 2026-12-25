@@ -253,8 +253,15 @@ const TROUBLE: Partial<Record<Kind, Partial<Record<number, Keep>>>> = {
 const ORDER: Kind[] = ['recycled', 'packages', 'temp', 'copies', 'downloads', 'branches'];
 
 export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {
-  if (sampleName() === 'old') throw 'old';
   stopped = false;
+  const before = structuredClone(drives);
+  if (sampleName() === 'old') {
+    for (let step = 1; step <= 30 && !stopped; step++) {
+      await new Promise((done) => setTimeout(done, 100));
+      onEvent({ type: 'looking', folders: step * 5321 });
+    }
+    onEvent({ type: 'looked' });
+  }
   const chosen = ORDER.flatMap((kind) => scanned.filter((item) => item.kind === kind && ids.includes(item.id)));
   const inside = packagesInside(scanned);
   const results = new Map<number, Cleaned>();
@@ -283,7 +290,7 @@ export async function clean(ids: number[], onEvent: (event: CleanEvent) => void)
       recycled(kind === 'downloads' ? name : `${name} (ByteBroom)`, path.slice(0, path.lastIndexOf('\\')), bytes, 0, { count, newFiles: Number(kind === 'copies'), extras: [name] })),
   ];
   scanned = [...scanned.filter(({ kind }) => kind !== 'recycled'), ...now];
-  onEvent({ type: 'done', drives: structuredClone(drives), recycled: now });
+  onEvent({ type: 'done', before, drives: structuredClone(drives), recycled: now });
 }
 
 export async function stopCleaning(): Promise<void> {

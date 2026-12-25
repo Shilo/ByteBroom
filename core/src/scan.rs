@@ -7,16 +7,17 @@ pub(crate) mod tests;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, SystemTime};
 
 use crate::ai_apps::{self, Found, Places};
+use crate::clean::set_aside::is_missing;
 use crate::git::Git;
-use crate::model::{Event, Item, Summary};
+use crate::model::{Event, Item, Keep, Kind, Summary};
 use crate::recycle::held;
 use crate::walk::drives;
-use crate::walk::tree::Tree;
+use crate::walk::tree::{Tree, Watch};
 use judge::Judge;
 
 /// How many checkouts are judged at once. Each one keeps one Git busy.
@@ -58,7 +59,7 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
         scope.spawn(|| add(ai_apps::chats(places)));
         scope.spawn(|| add(held::found(&places.bins)));
 
-        let tree = walk(&roots, report);
+        let tree = walk(&roots, None, &|folders| report(Event::Progress { folders }));
         for folder in &tree.folders {
             skipped(folder.unreadable().to_vec());
         }
@@ -100,14 +101,39 @@ fn scan(roots: &[PathBuf], places: &Places, now: SystemTime, report: Report) {
 }
 
 /// Judges one checkout again, right before something in it is cleaned: its packages, and the
-/// checkout itself if it is a copy. Links from other folders take a whole scan to find, so for
-/// those the last scan has to do.
+/// checkout itself if it is a copy. Does not find links from other folders: see `keep_linked`.
 pub fn again(checkout: &Path, git: &Git, places: &Places) -> Vec<Item> {
-    let tree = Tree::walk(&[checkout.to_path_buf()], &AtomicUsize::new(0));
+    let tree = Tree::walk(&[checkout.to_path_buf()], &Watch::default());
     let judge = Judge::new(&tree, git, places, SystemTime::now());
     let mut items = judge.checkout(0).items;
     items.extend(judge.outer_copies().items);
     items
+}
+
+/// Keeps packages and copies that a link from another folder leads into now. Everything else about
+/// an item is checked right before it goes, but these links take a walk over everything to find.
+pub fn keep_linked(
+    items: &mut [Item],
+    roots: &[PathBuf],
+    stop: &AtomicBool,
+    progress: &(dyn Fn(u64) + Sync),
+) {
+    let can_be_linked = |item: &Item| matches!(item.kind, Kind::Packages | Kind::Copies);
+    if !items.iter().any(can_be_linked) {
+        return;
+    }
+    let roots: Vec<_> = roots.iter().map(|root| ai_apps::real(root)).collect();
+    let tree = walk(&roots, Some(stop), progress);
+    let linked = tree.linked_from_elsewhere();
+    for item in items.iter_mut().filter(|item| can_be_linked(item)) {
+        let path = Path::new(&item.path);
+        match tree.find(path) {
+            Some(id) if linked.contains(&id) => item.keep = Some(Keep::Linked),
+            // A link to it would not be found either.
+            None if !is_missing(path) => item.keep = Some(Keep::Unchecked),
+            _ => {}
+        }
+    }
 }
 
 fn report_items(report: Report, items: Vec<Item>) {
@@ -128,13 +154,12 @@ pub(crate) fn numbered(mut items: Vec<Item>) -> Vec<Item> {
 }
 
 /// Reads all folders and says a few times a second how many it has seen.
-fn walk(roots: &[PathBuf], report: Report) -> Tree {
-    let seen = AtomicUsize::new(0);
-    let progress = || {
-        report(Event::Progress {
-            folders: seen.load(Relaxed) as u64,
-        });
+fn walk(roots: &[PathBuf], stop: Option<&AtomicBool>, progress: &(dyn Fn(u64) + Sync)) -> Tree {
+    let watch = Watch {
+        stop,
+        ..Watch::default()
     };
+    let progress = || progress(watch.seen.load(Relaxed) as u64);
     let (done, walking) = mpsc::channel::<()>();
     let tree = std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -144,7 +169,7 @@ fn walk(roots: &[PathBuf], report: Report) -> Tree {
                 progress();
             }
         });
-        let tree = Tree::walk(roots, &seen);
+        let tree = Tree::walk(roots, &watch);
         drop(done);
         tree
     });

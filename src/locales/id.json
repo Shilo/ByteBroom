@@ -217,6 +217,7 @@
     "tick": "Centang yang boleh dihapus",
     "none": "Belum ada yang dipilih",
     "until": "Tidak ada yang dihapus sebelum Anda mengonfirmasi.",
+    "old": "Daftar ini dibuat {age} yang lalu. ByteBroom memeriksa lagi setiap item sebelum menghapusnya.",
     "showHidden": "Tampilkan",
     "droppedCopies": {
       "other": "{n} salinan tidak lagi dipilih karena paketnya tetap ada."
@@ -323,6 +324,7 @@
   },
   "cleaning": {
     "title": "Sedang membersihkan",
+    "looking": "Mencari perubahan sejak pemindaian.",
     "progress": {
       "other": "{done} dari {n} item selesai"
     },
@@ -352,10 +354,6 @@
     "back": "Kembali ke daftar",
     "failed": "Pembersihan berhenti sebelum selesai",
     "failedHint": "Pindai lagi untuk melihat apa yang tersisa."
-  },
-  "old": {
-    "title": "Daftar ini sudah terlalu lama",
-    "hint": "Mungkin ada yang berubah sejak pemindaian. Tidak ada yang dihapus."
   },
   "programs": {
     "title": "Program yang masih berjalan",

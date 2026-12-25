@@ -1,9 +1,9 @@
 import { advicePart } from './advice';
 import { clean, stopCleaning } from './backend';
 import { outcomeOf, type Outcome, type Plan } from './choose';
-import { action, el, factsOf, setText, type Child } from './dom';
+import { action, el, factsOf, keepCurrent, setText, type Child } from './dom';
 import { number, plural } from './format';
-import { announce, announceTitle, focusTitle, show } from './frame';
+import { announce, announceTitle, focusTitle, sentences, show } from './frame';
 import { t } from './i18n';
 import { longList } from './long-list';
 import type { Cleaned, Drive, Item } from './model';
@@ -11,8 +11,6 @@ import { line, nameRow, reviewHead, reviewParts } from './review';
 import { confirmText, doneHint, doneTitle, freeSpaceChange, onlyBin, reason, reviewTitle } from './text';
 
 interface Callbacks {
-  /** Free space before the cleanup. */
-  drives: Drive[];
   goBack: () => void;
   /** Items that an AI app pointed at, and that a person wants to keep. */
   keep: (items: Item[]) => void;
@@ -23,18 +21,18 @@ interface Callbacks {
   cleaned: (results: Cleaned[], now: { drives: Drive[]; recycled: Item[] | null } | null) => void;
   backToList: () => void;
   scanAgain: () => void;
-  /** The core would not clean anything after so long. */
-  isOld: () => boolean;
+  /** What to know about a list that is not new any more. */
+  oldLine: () => string | null;
 }
 
 /** Review, clean, done. Nothing is deleted before `confirm`. */
 export function startCleanup(plan: Plan, callbacks: Callbacks) {
-  const { goBack, isOld, stay, keep, openSettings } = callbacks;
-  const confirm = action({ class: onlyBin(plan) ? 'button main' : 'button danger' }, () => {
-    if (isOld()) goBack();
-    else void run(plan, callbacks);
-  }, confirmText(plan));
-  const act = el('div', { class: 'act' }, confirm, line(t('review.notYet'), 'soft'));
+  const { goBack, stay, keep, openSettings, oldLine } = callbacks;
+  const confirm = action({ class: onlyBin(plan) ? 'button main' : 'button danger' }, () => void run(plan, callbacks), confirmText(plan));
+  const notYet = line('', 'soft');
+  const tell = () => setText(notYet, oldLine() ?? t('review.notYet'));
+  tell();
+  const act = el('div', { class: 'act' }, confirm, notYet);
   const list = el('div', { class: 'parts' }, ...reviewParts(plan));
   const left = show({ name: 'review', title: reviewTitle(plan), head: [...reviewHead(plan), act], list, back: goBack });
   const advice = advicePart(plan, stay, { keep, openSettings, left });
@@ -43,13 +41,11 @@ export function startCleanup(plan: Plan, callbacks: Callbacks) {
   if (stay > 0) advice.next.focus();
   // Not on a button, so that a second Enter does nothing.
   else focusTitle();
-  announceTitle(stay > 0 ? t('advice.kept', plural(stay)) : t('review.notYet'));
-  // An old list says why it cannot be used any more.
-  document.addEventListener('click', () => isOld() && goBack(), { capture: true, signal: left });
-  addEventListener('focus', () => isOld() && goBack(), { signal: left });
+  announceTitle(stay > 0 ? t('advice.kept', plural(stay)) : notYet.textContent);
+  keepCurrent(tell, left);
 }
 
-async function run({ items }: Plan, { drives: before, cleaned, backToList, scanAgain }: Callbacks) {
+async function run({ items }: Plan, { cleaned, backToList, scanAgain }: Callbacks) {
   const results: Cleaned[] = [];
   const bar = el('progress', { max: String(items.length), value: '0', 'aria-label': t('cleaning.title') });
   const done = el('p', { class: 'soft' });
@@ -87,8 +83,14 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
   announceTitle(done.textContent);
   try {
     await clean(items.map(({ id }) => id), (event) => {
-      if (event.type === 'cleaned') {
-        results.push(event.result);
+      if (event.type === 'looking') {
+        if (bar.hasAttribute('value')) announce(t('cleaning.looking'));
+        bar.removeAttribute('value');
+        setText(done, sentences(t('cleaning.looking'), t('header.folders', plural(event.folders))));
+        return;
+      }
+      if (event.type !== 'done') {
+        if (event.type === 'cleaned') results.push(event.result);
         count();
         return;
       }
@@ -96,7 +98,7 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
       const outcome = outcomeOf(items, results);
       finish(
         doneTitle(outcome),
-        [...texts(doneHint(outcome)), factsOf(freeSpaceChange(before, event.drives))],
+        [...texts(doneHint(outcome)), factsOf(freeSpaceChange(event.before, event.drives))],
         donePage(outcome),
         t('done.back'),
         backToList,
@@ -104,10 +106,6 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
       );
     });
   } catch (error) {
-    if (String(error) === 'old') {
-      finish(t('old.title'), texts(t('old.hint')), el('div'), t('header.scanAgain'), scanAgain);
-      return;
-    }
     console.error(error);
     cleaned(results, null);
     const outcome = outcomeOf(items, results);

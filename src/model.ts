@@ -85,5 +85,10 @@ export interface Review {
   unasked: number;
 }
 
-/** `recycled` is what is in the Recycle Bin now, or null if that could not be read. */
-export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[]; recycled: Item[] | null };
+export type CleanEvent =
+  /** Only at the start and only with an old list: it is compared with the PC before the first item goes. */
+  | { type: 'looking'; folders: number }
+  | { type: 'looked' }
+  | { type: 'cleaned'; result: Cleaned }
+  /** `recycled` is what is in the Recycle Bin now, or null if that could not be read. */
+  | { type: 'done'; before: Drive[]; drives: Drive[]; recycled: Item[] | null };

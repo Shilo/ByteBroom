@@ -166,7 +166,7 @@ ByteBroom deletes files, so people must hear about a version that fixes a safety
 - A package edited by hand, a script saved deeper inside a Python environment, or a file saved by hand inside a build folder, would be lost. The review step says so.
 - A program could start using a folder in the moment between the last check and the delete.
 - If something runs `git worktree prune` in the second in which a copy is set aside, and the copy then has to stay, Git no longer knows the copy. No file is lost.
-- Links between projects are only looked for during a scan. A link made in the up to 30 minutes after it can break when its packages go, and installing again fixes that.
+- Links between projects are only looked for by a walk over all drives: in a scan, and before a cleanup when the scan is older than 30 minutes. A link made after that can break when its packages go, and installing again fixes that.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - Commits that a rebase itself made and then replaced do not keep a copy. The commits they were made from do, unless a branch or its log has them. If somebody solved a conflict and then gave up that rebase, that solution is lost.
 - The Recycle Bin has a size limit, and its files still use space until it is emptied. ByteBroom must never fall back to deleting for good.
@@ -201,7 +201,7 @@ December 22, 2026. The scan-only version follows the plan above, with these diff
 - **A folder in the Recycle Bin is called `name (ByteBroom)`.** Restoring it puts it beside the old place, so it can never replace something newer. Git no longer knows a restored copy, but all its files are there.
 - **A project is judged once, and each of its package folders is checked again right before it goes.** That check measures the folder and asks Git whether it is still ignored. Judging the whole project for every folder took half a second, or 15 minutes for 1,700 folders.
 - **A copy never takes packages along that nobody chose.** Packages are items of their own. If new ones appear after the scan, the copy stays.
-- **A list older than 30 minutes cannot be cleaned.** Links between projects are only looked for during a scan.
+- **A list never expires.** Before, one older than 30 minutes could not be cleaned, and a person who came back after hours lost what they had ticked. Now the window says how old the list is, and a cleanup looks for new links between projects by itself before it deletes packages or copies. Everything else is checked right before each item goes anyway. Packages stay when anything in their project changed after the scan. Ticks do not survive a new scan, because they could then stand for something that nobody saw.
 
 ## What the second round of reviews changed
 

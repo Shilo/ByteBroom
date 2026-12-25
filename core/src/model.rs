@@ -153,11 +153,16 @@ pub enum Event {
     tag = "type"
 )]
 pub enum CleanEvent {
+    /// Sent a few times a second before the first item, while an old list is compared with the PC.
+    Looking { folders: u64 },
+    /// That is over, and the first item is next.
+    Looked,
     /// One item is finished: gone, or kept with the reason.
     Cleaned { result: Cleaned },
-    /// Free space after the cleanup, and what is in the Recycle Bin now. `None` if that could not
-    /// be read.
+    /// Free space before and after the cleanup, and what is in the Recycle Bin now. `None` if that
+    /// could not be read.
     Done {
+        before: Vec<Drive>,
         drives: Vec<Drive>,
         recycled: Option<Vec<Item>>,
     },

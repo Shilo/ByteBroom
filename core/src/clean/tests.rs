@@ -208,7 +208,7 @@ fn clean_with(
     };
     let results = events.into_iter().map(|event| match event {
         CleanEvent::Cleaned { result } => result,
-        CleanEvent::Done { .. } => panic!("done twice"),
+        other => panic!("{other:?}"),
     });
     (results.collect(), recycled.expect("the bin can be read"))
 }
@@ -832,6 +832,116 @@ fn a_link_to_a_whole_project_keeps_its_packages() {
             .keep
     };
     assert_eq!((keep(false), keep(true)), (Some(Keep::Linked), None));
+}
+
+/// Hours can pass between the scan and the cleanup.
+#[test]
+fn an_old_list_learns_about_new_links() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    lab.copy("copy");
+    lab.copy("other-copy");
+    lab.write("temp/claude/one/a", "x");
+    let mut items = lab.aged();
+    assert_eq!(items.len(), 4);
+    assert!(items.iter().all(|item| item.keep.is_none()));
+
+    // What an AI app does for a new copy, so that it needs no packages of its own.
+    lab.project("new");
+    lab.junction("new/node_modules", "app/node_modules");
+    lab.junction("new/tool", "copy");
+    let roots = std::slice::from_ref(&lab.root);
+    let looked = Mutex::new(Vec::new());
+    look_again(&mut items, roots, &AtomicBool::new(false), &|event| {
+        looked.lock().unwrap().push(event);
+    });
+    let looked = looked.into_inner().unwrap();
+    assert!(matches!(
+        looked[..],
+        [
+            ..,
+            CleanEvent::Looking { folders: 10.. },
+            CleanEvent::Looked
+        ]
+    ));
+
+    let bin = FakeBin::new();
+    let stayed: Vec<_> = lab
+        .clean(&items, &bin)
+        .iter()
+        .map(|result| result.keep)
+        .collect();
+    let linked = stayed.iter().filter(|keep| **keep == Some(Keep::Linked));
+    assert_eq!((stayed.len(), linked.count()), (4, 2), "{stayed:?}");
+    assert!(lab.path("app/node_modules/x").exists() && lab.path("copy").exists());
+    assert!(!lab.path("other-copy").exists() && !lab.path("temp/claude/one").exists());
+}
+
+/// Such as a folder around it that Windows does not let anybody list any more.
+#[test]
+fn what_the_second_look_cannot_find_stays() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    lab.project("gone");
+    lab.write("gone/node_modules/x", "x");
+    let mut items = lab.aged();
+    assert_eq!(items.len(), 2);
+    fs::remove_dir_all(lab.path("gone/node_modules")).unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let roots = [elsewhere.path().to_path_buf()];
+    look_again(&mut items, &roots, &AtomicBool::new(false), &|_| {});
+    let keep = |project: &str| {
+        let item = items.iter().find(|item| item.project == project);
+        item.unwrap().keep
+    };
+    // Somebody else deleted the other one, so there is nothing to protect.
+    assert_eq!((keep("app"), keep("gone")), (Some(Keep::Unchecked), None));
+}
+
+#[test]
+fn a_stop_during_the_second_look_cleans_nothing() {
+    let lab = Lab::new();
+    lab.write("app/node_modules/x", "x");
+    let mut items = lab.aged();
+    let roots = std::slice::from_ref(&lab.root);
+    let stop = AtomicBool::new(true);
+    let looked = Mutex::new(Vec::new());
+    look_again(&mut items, roots, &stop, &|event| {
+        looked.lock().unwrap().push(event);
+    });
+    // Only the root was waiting, and nobody read it.
+    let looked = looked.into_inner().unwrap();
+    assert_eq!(
+        looked,
+        [CleanEvent::Looking { folders: 1 }, CleanEvent::Looked]
+    );
+    assert!(lab.clean_until(&items, &FakeBin::new(), &stop).is_empty());
+    assert!(lab.path("app/node_modules/x").exists());
+}
+
+#[test]
+fn packages_stay_when_somebody_worked_in_the_project_after_the_scan() {
+    let lab = Lab::new();
+    lab.write("app/.gitignore", "node_modules/\n.next/\n");
+    lab.commit("app");
+    lab.write("app/node_modules/x", "x");
+    lab.write("app/.next/x", "x");
+    age(&lab.root);
+    // The newest file of the project. The rest gets older when it goes, and that is no change.
+    let later = old() + Duration::from_secs(60);
+    set_time(&lab.path("app/.next/x"), later);
+    let items = lab.look();
+    let [next, modules] = [".next", "node_modules"].map(|name| find(&items, Kind::Packages, name));
+    let bin = FakeBin::new();
+    assert_eq!(lab.clean_one(&next, &bin).keep, None);
+
+    // Long enough ago that nothing seems busy.
+    lab.write("app/main.js", "x");
+    set_time(&lab.path("app/main.js"), later + Duration::from_secs(60));
+    let result = lab.clean_one(&modules, &bin);
+    assert_eq!(kept(&result), stays(Keep::Changed));
+    fs::remove_file(lab.path("app/main.js")).unwrap();
+    assert_eq!(lab.clean_one(&modules, &bin).keep, None);
 }
 
 #[test]

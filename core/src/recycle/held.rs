@@ -8,12 +8,11 @@ use std::collections::HashSet;
 use std::fs::{self, File, Metadata};
 use std::io::{ErrorKind, Read, Result};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
 
 use crate::ai_apps::{Found, inside, item, name, real, text};
 use crate::model::{App, Item, Keep, Kind};
 use crate::programs::own_id;
-use crate::walk::tree::Tree;
+use crate::walk::tree::{Tree, Watch};
 use crate::walk::{Size, drives};
 
 /// Where to look.
@@ -122,7 +121,7 @@ fn items(entries: Vec<Entry>) -> Vec<Item> {
     let (folders, files): (Vec<_>, Vec<_>) =
         entries.into_iter().partition(|entry| entry.meta.is_dir());
     let roots: Vec<_> = folders.iter().map(|entry| entry.place.clone()).collect();
-    let tree = Tree::walk(&roots, &AtomicUsize::new(0));
+    let tree = Tree::walk(&roots, &Watch::default());
     let projects = tree.repositories();
     // The roots are the first folders of the walk.
     let folders = folders.iter().enumerate().map(|(id, entry)| {

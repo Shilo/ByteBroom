@@ -3,9 +3,9 @@ import { scan } from './backend';
 import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type Inside } from './choose';
 import { forgetAnswer } from './advice';
 import { startCleanup } from './cleanup';
-import { action, button, el, setText, type Child } from './dom';
+import { action, button, el, keepCurrent, setText, type Child } from './dom';
 import { findBox } from './find';
-import { number, plural } from './format';
+import { duration, number, plural } from './format';
 import { announce, announceSoon, announceTitle, focusTitle, foot, isNarrow, isPaged, page, sentences, show, showPage, side, tools } from './frame';
 import { groupEntry } from './group-entry';
 import { groupPage, searchPage } from './group-page';
@@ -21,8 +21,8 @@ import { settings } from './settings';
 import { chosenAmount, chosenLine, driveLines, droppedLine, headline, hiddenLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
 
-/** The core cleans nothing 30 minutes after a scan. One minute less, so that a slow review does not end in that. */
-const FRESH = 29 * 60 * 1000;
+/** An older list says how old it is. A cleanup then looks for changes first, which the core decides by itself. */
+const FRESH = 30 * 60 * 1000;
 
 let phase: Phase = 'scanning';
 let days: MinDays = AGES[0];
@@ -253,7 +253,7 @@ function drawFoot(): string {
   // These pages have nothing to do with the review.
   const isAside = page === 'programs' || page === 'settings';
   const canChoose = allowed.some(({ kind, keep }) => kind !== 'chats' && keep === null);
-  const again = phase === 'failed' || isUnsure || isOld();
+  const again = phase === 'failed' || isUnsure;
   progress.hidden = !isScanning;
   reviewButton.hidden = again;
   againButton.hidden = !again;
@@ -267,14 +267,14 @@ function drawFoot(): string {
         ? [view.found.size > 0 ? t('failed.partial') : '']
         : isUnsure
           ? [t('done.failedHint')]
-          : isOld()
-            ? [sentences(t('old.title'), t('old.hint'))]
-            : plan.hidden > 0
-              ? [hiddenLine(plan), ' ', button({ class: 'link' }, find.clear, t('choose.showHidden'))]
-              : [dropped || (some || (canChoose && !isAside) ? t('choose.until') : '')]),
+          : plan.hidden > 0
+            ? [hiddenLine(plan), ' ', button({ class: 'link' }, find.clear, t('choose.showHidden'))]
+            : [dropped || (some || (canChoose && !isAside) ? (oldLine() ?? t('choose.until')) : '')]),
   );
   return some ? chosenLine(plan) : t('choose.none');
 }
+
+const oldLine = () => (isOld() ? t('choose.old', { age: duration(Date.now() - scanEnded) }) : null);
 
 function statusLine(): string {
   if (checking) return t('header.checking', { ...plural(checking.total), done: number(checking.done) });
@@ -286,16 +286,10 @@ onTick((copies) => {
   announce(sentences(drawFoot(), dropped));
 });
 
-addEventListener('focus', () => isOld() && drawFoot());
+keepCurrent(() => isOld() && drawFoot());
 
 /** `before` is how many items were on the list until a person kept some of them after a second opinion. */
 function review(before = 0, wasPaged = isPaged()) {
-  if (isOld()) {
-    drawFoot();
-    againButton.focus();
-    announce(note.textContent!);
-    return;
-  }
   const ticks = currentTicks();
   const plan = planOf(allowed, shown, ticks, inside);
   const count = plan.items.length;
@@ -304,11 +298,9 @@ function review(before = 0, wasPaged = isPaged()) {
     showPage(wasPaged);
   };
   startCleanup(plan, {
-    drives: summary!.drives,
-    isOld,
     goBack: () => {
       leave();
-      (isOld() ? againButton : reviewButton).focus({ preventScroll: true });
+      reviewButton.focus({ preventScroll: true });
     },
     stay: Math.max(0, before - count),
     keep: (own) => {
@@ -335,6 +327,7 @@ function review(before = 0, wasPaged = isPaged()) {
     },
     backToList: goBack,
     scanAgain,
+    oldLine,
   });
   showPage(true);
   drawFoot();

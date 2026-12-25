@@ -11,7 +11,6 @@ use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::at_once::at_once;
@@ -19,7 +18,7 @@ use crate::model::{App, Item, Keep, Kind};
 use crate::reach::stays_here;
 use crate::recycle::held::Bins;
 use crate::walk::Size;
-use crate::walk::tree::{Tree, is_repository};
+use crate::walk::tree::{Tree, Watch, is_repository};
 
 pub use chats::chats;
 pub(crate) use copies::project_of;
@@ -69,7 +68,7 @@ impl Known {
     /// What there is to know about one folder or file, without a whole scan.
     fn around(path: &Path) -> Known {
         let folder = path.is_dir().then(|| path.to_path_buf());
-        let tree = Tree::walk(folder.as_slice(), &AtomicUsize::new(0));
+        let tree = Tree::walk(folder.as_slice(), &Watch::default());
         let above = path.ancestors().skip(1).filter(|f| is_repository(f));
         Known {
             checkouts: above

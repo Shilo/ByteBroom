@@ -42,6 +42,10 @@ You can free up 6.2 GB                  | Extra project copies
     Recycle Bin, packages for good      |         2 new files were never saved in Git.
 [ ] Temporary files              1.0 GB | > [ ] mossgarden                                          265 MB
 [ ] Finished branches             13 kB | >     orbit-notes        Everything here has to stay
+[ ] Downloads                    1.9 GB |
+    Recycle Bin                         |
+[ ] Recycle Bin                  7.0 GB |
+    Gone for good                       |
     Chats                       11.2 GB |
     Programs left running    8 programs |
 Nothing is deleted until you confirm.   |
@@ -49,7 +53,7 @@ Nothing is deleted until you confirm.   |
 ```
 
 1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
-2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days old (default), over 7 days old, or any age. Each choice says how much it would free. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
+2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days old (default), over 7 days old, or any age. Each choice says how much it would free. Downloads and the Recycle Bin are listed too, but no number at the top counts them, because nobody can say that they are leftovers. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
 3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." No button has the focus when it opens, so a second Enter deletes nothing. Another tick or another age closes the review, so "Delete" only ever removes what the review showed.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
 
@@ -70,6 +74,8 @@ There is no deletion mode setting. The kind of item decides.
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
 | **Data of a test browser** | It is in the TEMP folder, has the name that test tools give it or the shape of browser data, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
+| **Download** | It is directly in the person's Downloads folder, takes space, and neither is inside nor contains a Git project. Not if that folder is on another computer, in OneDrive, on a whole drive, or around the home folder. Links, hidden files, and files that are only online are not listed | Moved to the Recycle Bin, under its own name. Only installers, programs, and archives can be ticked together, because they can often be downloaded again. Everything else waits under "Look first" and is ticked one by one. |
+| **In the Recycle Bin** | Windows shows it in the bin of this person, on a built-in drive. Its age counts from the day it was deleted | Deleted for good, both the thing and the note that Windows keeps about it. What holds a Git project waits under "Look first" and is ticked one by one, also copies that ByteBroom itself moved there. |
 | **Program left running** | It is a hidden test browser or a server that a chat started, and nobody uses it by every sign we have. A server's chat was quiet for 8 hours. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
 
@@ -81,9 +87,9 @@ For every item, right before deleting:
 - Look for a program or library that runs from the folder (`.exe`, `.dll`, `.node`, `.pyd`). Windows renames the folder of a running program without a word.
 - Never contact another computer, also during a scan. A project whose Git files, settings, or links lead to one, or whose settings include other files, counts as not checked and stays.
 - Names from the disk are never trusted: hidden characters show as a mark, and no name can start a program or add a line to the question for AI.
-- Rename the folder. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed.
+- Rename the folder. Tested: Windows refuses while a program has a file open inside. Without this check, Git deleted half of a busy copy and then forgot it existed. Only downloads keep their name all the time, so that Windows can restore them as they were. Windows does not recycle one that is open.
 - Measure it again under its new name, where no program expects it. Packages keep their name, because Git ignores them only under that name.
-- Check that the Recycle Bin has room. When it is full, Windows deletes the oldest things in it for good.
+- Check that the Recycle Bin has room. When it is full, Windows deletes the oldest things in it for good. What was chosen in the bin goes first, because that makes room.
 - If something cannot be checked, keep it and show why.
 
 A copy that has to stay can still have its packages and build files cleaned. That is where most of its size is.
@@ -92,11 +98,13 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 | Release | Contents |
 |---|---|
-| **1** | Scan, packages and build files, project copies, temporary files, finished branches, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches, Downloads, the Recycle Bin, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
 | **3, if wanted** | macOS and Linux. |
 
 Chats wait for release 2 for one reason: T3 Code started 69% of the Claude Code chats and 34% of the Codex chats on this PC. Deleting one may stop its T3 Code chat from continuing, and that must be tested first.
+
+Downloads is the only personal folder that ByteBroom lists, and it stays the only one.
 
 Programs left running came forward from release 3, because they can stop work at once. Release 1 finds two exact kinds, not everything "linked to a project or an AI app": such a link does not show that something is unneeded. A log of 9 weeks and a look at a busy PC replaced the planned read-only test on real workdays. The reasons are in [system-cleanup-research.md](system-cleanup-research.md).
 
@@ -121,6 +129,7 @@ Programs left running came forward from release 3, because they can stop work at
   - **Quick review,** the default: it gets names, sizes, dates, and up to 20 file names per item. Never a path or what is in a file.
   - **Full review,** which a person has to choose each time ByteBroom runs, because the owner wants a review that understands the files. It also gets what a delete would lose: for project copies the files that are not in Git and how they differ from the main project, the last commit messages, and the names of the files these changed; for Claude Code's scratch folders the files in them. Up to 30 files per item, notes first, and the first 4,000 characters of each. It gives a reason for every copy and temporary item, also for those that can go.
   - What a full review leaves out: files that may hold a password or key, by their name or by what is in them, chats and folders of AI apps, logs of T3 Code, and data of browsers. The check knows how people write passwords in notes, settings, and code in all 10 languages. It would rather hold back a harmless file (17 of 600 ordinary ones in a test), but it can miss one, and the page says so. A file that is left out counts as a reason to look again. Files that the main project has too are only counted, because nothing of them is lost.
+  - Downloads and what is in the Recycle Bin are never sent, not even their names, because they can be anything that a person has. The page says so.
   - Both reviews take the name of the person out of names and paths, and a name that looks like a key is not sent.
   - A list of more than 300,000 characters is asked about in parts. The page says before the button is pressed what gets sent and that it goes online, and afterwards how many files were read and how many were not. The texts of all parts together stay near 900,000 characters: with more items, less of each is read. Thousands of items can take more, because each is at least named. If a part fails, the others still count, and the page says that not everything was looked at.
   - It runs without tools, because a folder name can hold orders for an AI. Claude Code has a switch for that. Codex keeps the names of a few tools, so what runs them is switched off, and ByteBroom ends it at the first step that is not talk. Tested: both could not read a file when told to, and both ignored a text file that told them to call everything fine.
@@ -161,6 +170,8 @@ ByteBroom deletes files, so people must hear about a version that fixes a safety
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - Commits that a rebase itself made and then replaced do not keep a copy. The commits they were made from do, unless a branch or its log has them. If somebody solved a conflict and then gave up that rebase, that solution is lost.
 - The Recycle Bin has a size limit, and its files still use space until it is emptied. ByteBroom must never fall back to deleting for good.
+- What is deleted from the Recycle Bin cannot come back, and ByteBroom cannot know what a photo or letter in it is worth. A person ticks it, and the review names it with its old place.
+- The notes in the Recycle Bin are not documented. A new version of Windows could write them in another way, and then ByteBroom lists nothing there.
 - **Test before building release 2:** deleting a chat that T3 Code started.
 - Stop or shrink the project if T3 Code and Codex start cleaning build files themselves.
 
@@ -203,6 +214,19 @@ December 22, 2026. Four reviewers attacked the finished cleaning (lost work, sec
 - **A path with a comma could make "Open folder" start a program.** It is quoted now, and Git is only started from its full path.
 - **Not taken:** keeping whole `target` folders because of one installer, a tree or grid for screen readers (rows there may not hold a checkbox and buttons), and showing the biggest project under each group.
 - **Later:** old Gradle versions, and the npm, NuGet, and pnpm caches. They need the tool's own command, and most of them do not come from AI work.
+
+## Owner decisions, December 25, 2026
+
+The owner asked for two more places, and for two AI models (Claude Opus 5.6 and GPT 6.3 Astra) to challenge both ideas before they were built.
+
+1. **The Recycle Bin is one more group in the list.** The first idea was a page of its own in the left half. A group needs no new screen and gets ages, search, ticks, and the review for free.
+   - It lists single things with their old names and places, not one button for the whole bin. A person who empties all of it at once cannot see what else is in there.
+   - ByteBroom reads the notes of Windows itself and shows exactly what Windows shows. On the test PC, 746 of 750 notes had nothing left to them. It also found about 0.9 GB in the bin's folder that Windows does not list, and leaves that alone.
+   - After each cleanup the group is read again, so what just went there can go for good without a new scan.
+2. **Downloads is a group of its own,** not a part of the temporary files. No AI app made those files, and nothing shows that they are not needed any more.
+   - They only go to the Recycle Bin, never away for good.
+   - One reviewer wanted three headings that can be ticked, the other wanted every file ticked one by one. The result: installers and archives can be ticked together, everything else needs a look first.
+3. **Neither counts in the headline,** and no AI hears of what is in them.
 
 ## Main sources
 

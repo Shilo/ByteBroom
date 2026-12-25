@@ -66,6 +66,9 @@ const isFree = (item: Item) => item.keep === null && !looksFirst(item);
 /** What cleaning up the leftovers would free. */
 export const freeBytes = (items: Item[]) => bytesOf(items.filter((item) => isLeftover(item.kind) && isFree(item)));
 
+/** `drive` is a name such as "C:". */
+export const isOnDrive = ({ path }: Item, drive: string) => path.toUpperCase().startsWith(`${drive.toUpperCase()}\\`);
+
 /** Packages are as new as their project: they keep their old dates while somebody works in it every day. */
 export const changedAt = ({ lastChanged, projectChanged }: Item) =>
   lastChanged === null ? null : Math.max(lastChanged, projectChanged ?? 0);

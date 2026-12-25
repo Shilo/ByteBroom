@@ -63,7 +63,7 @@ Nothing is deleted until you confirm.   |
 
 The left half and the review say in words what a delete does to each kind. What a tick on a group left out is said right there, because it needs a look first. The whole row is the button. A double click counts once and selects no text, but dragging over text selects it. The size on a row is what a tick on it chooses. A search only finds: it changes no tick, and the button at the bottom says how many chosen items it hides. When nothing matches exactly it shows similar names, and those are ticked one by one.
 
-Above the button is the free space of each built-in drive, as it is right now, with a thin bar for how full it is. The window asks every 2 seconds, but not while it is minimized. A disk that sleeps, as far as Windows tells, is not asked and keeps its last number. A drive with less than 10% and less than 50 GB free is called almost full.
+Above the button is the free space of each built-in drive, as it is right now, with a thin bar for how full it is. The end of the full part has the accent color: that much can go there at the chosen age, and the size beside that age has the same color. The window asks every 2 seconds, but not while it is minimized. A disk that sleeps, as far as Windows tells, is not asked and keeps its last number. A drive with less than 10% and less than 50 GB free is called almost full.
 
 The window draws its own title bar, so that search, settings, and the window buttons share one line, as in other Windows 11 apps. A narrow window shows one half at a time.
 

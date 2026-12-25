@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { filterByAge, freeBytes, groupItems, KINDS, sameNames } from './groups';
+import { filterByAge, freeBytes, groupItems, isOnDrive, KINDS, sameNames } from './groups';
 import type { Item } from './model';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -107,6 +107,11 @@ test('copies are sorted by the size with their packages', () => {
 test('chats, private things, what has to stay, and what needs a look first are not free', () => {
   const others = [{ keep: 'edits' }, { newFiles: 1 }, { kind: 'chats' }, { kind: 'recycled' }, { kind: 'downloads' }, { kind: 'caches' }] as const;
   expect(freeBytes([item({ bytes: 5 }), ...others.map(item)])).toBe(5);
+});
+
+test('a drive has only what lies on it, however its letter is written', () => {
+  const items = ['C:\\a', 'c:\\b', 'D:\\C:\\c', 'CC:\\d'].map((path) => item({ path }));
+  expect(items.filter((own) => isOnDrive(own, 'C:')).map(({ path }) => path)).toEqual(['C:\\a', 'c:\\b']);
 });
 
 test('Downloads has a heading for each group that the core knows', () => {

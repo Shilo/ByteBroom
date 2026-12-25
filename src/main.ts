@@ -4,7 +4,7 @@ import { afterCleaning, holdCopies, packagesInside, planOf, stillChosen, type In
 import { forgetAnswer } from './advice';
 import { startCleanup } from './cleanup';
 import { action, button, el, keepCurrent, setText, type Child } from './dom';
-import { drives, followDrives } from './drives';
+import { drives, followDrives, showLeftovers } from './drives';
 import { findBox } from './find';
 import { duration, number, plural } from './format';
 import { announce, announceSoon, announceTitle, focusTitle, foot, isNarrow, isPaged, page, sentences, show, showPage, side, tools } from './frame';
@@ -214,6 +214,7 @@ function draw() {
   const byAge = AGES.map((own) => filterByAge(held, own, now, inside));
   ages.update(byAge.map(freeBytes));
   allowed = byAge[AGES.indexOf(days)];
+  showLeftovers(allowed);
   limitTicks(allowed, inside, phase === 'done' && !isUnsure);
 
   scanButton.setAttribute('aria-disabled', String(!ended));

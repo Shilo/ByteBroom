@@ -621,23 +621,34 @@ footer > progress {
   grid-column: 1 / -1;
 }
 
-.used {
-  display: block;
-  height: 3px;
+.level {
+  display: flex;
+  gap: 2px;
+  height: 4px;
   margin-top: 0.1875rem;
   overflow: hidden;
   background: var(--line);
   border-radius: 2px;
 }
 
-.used > span {
-  display: block;
-  height: 100%;
+.stays {
   background: var(--edge);
 }
 
-.full > .used > span {
+.full > .level > .stays {
   background: var(--look);
+}
+
+/* Even 2 GB of a big drive can be seen. */
+.can-go {
+  flex: none;
+  min-width: 3px;
+  background: var(--accent);
+}
+
+/* The same color as its part of the drive. */
+.age:has(:checked) > .size {
+  color: var(--accent);
 }
 
 /* The page asks and says it there. */

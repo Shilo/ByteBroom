@@ -164,6 +164,9 @@ fn is_missing(path: &Path) -> bool {
 
 fn written(folder: &Path, session: &str) -> Option<u64> {
     let transcript = fs::metadata(folder.join(format!("{session}.jsonl"))).ok()?;
+    if !transcript.is_file() {
+        return None;
+    }
     let own = walk::changed(&transcript);
     let helpers = folder.join(session);
     if is_missing(&helpers) {
@@ -350,6 +353,10 @@ mod tests {
         assert_eq!(home.is_quiet(), None);
         home.write("secret.jsonl", "{}");
         assert_eq!(home.chats().used(r"..\secret"), None);
+        // A folder is no transcript.
+        let folder = format!(".claude/projects/C--app/{CHAT}.jsonl");
+        fs::create_dir_all(home.0.path().join(folder)).unwrap();
+        assert_eq!(home.is_quiet(), None);
     }
 
     #[test]

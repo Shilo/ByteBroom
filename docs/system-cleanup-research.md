@@ -27,7 +27,7 @@ Ranked by how often it happens and how much it wastes.
 | 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
 | 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see below |
-| 6 | Folders that game engines can make again (Unity `Library`, Godot `.godot`) | 13.3 GB here (P) | Same as `node_modules` | Later, same rules as packages |
+| 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, at most 1 GB of it in caches that could go (P) | The engine keeps them for speed | Leaves out for now, see [below](#looked-at-again-december-25-2026) |
 | 7 | Watchers in Git Bash (`tail`, `grep`, `sleep`) | Many, but a few MB each (P) | Git Bash hides them from Windows | Leaves out: no safe sign, little to win |
 | 8 | Frozen `git` programs | Mostly invisible, 40 to 50 a day on one PC (R) | A time limit stops only the starter (R) | Leaves out: needs more proof |
 | 9 | Memory that Windows itself holds after thousands of short programs | 11 to 53 GB (R), none here (P) | Errors in Windows (R) | Leaves out: only a restart helps |
@@ -103,13 +103,32 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 
 The two worst piles very likely had one cause. (G) Windows puts the setting `__COMPAT_LAYER=DetectorsAppHealth` on some apps, and T3 Code passed it on to what it started. With it, a hidden Edge restarts itself, and its script ends the wrong program. (P, 3 tries with it, 1 without) Orca had the same and [fixed it](https://github.com/stablyai/orca/issues/58145) by not passing it on. T3 Code did the same after [our report](https://github.com/pingdotgg/t3code/issues/63251), in [a change](https://github.com/pingdotgg/t3code/pull/63293) from December 22, 2026. Its makers saw 15 or 16 Edge programs left before it and none after it, on Windows Server with OpenCode. (R) We have not tried it on Windows 11 with Claude Code yet. ByteBroom needs no change: its rule asks whether the program that started a browser is gone, and that is true for a left browser with or without the restart. Older versions of T3 Code and other causes can still leave browsers.
 
+## Looked at again, December 25, 2026
+
+Two ideas were checked with measurements, and GPT 6.3 Astra challenged both. ByteBroom does neither.
+
+**Folders of game engines.** They cannot be cleaned whole like `node_modules`:
+
+- **Godot:** 566 `.godot` folders held 4 GB. 48 of them hold `export_credentials.cfg`, where Godot keeps passwords and keys for exports. (P) A few hold files that Godot did not make. In one, agents had put 0.4 GB of tests, pictures, and whole projects, because Git ignores the folder. (P)
+- Without `.godot/imported`, a small test project did not load its pictures until Godot 4.7.2 imported them again. Then it had the same files as before. Deleting all of `.godot` also lost the credentials. (P)
+- **Unity:** 7 `Library` folders held 9.6 GB. (P) In the three largest ones that Git ignores, 3.5 GB is `PackageCache`. (P) It can hold packages that somebody edited. (G) Unity is not installed on this PC, so nothing was tested.
+- Only `imported` and `shader_cache` of Godot and `Bee` and `ShaderCache` of Unity look safe. (G) Where Git ignores them they hold at most 1 GB here. (P) That is too little for new rules.
+
+**Jobs of closed chats.** On December 23 the processor was at 100%, because agents of one project ran many simulations at once. The idea was to show scripts that still work after their chat was closed. It was built with tests, and is on the local branch `jobs-of-closed-chats`:
+
+- 11 looks at a busy PC found no such job. (P) It can miss some, such as many small ones. For the work of open chats, which caused December 23, such a list does not help.
+- The review also found mistakes in it. They are in the message of that commit.
+- **Never** offer to stop such a job, also if the list comes back: an unfinished job can lose its result.
+- A limit for heavy jobs belongs in the rules and tools that start them, not in ByteBroom.
+
 ## Later, not built
 
-1. Unity `Library` and Godot `.godot` as build files. Test first what is lost.
+1. Unity `PackageCache`, if a test with a real Unity shows how to tell edited packages apart. Then the caches of Unity and Godot above are worth it too.
 2. Half-finished Git files. They need their own rule, because Git may still be writing them.
 3. When a folder stays because a program uses it, name the leftover program.
 4. Old versions of Codex Desktop, 5.7 GB in 12 days here. (P)
 5. Windows ran out of network ports 41 times in 21 days here. (P) The cause is unknown.
+6. Jobs of closed chats, if a real one turns up that uses much of the processor.
 
 ## Known risks
 

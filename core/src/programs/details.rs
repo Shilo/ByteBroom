@@ -9,19 +9,20 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::PathBuf;
 
 use windows::Wdk::System::Threading::ProcessBasicInformation;
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{HANDLE, HLOCAL, LocalFree};
+use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::{
     EqualSid, GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, PSID,
-    TOKEN_INFORMATION_CLASS, TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TOKEN_USER, TokenElevation,
-    TokenIntegrityLevel, TokenUser,
+    TOKEN_INFORMATION_CLASS, TOKEN_QUERY, TokenElevation, TokenIntegrityLevel, TokenUser,
 };
 use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
 use windows::Win32::System::Threading::{
     GetCurrentProcess, IsWow64Process, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
     PROCESS_VM_READ,
 };
+use windows::core::PWSTR;
 
-use super::buffer::{Buffer, Plain};
+use super::buffer::Buffer;
 use super::handle::Handle;
 use super::world::Running;
 
@@ -54,8 +55,7 @@ pub fn details(program: &Running, variables: &[&'static str]) -> Option<Details>
     let rights = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ;
     let handle = Handle::open(program, rights).ok()?;
     let token = Token::of(handle.raw())?;
-    // SAFETY: always valid, and never has to be closed.
-    let own = Token::of(unsafe { GetCurrentProcess() })?;
+    let own = Token::own()?;
     let start = Start::of(&handle)?;
     Some(Details {
         path: handle.path()?,
@@ -65,6 +65,20 @@ pub fn details(program: &Running, variables: &[&'static str]) -> Option<Details>
         elevated: token.is_elevated()?,
         same_user: token.is_same_user(&own)?,
     })
+}
+
+/// What Windows calls the person who runs ByteBroom, such as `S-1-5-21-1-2-3-1001`.
+pub(crate) fn own_id() -> Option<String> {
+    let user = Token::own()?.id(TokenUser)?;
+    let mut text = PWSTR::null();
+    // SAFETY: `user` outlives the call that reads it. The text ends with a zero, and nobody else
+    // uses or frees it.
+    unsafe {
+        ConvertSidToStringSidW(user.raw(), &mut text).ok()?;
+        let copy = text.to_string().ok();
+        LocalFree(Some(HLOCAL(text.0.cast())));
+        copy
+    }
 }
 
 /// `RTL_USER_PROCESS_PARAMETERS`, which Windows keeps inside of every program. Not documented,
@@ -146,10 +160,26 @@ fn copy(program: &Handle, from: u64, bytes: usize) -> Option<Buffer> {
 /// Says who a program runs for, and with which rights.
 struct Token(OwnedHandle);
 
-/// Room for a `TOKEN_USER` or a `TOKEN_MANDATORY_LABEL` with the longest id behind it.
-type Answer = [u64; 16];
+/// A `TOKEN_USER` or a `TOKEN_MANDATORY_LABEL`. Both start with a pointer to an id, which is
+/// further back in the same memory. So that memory must never move, and a `Buffer` does not.
+struct Id(Buffer);
+
+impl Id {
+    /// Room for the longest id.
+    const BYTES: usize = 128;
+
+    fn raw(&self) -> PSID {
+        PSID(self.0.read::<u64>(0).unwrap_or(0) as _)
+    }
+}
 
 impl Token {
+    /// The one of ByteBroom.
+    fn own() -> Option<Token> {
+        // SAFETY: always valid, and never has to be closed.
+        Token::of(unsafe { GetCurrentProcess() })
+    }
+
     fn of(program: HANDLE) -> Option<Token> {
         let mut token = HANDLE::default();
         // SAFETY: the pointer outlives the call.
@@ -159,45 +189,57 @@ impl Token {
     }
 
     /// Windows refuses to answer a question about a single number if there is room for more.
-    fn ask<T: Plain + Default>(&self, what: TOKEN_INFORMATION_CLASS) -> Option<T> {
-        let mut answer = T::default();
-        let to = Some((&raw mut answer).cast());
-        let (token, size) = (HANDLE(self.0.as_raw_handle()), size_of::<T>() as u32);
-        // SAFETY: `answer` has room for `size` bytes, and any bytes make a valid one.
-        unsafe { GetTokenInformation(token, what, to, size, &mut 0) }.ok()?;
+    fn ask(&self, what: TOKEN_INFORMATION_CLASS, bytes: usize) -> Option<Buffer> {
+        let mut answer = Buffer::new(bytes);
+        let token = HANDLE(self.0.as_raw_handle());
+        // SAFETY: `answer` has room for `bytes`.
+        unsafe { GetTokenInformation(token, what, Some(answer.start()), bytes as u32, &mut 0) }
+            .ok()?;
         Some(answer)
+    }
+
+    fn id(&self, what: TOKEN_INFORMATION_CLASS) -> Option<Id> {
+        self.ask(what, Id::BYTES).map(Id)
     }
 
     fn is_elevated(&self) -> Option<bool> {
         /// What ordinary programs have.
         const MEDIUM: u32 = 0x2000;
-        let elevated: u32 = self.ask(TokenElevation)?;
-        let label: Answer = self.ask(TokenIntegrityLevel)?;
-        // SAFETY: Windows filled `label`, and the id in it points into it and is valid. Its last
-        // number is the level.
+        let elevated: u32 = self.ask(TokenElevation, size_of::<u32>())?.read(0)?;
+        let label = self.id(TokenIntegrityLevel)?;
+        // SAFETY: Windows filled `label`, so its id is valid. The last number of it is the level.
         let level = unsafe {
-            let id: PSID = (*label.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
-            let count = *GetSidSubAuthorityCount(id);
-            *GetSidSubAuthority(id, u32::from(count).checked_sub(1)?)
+            let count = *GetSidSubAuthorityCount(label.raw());
+            *GetSidSubAuthority(label.raw(), u32::from(count).checked_sub(1)?)
         };
         Some(elevated != 0 || level > MEDIUM)
     }
 
     fn is_same_user(&self, other: &Token) -> Option<bool> {
-        let (user, other): (Answer, Answer) = (self.ask(TokenUser)?, other.ask(TokenUser)?);
-        // SAFETY: Windows filled both, and the ids in them point into them and are valid.
-        let same = unsafe {
-            let user: PSID = (*user.as_ptr().cast::<TOKEN_USER>()).User.Sid;
-            let other: PSID = (*other.as_ptr().cast::<TOKEN_USER>()).User.Sid;
-            EqualSid(user, other).is_ok()
-        };
-        Some(same)
+        let (user, other) = (self.id(TokenUser)?, other.id(TokenUser)?);
+        // SAFETY: Windows filled both, so their ids are valid.
+        Some(unsafe { EqualSid(user.raw(), other.raw()) }.is_ok())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_who_runs_it() {
+        let whoami = crate::reach::windows_folder().unwrap();
+        let whoami = whoami.join("System32").join("whoami.exe");
+        let said = std::process::Command::new(whoami)
+            .args(["/user", "/fo", "csv", "/nh"])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&said.stdout).into_owned();
+        let own = own_id().unwrap();
+        assert!(said.contains(&format!("\"{own}\"")), "{own}");
+        let own = || Token::own().unwrap();
+        assert_eq!(own().is_same_user(&own()), Some(true));
+    }
 
     fn block(text: &str) -> Vec<u16> {
         text.encode_utf16().collect()

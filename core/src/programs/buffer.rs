@@ -14,8 +14,6 @@ unsafe impl Plain for u16 {}
 unsafe impl Plain for u32 {}
 // SAFETY: a number.
 unsafe impl Plain for u64 {}
-// SAFETY: numbers without gaps.
-unsafe impl<const N: usize> Plain for [u64; N] {}
 
 /// Whole `u64`s, because Windows refuses some places that are not aligned like one.
 pub(super) struct Buffer(Vec<u64>);

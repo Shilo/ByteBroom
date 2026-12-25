@@ -7,6 +7,7 @@ import type { Kind } from './model';
 export function fate(kind: Kind): HTMLElement {
   switch (kind) {
     case 'packages':
+    case 'caches':
     case 'recycled':
       return sign('gone', 'good', t('fate.good'));
     case 'copies':
@@ -27,6 +28,7 @@ export function wholeFate(kind: Kind): Child[] {
   const bin = () => sign('bin', '', t('fate.binLong'));
   switch (kind) {
     case 'packages':
+    case 'caches':
     case 'recycled':
       return [good()];
     case 'copies':

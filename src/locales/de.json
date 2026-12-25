@@ -23,7 +23,8 @@
     "scanAgain": "Neu scannen",
     "tryAgain": "Erneut versuchen",
     "onlyLook": "Einiges musst du dir erst ansehen",
-    "onlyPrivate": "Sieh dir Downloads und den Papierkorb an"
+    "onlyPrivate": "Sieh dir Downloads und den Papierkorb an",
+    "onlyCaches": "Nur Downloads deiner Tools können weg"
   },
   "window": {
     "minimize": "Minimieren",
@@ -86,11 +87,15 @@
     },
     "temp": {
       "name": "Temporäre Dateien",
-      "about": "Screenshots, Logs und temporäre Ordner, die KI-Apps zurückgelassen haben."
+      "about": "Screenshots, Logs und temporäre Ordner, die KI-Apps zurückgelassen haben, und was andere Programme im Temp-Ordner gelassen haben."
     },
     "branches": {
       "name": "Fertige Branches",
       "about": "Alte Arbeitsstände, die schon im Haupt-Branch sind."
+    },
+    "caches": {
+      "name": "Downloads deiner Tools",
+      "about": "Was npm, Gradle und NuGet heruntergeladen haben und fürs nächste Mal behalten. Sie laden es wieder herunter, wenn sie es brauchen, also füllt sich dieser Platz wieder. Wird unabhängig vom Alter angezeigt."
     },
     "downloads": {
       "name": "Downloads",
@@ -143,7 +148,8 @@
   "headings": {
     "installers": "Installationsdateien und Programme",
     "archives": "Archive",
-    "other": "Andere Dateien und Ordner"
+    "other": "Andere Dateien und Ordner",
+    "unknown": "Von einem unbekannten Programm"
   },
   "counts": {
     "branches": {
@@ -201,7 +207,8 @@
     "finished": "Enthält fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:",
     "finishedInside": "Die Pakete darin enthalten fertige Dateien, die ein neuer Build nicht exakt wiederherstellt:",
     "holdsProject": "Enthält ein Git-Projekt. Arbeit darin gibt es vielleicht nur hier:",
-    "onlyCopy": "Das ist vielleicht deine einzige Kopie. Sieh dir erst an, was darin ist."
+    "onlyCopy": "Das ist vielleicht deine einzige Kopie. Sieh dir erst an, was darin ist.",
+    "unknownMaker": "ByteBroom weiß nicht, welches Programm das angelegt hat. Sieh dir erst an, was darin ist."
   },
   "keep": {
     "edits": "Enthält Änderungen, die nirgendwo sonst gespeichert sind.",
@@ -283,6 +290,10 @@
       "other": "{n} Elemente aus Downloads"
     },
     "branches": "Die Arbeit darin bleibt im Haupt-Branch, auf diesem PC oder online.",
+    "caches": {
+      "one": "{n} Download deiner Tools. Das Tool lädt ihn wieder herunter, wenn es ihn braucht. Das geht meist nur mit Internet, und manche Projekte lassen sich bis dahin vielleicht nicht bauen.",
+      "other": "{n} Downloads deiner Tools. Die Tools laden sie wieder herunter, wenn sie sie brauchen. Das geht meist nur mit Internet, und manche Projekte lassen sich bis dahin vielleicht nicht bauen."
+    },
     "recycled": {
       "one": "{n} Element im Papierkorb. Danach kannst du es nicht wiederherstellen.",
       "other": "{n} Elemente im Papierkorb. Danach kannst du sie nicht wiederherstellen."
@@ -317,7 +328,7 @@
     "full": "Gründliche Prüfung",
     "fullAbout": "Schickt auch Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
     "open": "Eine KI fragen",
-    "notPrivate": "Was du unter „Downloads“ und „Papierkorb“ ausgewählt hast, wird nicht gesendet.",
+    "notPrivate": "Was du unter „Downloads deiner Tools“, „Downloads“ und „Papierkorb“ ausgewählt hast, wird nicht gesendet.",
     "goes": "Das geht online an die KI, die du fragst. Es wird dort auf deinen Tarif angerechnet oder über deinen API-Schlüssel abgerechnet.",
     "ask": "{app} fragen",
     "asking": "{app} sieht sich deine Liste an",
@@ -398,6 +409,25 @@
     "back": "Zurück zur Liste",
     "failed": "Aufräumen vorzeitig abgebrochen",
     "failedHint": "Scanne neu, um zu sehen, was noch da ist."
+  },
+  "space": {
+    "title": "Wo der Speicherplatz geblieben ist",
+    "about": "Diese Seite zeigt nur Orte. Die Ordner von Windows und „Programme“ sowie der Papierkorb sind in diesen Zahlen nicht enthalten.",
+    "unknown": "Scanne noch einmal, um das zu sehen",
+    "new": "{size} neu",
+    "recent": "Neue Dateien der letzten {days} Tage",
+    "newHint": "Sie sind in dieser Zeit dazugekommen und noch da. Manche haben ältere Dateien ersetzt, also ist dein Laufwerk vielleicht um weniger voller geworden.",
+    "biggest": "Größte Orte",
+    "none": "Kein einzelner Ort sticht hier heraus.",
+    "elsewhere": "Alles andere",
+    "canGo": "{size} in diesem Ordner können weg, egal wie alt",
+    "show": "Zeigen, was weg kann, egal wie alt",
+    "showNamed": "Zeigen, was weg kann, egal wie alt: „{name}“",
+    "hints": {
+      "docker": "Darin ist alles aus Docker, auch Datenbanken. Lösche in Docker Desktop die Images und Builds, die du nicht verwendest, und lass die Volumes in Ruhe. Die Datei auf deinem Laufwerk kann so groß bleiben, wie sie ist. Lösche sie nie selbst.",
+      "linux": "Darin sind alle Dateien eines Linux-Systems in Windows. Lösche in Linux selbst, was du nicht brauchst. Die Datei auf deinem Laufwerk kann so groß bleiben, wie sie ist. Lösche sie nie selbst.",
+      "android": "Das sind Telefone für den Android-Emulator. Öffne in Android Studio den SDK Manager und entferne die, die du nicht verwendest. Ein Emulator, der eines davon nutzt, funktioniert dann nicht mehr."
+    }
   },
   "programs": {
     "title": "Noch laufende Programme",

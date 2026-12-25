@@ -6,8 +6,9 @@ use std::fs::{DirEntry, Metadata};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex};
+use std::time::SystemTime;
 
-use super::{Size, drives::real_path, packages, read_folder};
+use super::{Size, bytes_on_disk, drives::real_path, packages, read_folder};
 use crate::git::reach;
 use crate::reach::stays_here;
 
@@ -21,6 +22,8 @@ const SKIPPED: [&str; 7] = [
     "$Recycle.Bin",
     "System Volume Information",
 ];
+/// Where Windows keeps what does not fit into the memory, and all of it while the PC sleeps.
+const MEMORY: [&str; 3] = ["pagefile.sys", "swapfile.sys", "hiberfil.sys"];
 
 /// A folder's place in `Tree::folders`. A parent always comes before its children.
 pub type Id = usize;
@@ -31,6 +34,8 @@ pub struct Folder {
     name: OsString,
     /// Only the files directly inside.
     own: Size,
+    /// The part of `own` that arrived after `Watch::new_since`.
+    new_bytes: u64,
     /// Holds a `.git` that Git can use.
     pub checkout: bool,
     /// A checkout, or anything else that may hold commits: a bare repository, or a `.git` that is
@@ -54,6 +59,14 @@ impl Folder {
     pub fn unreadable(&self) -> &[PathBuf] {
         &self.own.unreadable
     }
+
+    pub fn bytes(&self) -> u64 {
+        self.own.bytes
+    }
+
+    pub fn new_bytes(&self) -> u64 {
+        self.new_bytes
+    }
 }
 
 /// What somebody else sees of a walk while it runs, and how they end it.
@@ -63,6 +76,8 @@ pub struct Watch<'a> {
     pub seen: AtomicUsize,
     /// Once this is set, the walk reads nothing more and returns what it has.
     pub stop: Option<&'a AtomicBool>,
+    /// Files that arrived after this are new.
+    pub new_since: Option<SystemTime>,
 }
 
 impl Watch<'_> {
@@ -131,6 +146,18 @@ impl Tree {
             .collect();
         names.reverse();
         names.into_iter().collect()
+    }
+
+    pub fn name(&self, id: Id) -> String {
+        self.folders[id].name.to_string_lossy().into_owned()
+    }
+
+    pub fn parent(&self, id: Id) -> Option<Id> {
+        self.folders[id].parent
+    }
+
+    pub fn children(&self, id: Id) -> &[Id] {
+        &self.children[id]
     }
 
     /// Whether something in a folder leads to another computer.
@@ -210,6 +237,16 @@ impl Tree {
         linked
     }
 
+    /// Every folder that a link from outside of it leads into.
+    pub fn linked_folders(&self) -> HashSet<PathBuf> {
+        let links = self.links.iter().flat_map(|(from, target)| {
+            let from = self.path(*from);
+            let folders = target.ancestors().map(Path::to_path_buf);
+            folders.take_while(move |folder| !from.starts_with(folder))
+        });
+        links.collect()
+    }
+
     fn roots(&self) -> HashMap<&OsStr, Id> {
         self.folders
             .iter()
@@ -280,7 +317,13 @@ fn read(task: Task, watch: &Watch, next: &mut Vec<Task>) -> Found {
     let mut own = Size::default();
     let (mut folders, mut project_files, mut links) = (Vec::new(), Vec::new(), Vec::new());
     let (mut checkout, mut has_history, mut leaves) = (false, false, false);
-    let mut storage_parts = 0;
+    let (mut storage_parts, mut new_bytes, mut memory) = (0, 0, 0);
+    let is_drive = task.path.parent().is_none();
+    // When a file arrived, and not when it changed: a copied one keeps an old date.
+    let is_new = |meta: &Metadata| {
+        let since = watch.new_since;
+        since.is_some_and(|since| meta.created().is_ok_and(|created| created >= since))
+    };
     let look = |entry: &DirEntry, meta: &Metadata| {
         let name = entry.file_name();
         if name.eq_ignore_ascii_case(".git") {
@@ -298,15 +341,23 @@ fn read(task: Task, watch: &Watch, next: &mut Vec<Task>) -> Found {
             }
         } else if meta.is_dir() {
             folders.push(name);
-        } else if packages::is_project_file(&name) {
-            project_files.push(name.to_string_lossy().into_owned());
+        } else {
+            if is_drive && MEMORY.iter().any(|own| name.eq_ignore_ascii_case(own)) {
+                memory += bytes_on_disk(meta);
+            } else if is_new(meta) {
+                new_bytes += bytes_on_disk(meta);
+            }
+            if packages::is_project_file(&name) {
+                project_files.push(name.to_string_lossy().into_owned());
+            }
         }
     };
     if !watch.is_stopped() {
         read_folder(&task.path, &mut own, look);
     }
-    if task.path.parent().is_none() {
+    if is_drive {
         folders.retain(|name| !SKIPPED.iter().any(|skip| name.eq_ignore_ascii_case(skip)));
+        own.bytes -= memory;
     }
     let package = packages::can_be_made_again(&task.name, &task.beside, &project_files);
     next.extend(folders.into_iter().map(|name| Task {
@@ -322,6 +373,7 @@ fn read(task: Task, watch: &Watch, next: &mut Vec<Task>) -> Found {
             parent: task.parent,
             name: task.name,
             own,
+            new_bytes,
             checkout,
             repository: checkout || has_history || storage_parts == 3,
             package,

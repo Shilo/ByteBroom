@@ -24,7 +24,7 @@ export const nameRow = (item: Item, ...more: Child[]) =>
 
 /** How much is gone for good and how much can come back, and what to know before that. */
 export function reviewHead(plan: Plan): Child[] {
-  const { packages, branches, recycled, copies, temp, downloads, look } = plan;
+  const { packages, branches, caches, recycled, copies, temp, downloads, look } = plan;
   const total = (name: 'gone' | 'bin', words: string, items: Item[]) =>
     items.length === 0 ? null : el('span', { class: `total ${name}` }, icon(name), el('span', {}, words), el('span', { class: 'size' }, size(bytesOf(items))));
   const secret = notInGitLine(plan);
@@ -32,7 +32,7 @@ export function reviewHead(plan: Plan): Child[] {
     el(
       'div',
       { class: 'totals' },
-      total('gone', t('fate.good'), [...recycled, ...packages, ...branches]),
+      total('gone', t('fate.good'), [...recycled, ...packages, ...caches, ...branches]),
       total('bin', t('fate.bin'), [...copies, ...temp, ...downloads]),
     ),
     look.length > 0 ? sign('warning', 'look', t('review.look', plural(look.length))) : null,
@@ -86,8 +86,8 @@ const part = (name: IconName, title: string, ...children: Child[]) =>
   el('section', { class: `part ${name}` }, el('h3', {}, icon(name), el('span', {}, title)), ...children);
 
 export function reviewParts(plan: Plan): HTMLElement[] {
-  const { packages, copies, temp, branches, downloads, recycled, rebuild, along } = plan;
-  const single = [...copies, ...temp].map((item) => ({ name: itemName(item), note: item.project, items: [item] }));
+  const { packages, copies, temp, branches, caches, downloads, recycled, rebuild, along } = plan;
+  const single = [...copies, ...temp].map((item) => ({ name: itemName(item), note: projectName(item), items: [item] }));
   const itemCount = (count: number) => t('counts.items', plural(count));
   return [
     // First, because nothing can bring these back.
@@ -115,6 +115,9 @@ export function reviewParts(plan: Plan): HTMLElement[] {
           ),
           ...rows(byProject(packages, (count) => t('counts.folders', plural(count)))),
         ),
+    caches.length === 0
+      ? null
+      : part('gone', t('review.forGood'), line(t('review.caches', plural(caches.length))), ...rows(byProject(caches, itemCount))),
     branches.length === 0
       ? null
       : part(

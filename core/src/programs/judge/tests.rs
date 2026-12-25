@@ -161,6 +161,7 @@ impl Case {
             temp: self.folder.path().join("temp"),
             downloads: None,
             bins: Bins::default(),
+            ..Places::default()
         };
         let mut chats = Chats::read(&places.home, &self.now);
         chats.open.clone_from(&self.open);

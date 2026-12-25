@@ -1,6 +1,6 @@
 // Mirrors core/src/model.rs. Change both together.
 
-export type Kind = 'packages' | 'copies' | 'temp' | 'branches' | 'downloads' | 'recycled' | 'chats';
+export type Kind = 'packages' | 'copies' | 'temp' | 'branches' | 'caches' | 'downloads' | 'recycled' | 'chats';
 export type App = 't3' | 'claude' | 'codex' | 'openCode';
 export type Keep =
   | 'edits'
@@ -46,6 +46,28 @@ export interface Drive {
   total: number;
 }
 
+/** What only its own app can make smaller. */
+export type Hint = 'docker' | 'linux' | 'android';
+
+/** One place that takes up much space. */
+export interface Spot {
+  name: string;
+  path: string;
+  bytes: number;
+  /** The biggest folders in it. Not all of them. */
+  parts: { name: string; bytes: number }[];
+  hint: Hint | null;
+}
+
+export interface Space {
+  days: number;
+  /** Files that arrived in these days and are still here. */
+  newBytes: number;
+  new: Spot[];
+  bytes: number;
+  biggest: Spot[];
+}
+
 export interface Summary {
   unreadable: string[];
 }
@@ -53,6 +75,7 @@ export interface Summary {
 export type ScanEvent =
   | { type: 'progress'; folders: number }
   | { type: 'checking'; done: number; total: number }
+  | { type: 'space'; space: Space }
   | { type: 'items'; items: Item[] }
   | { type: 'done'; summary: Summary };
 

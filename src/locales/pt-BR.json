@@ -23,7 +23,8 @@
     "scanAgain": "Analisar de novo",
     "tryAgain": "Tentar de novo",
     "onlyLook": "Você precisa verificar algumas coisas antes",
-    "onlyPrivate": "Confira Downloads e a Lixeira"
+    "onlyPrivate": "Confira Downloads e a Lixeira",
+    "onlyCaches": "Só downloads das suas ferramentas podem ser excluídos"
   },
   "window": {
     "minimize": "Minimizar",
@@ -86,11 +87,15 @@
     },
     "temp": {
       "name": "Arquivos temporários",
-      "about": "Capturas de tela, logs e pastas provisórias que apps de IA deixaram."
+      "about": "Capturas de tela, logs e pastas provisórias que apps de IA deixaram, e o que outros programas deixaram na pasta Temp."
     },
     "branches": {
       "name": "Branches concluídas",
       "about": "Linhas de trabalho antigas que já estão na branch principal."
+    },
+    "caches": {
+      "name": "Downloads das suas ferramentas",
+      "about": "O que o npm, o Gradle e o NuGet baixaram e guardam para a próxima vez. Eles baixam de novo quando precisam, então este espaço volta a ser ocupado. Aparece com qualquer idade."
     },
     "downloads": {
       "name": "Downloads",
@@ -143,7 +148,8 @@
   "headings": {
     "installers": "Instaladores e programas",
     "archives": "Arquivos compactados",
-    "other": "Outros arquivos e pastas"
+    "other": "Outros arquivos e pastas",
+    "unknown": "De um programa desconhecido"
   },
   "counts": {
     "branches": {
@@ -201,7 +207,8 @@
     "finished": "Contém arquivos finais que um novo build não recria de forma idêntica:",
     "finishedInside": "Os pacotes dela contêm arquivos finais que um novo build não recria de forma idêntica:",
     "holdsProject": "Contém um projeto do Git. O trabalho dele pode existir só aqui:",
-    "onlyCopy": "Pode ser sua única cópia. Verifique antes o que há nela."
+    "onlyCopy": "Pode ser sua única cópia. Verifique antes o que há nela.",
+    "unknownMaker": "O ByteBroom não sabe qual programa criou isto. Verifique antes o que há dentro."
   },
   "keep": {
     "edits": "Tem alterações que não estão salvas em nenhum outro lugar.",
@@ -283,6 +290,10 @@
       "other": "{n} itens de Downloads"
     },
     "branches": "O trabalho delas continuará na branch principal, neste PC ou online.",
+    "caches": {
+      "one": "{n} download das suas ferramentas. A ferramenta baixa de novo quando precisa. Para isso, geralmente é preciso ter internet, e alguns projetos podem não compilar até lá.",
+      "other": "{n} downloads das suas ferramentas. As ferramentas baixam de novo quando precisam. Para isso, geralmente é preciso ter internet, e alguns projetos podem não compilar até lá."
+    },
     "recycled": {
       "one": "{n} item da Lixeira. Depois disso, não será possível restaurá-lo.",
       "other": "{n} itens da Lixeira. Depois disso, não será possível restaurá-los."
@@ -317,7 +328,7 @@
     "full": "Análise completa",
     "fullAbout": "Também envia mensagens de commit e o conteúdo dos arquivos que seriam perdidos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
     "open": "Perguntar a uma IA",
-    "notPrivate": "O que você escolheu em \"Downloads\" e \"Lixeira\" não é enviado.",
+    "notPrivate": "O que você escolheu em \"Downloads das suas ferramentas\", \"Downloads\" e \"Lixeira\" não é enviado.",
     "goes": "Isso vai pela internet para a IA que você consultar. Conta no uso do seu plano ou é cobrado na sua chave de API.",
     "ask": "Perguntar ao {app}",
     "asking": "O {app} está olhando sua lista",
@@ -398,6 +409,25 @@
     "back": "Voltar à lista",
     "failed": "A limpeza parou antes do fim",
     "failedHint": "Analise de novo para ver o que sobrou."
+  },
+  "space": {
+    "title": "Para onde foi o espaço",
+    "about": "Esta página só mostra locais. As pastas do Windows e de Arquivos de Programas e a Lixeira não estão nestes números.",
+    "unknown": "Analise de novo para ver isto",
+    "new": "{size} novos",
+    "recent": "Arquivos novos dos últimos {days} dias",
+    "newHint": "Chegaram nesse período e ainda estão aqui. Alguns substituíram arquivos mais antigos, então sua unidade pode ter enchido menos do que isso.",
+    "biggest": "Maiores locais",
+    "none": "Nenhum local se destaca aqui.",
+    "elsewhere": "Todo o resto",
+    "canGo": "{size} desta pasta podem ser excluídos, com qualquer idade",
+    "show": "Mostrar o que pode ser excluído, com qualquer idade",
+    "showNamed": "Mostrar o que pode ser excluído, com qualquer idade: \"{name}\"",
+    "hints": {
+      "docker": "Contém tudo o que há no Docker, também bancos de dados. No Docker Desktop, exclua as imagens e os builds que você não usa e não mexa nos volumes. O arquivo na sua unidade pode continuar do mesmo tamanho. Nunca o exclua por conta própria.",
+      "linux": "Contém todos os arquivos de um sistema Linux no Windows. Exclua de dentro do Linux o que você não precisa. O arquivo na sua unidade pode continuar do mesmo tamanho. Nunca o exclua por conta própria.",
+      "android": "São celulares para o emulador do Android. No Android Studio, abra o SDK Manager e remova os que você não usa. Um emulador que usa um deles deixa de funcionar."
+    }
   },
   "programs": {
     "title": "Programas ainda rodando",

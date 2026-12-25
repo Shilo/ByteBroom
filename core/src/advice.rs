@@ -166,10 +166,11 @@ pub fn ask(
     put_together(parts.zip(answers), inside.as_ref())
 }
 
-/// Private things have nothing to do with projects, so no AI ever hears of them.
+/// Private things have nothing to do with projects, so no AI ever hears of them. And nobody made what
+/// a tool downloaded, so there is nothing to say about it.
 fn may_be_named(items: &[Item]) -> Vec<Item> {
     let mut items = items.to_vec();
-    items.retain(|item| !item.kind.is_private());
+    items.retain(|item| !item.kind.is_private() && item.kind != Kind::Caches);
     items
 }
 
@@ -390,7 +391,7 @@ fn question(task: &str, language: &str, rows: &str) -> String {
 The kinds of items:
 - "packages": downloaded packages and build output of a project, which tools make again. "files" are finished releases or similar, which no tool makes again.
 - "copies": a second working copy of a project (a Git worktree). Its commits are safe in a branch. "files" are files in it that are not in Git.
-- "temp": scratch folders, screenshots, and logs that AI apps left behind.
+- "temp": scratch folders, screenshots, and logs that AI apps left behind, and what other programs left in the folder for temporary files.
 - "branches": Git branches. All their commits are already in the main branch.
 
 Fixed rules have already checked that no commit is lost.

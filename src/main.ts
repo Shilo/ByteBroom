@@ -13,12 +13,13 @@ import { groupPage, searchPage } from './group-page';
 import { filterByAge, freeBytes, groupItems, isLeftover, KINDS, looksFirst, type Group, type Listed, type MinDays } from './groups';
 import { t } from './i18n';
 import { icon, sign } from './icons';
-import type { Item, Kind, ScanEvent } from './model';
+import type { Item, Kind, ScanEvent, Space } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
 import { programs } from './programs';
 import { search } from './search';
 import { settings } from './settings';
+import { space } from './space';
 import { chosenAmount, chosenLine, droppedLine, headline, hiddenLine, type Phase, type View } from './text';
 import { chooseAgain, clearTicks, currentTicks, leaveOut, limitTicks, onTick, showItems, syncTicks } from './ticks';
 
@@ -39,6 +40,8 @@ let view: View;
 /** The group that was open last. Every other page leads back to it. */
 let last: Kind = 'packages';
 let folders = 0;
+/** Where the space went, once the scan has seen every folder. */
+let went: Space | null = null;
 /** Set once Git has started to check the projects. */
 let checking: { done: number; total: number } | null = null;
 let scanEnded = 0;
@@ -85,7 +88,17 @@ const left = programs(() => {
   drawFoot();
   openPage();
 }, goBack);
-const nav = el('nav', {}, ...entries.map(({ element }) => element), el('hr'), left.entry);
+const places = space(() => {
+  places.openPage();
+  drawFoot();
+  openPage();
+}, (folder) => {
+  // What is new would stay hidden, and the button said so.
+  ages.pick(0);
+  find.find(folder);
+  focusTitle();
+}, goBack);
+const nav = el('nav', {}, ...entries.map(({ element }) => element), el('hr'), places.entry, left.entry);
 arrowKeys(nav);
 
 const unreadable = el('div', { class: 'unreadable' });
@@ -223,6 +236,8 @@ function draw() {
     search: null,
   };
   setText(title, headline(view));
+  // Before the end nobody knows how much of it can go.
+  places.update(ended ? went : null, held, t(ended ? 'space.unknown' : 'header.looking'));
   drawList();
   if (page === 'search') showList();
   // While a scan runs, a page says only what its group is, and that never changes.
@@ -249,7 +264,7 @@ function drawFoot(): string {
   const some = plan.items.length > 0;
   const isScanning = phase === 'scanning';
   // These pages have nothing to do with the review.
-  const isAside = page === 'programs' || page === 'settings';
+  const isAside = page === 'programs' || page === 'space' || page === 'settings';
   const canChoose = allowed.some(({ kind, keep }) => kind !== 'chats' && keep === null);
   const again = phase === 'failed' || isUnsure;
   progress.hidden = !isScanning;
@@ -317,6 +332,7 @@ function review(before = 0, wasPaged = isPaged()) {
       items = afterCleaning(before, results, inside, recycled);
       // Without the bin, the list does not have what just went there.
       if (!recycled) isUnsure = true;
+      went = null;
       chooseAgain(stillChosen(ticks, results, before, items));
       find.reset();
       dropped = '';
@@ -354,7 +370,8 @@ function receive(event: ScanEvent) {
     checking = event;
     progress.max = event.total;
     progress.value = event.done;
-  } else if (event.type === 'items') items.push(...event.items);
+  } else if (event.type === 'space') went = event.space;
+  else if (event.type === 'items') items.push(...event.items);
   else {
     scanEnded = Date.now();
     drawUnreadable(event.summary.unreadable);
@@ -378,6 +395,7 @@ async function start() {
   items = [];
   forgetAnswer();
   folders = 0;
+  went = null;
   checking = null;
   progress.removeAttribute('value');
   isUnsure = false;

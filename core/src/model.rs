@@ -10,10 +10,13 @@ pub enum Kind {
     Packages,
     /// Linked Git worktrees.
     Copies,
-    /// Scratch folders, screenshots, and logs of AI apps.
+    /// Scratch folders, screenshots, and logs of AI apps, and what other programs left in the folder
+    /// for temporary files.
     Temp,
     /// Local branches whose commits are all in the main branch.
     Branches,
+    /// What tools downloaded and get again when they need it.
+    Caches,
     /// What is in the Downloads folder.
     Downloads,
     /// What is in the Recycle Bin.
@@ -138,6 +141,10 @@ pub enum Event {
         done: u32,
         total: u32,
     },
+    /// Sent once, after the folders.
+    Space {
+        space: Space,
+    },
     Items {
         items: Vec<Item>,
     },
@@ -187,6 +194,49 @@ pub struct Cleaned {
 pub struct Summary {
     /// Folders that could not be read.
     pub unreadable: Vec<String>,
+}
+
+/// Where the space on the scanned drives went. Without Windows, installed programs, and the Recycle
+/// Bin, which a scan does not read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Space {
+    /// How old a new file can be.
+    pub days: u32,
+    /// Files that arrived in this time and are still here. Not how much a drive filled up: a new
+    /// file can take the place of an old one, and one that only grew does not count.
+    pub new_bytes: u64,
+    pub new: Vec<Spot>,
+    pub bytes: u64,
+    pub biggest: Vec<Spot>,
+}
+
+/// One place that takes up much space.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Spot {
+    pub name: String,
+    pub path: String,
+    pub bytes: u64,
+    /// The biggest folders in it, with their path from there. Not all of them.
+    pub parts: Vec<Part>,
+    pub hint: Option<Hint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Part {
+    pub name: String,
+    pub bytes: u64,
+}
+
+/// What only its own app can make smaller. The window has words for each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Hint {
+    Docker,
+    Linux,
+    Android,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

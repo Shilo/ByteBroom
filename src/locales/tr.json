@@ -23,7 +23,8 @@
     "scanAgain": "Yeniden tara",
     "tryAgain": "Yeniden dene",
     "onlyLook": "Bazı öğelere önce bakmanız gerekiyor",
-    "onlyPrivate": "İndirilenler'e ve Geri Dönüşüm Kutusu'na bakın"
+    "onlyPrivate": "İndirilenler'e ve Geri Dönüşüm Kutusu'na bakın",
+    "onlyCaches": "Yalnızca araçlarınızın indirdikleri silinebilir"
   },
   "window": {
     "minimize": "Simge durumuna küçült",
@@ -86,11 +87,15 @@
     },
     "temp": {
       "name": "Geçici dosyalar",
-      "about": "Yapay zeka uygulamalarından kalan ekran görüntüleri, log kayıtları ve geçici klasörler."
+      "about": "Yapay zeka uygulamalarından kalan ekran görüntüleri, log kayıtları ve geçici klasörler ile diğer programların Temp klasöründe bıraktıkları."
     },
     "branches": {
       "name": "Biten branch'ler",
       "about": "Ana branch'te zaten bulunan eski çalışmalar."
+    },
+    "caches": {
+      "name": "Araçlarınızın indirdikleri",
+      "about": "npm, Gradle ve NuGet'in indirip bir dahaki sefere sakladıkları. İhtiyaç duyduklarında yeniden indirirler, yani bu yer yeniden dolar. Ne kadar eski olursa olsun gösterilir."
     },
     "downloads": {
       "name": "İndirilenler",
@@ -143,7 +148,8 @@
   "headings": {
     "installers": "Kurulum dosyaları ve programlar",
     "archives": "Arşivler",
-    "other": "Diğer dosya ve klasörler"
+    "other": "Diğer dosya ve klasörler",
+    "unknown": "Bilinmeyen bir programdan"
   },
   "counts": {
     "branches": {
@@ -201,7 +207,8 @@
     "finished": "Yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar içeriyor:",
     "finishedInside": "İçindeki paketlerde, yeni bir derlemenin birebir geri getiremeyeceği bitmiş dosyalar var:",
     "holdsProject": "Bir Git projesi içeriyor. İçindeki çalışma yalnızca burada bulunuyor olabilir:",
-    "onlyCopy": "Tek kopyanız olabilir. Önce içinde ne olduğuna bakın."
+    "onlyCopy": "Tek kopyanız olabilir. Önce içinde ne olduğuna bakın.",
+    "unknownMaker": "ByteBroom bunu hangi programın oluşturduğunu bilmiyor. Önce içinde ne olduğuna bakın."
   },
   "keep": {
     "edits": "Başka hiçbir yerde kayıtlı olmayan değişiklikler içeriyor.",
@@ -283,6 +290,10 @@
       "other": "İndirilenler'den {n} öğe"
     },
     "branches": "İçlerindeki çalışma, bu bilgisayardaki veya çevrimiçi ana branch'te kalır.",
+    "caches": {
+      "one": "Araçlarınızın indirdiği {n} öğe. Araç, ihtiyaç duyduğunda yeniden indirir. Bunun için genellikle internet gerekir ve o zamana kadar bazı projeler derlenmeyebilir.",
+      "other": "Araçlarınızın indirdiği {n} öğe. Araçlar, ihtiyaç duyduklarında yeniden indirir. Bunun için genellikle internet gerekir ve o zamana kadar bazı projeler derlenmeyebilir."
+    },
     "recycled": {
       "one": "Geri Dönüşüm Kutusu'nda {n} öğe. Bundan sonra geri yükleyemezsiniz.",
       "other": "Geri Dönüşüm Kutusu'nda {n} öğe. Bundan sonra bunları geri yükleyemezsiniz."
@@ -317,7 +328,7 @@
     "full": "Kapsamlı inceleme",
     "fullAbout": "Commit mesajlarını ve kaybolacak dosyaların içeriğini de gönderir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
     "open": "Yapay zekaya sor",
-    "notPrivate": "“İndirilenler” ve “Geri Dönüşüm Kutusu” altında seçtikleriniz gönderilmez.",
+    "notPrivate": "“Araçlarınızın indirdikleri”, “İndirilenler” ve “Geri Dönüşüm Kutusu” altında seçtikleriniz gönderilmez.",
     "goes": "Bu, sorduğunuz yapay zekaya çevrimiçi olarak gider. Oradaki planınızdan düşer ya da API anahtarınıza faturalandırılır.",
     "ask": "{app} uygulamasına sor",
     "asking": "{app} listenize bakıyor",
@@ -398,6 +409,25 @@
     "back": "Listeye dön",
     "failed": "Temizlik yarıda kaldı",
     "failedHint": "Geriye ne kaldığını görmek için yeniden tarayın."
+  },
+  "space": {
+    "title": "Disk alanı nereye gitti",
+    "about": "Bu sayfa yalnızca konumları gösterir. Windows ve Program Files klasörleri ile Geri Dönüşüm Kutusu bu sayılara dahil değildir.",
+    "unknown": "Bunu görmek için yeniden tarayın",
+    "new": "{size} yeni",
+    "recent": "Son {days} günün yeni dosyaları",
+    "newHint": "Bu süre içinde geldiler ve hâlâ buradalar. Bazıları eski dosyaların yerini aldı, bu yüzden sürücünüz daha az dolmuş olabilir.",
+    "biggest": "En büyük konumlar",
+    "none": "Burada öne çıkan bir konum yok.",
+    "elsewhere": "Diğer her yer",
+    "canGo": "Bu klasörde {size} silinebilir, ne kadar eski olursa olsun",
+    "show": "Silinebilecekleri göster, ne kadar eski olursa olsun",
+    "showNamed": "Silinebilecekleri göster, ne kadar eski olursa olsun: “{name}”",
+    "hints": {
+      "docker": "Veritabanları dahil Docker'daki her şey bunun içindedir. Docker Desktop'ta kullanmadığınız image'ları ve build'leri silin, volume'lara dokunmayın. Sürücünüzdeki dosyanın boyutu aynı kalabilir. Bu dosyayı asla kendiniz silmeyin.",
+      "linux": "Windows'taki bir Linux sisteminin tüm dosyaları bunun içindedir. İhtiyacınız olmayanları Linux'un içinden silin. Sürücünüzdeki dosyanın boyutu aynı kalabilir. Bu dosyayı asla kendiniz silmeyin.",
+      "android": "Bunlar Android emülatörü için telefonlardır. Android Studio'da SDK Manager'ı açın ve kullanmadıklarınızı kaldırın. Bunlardan birini kullanan bir emülatör artık çalışmaz."
+    }
   },
   "programs": {
     "title": "Açık kalan programlar",

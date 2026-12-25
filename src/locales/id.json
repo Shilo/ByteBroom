@@ -21,7 +21,8 @@
     "scanAgain": "Pindai lagi",
     "tryAgain": "Coba lagi",
     "onlyLook": "Beberapa item perlu dilihat dulu",
-    "onlyPrivate": "Periksa Unduhan dan Keranjang Sampah"
+    "onlyPrivate": "Periksa Unduhan dan Keranjang Sampah",
+    "onlyCaches": "Hanya unduhan alat Anda yang bisa dihapus"
   },
   "window": {
     "minimize": "Minimalkan",
@@ -78,11 +79,15 @@
     },
     "temp": {
       "name": "File sementara",
-      "about": "Tangkapan layar, log, dan folder sementara yang ditinggalkan aplikasi AI."
+      "about": "Tangkapan layar, log, dan folder sementara yang ditinggalkan aplikasi AI, serta yang ditinggalkan program lain di folder Temp."
     },
     "branches": {
       "name": "Branch yang sudah selesai",
       "about": "Pekerjaan lama yang sudah ada di branch utama."
+    },
+    "caches": {
+      "name": "Unduhan alat Anda",
+      "about": "Yang diunduh npm, Gradle, dan NuGet dan disimpan untuk lain kali. Alat ini mengunduhnya lagi saat membutuhkannya, jadi ruang ini akan terisi lagi. Ditampilkan berapa pun usianya."
     },
     "downloads": {
       "name": "Unduhan",
@@ -132,7 +137,8 @@
   "headings": {
     "installers": "Penginstal dan program",
     "archives": "Arsip",
-    "other": "File dan folder lain"
+    "other": "File dan folder lain",
+    "unknown": "Dari program yang tidak dikenal"
   },
   "counts": {
     "branches": {
@@ -183,7 +189,8 @@
     "finished": "Berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:",
     "finishedInside": "Paket di dalamnya berisi file jadi yang tidak bisa dihasilkan persis sama oleh build baru:",
     "holdsProject": "Berisi proyek Git. Pekerjaan di dalamnya mungkin hanya ada di sini:",
-    "onlyCopy": "Ini mungkin satu-satunya salinan Anda. Periksa dulu isinya."
+    "onlyCopy": "Ini mungkin satu-satunya salinan Anda. Periksa dulu isinya.",
+    "unknownMaker": "ByteBroom tidak tahu program mana yang membuatnya. Periksa dulu isinya."
   },
   "keep": {
     "edits": "Ada perubahan yang tidak tersimpan di tempat lain.",
@@ -255,6 +262,9 @@
       "other": "{n} item dari Unduhan"
     },
     "branches": "Pekerjaan di dalamnya tetap ada di branch utama, di PC ini atau online.",
+    "caches": {
+      "other": "{n} unduhan alat Anda. Alat mengunduhnya lagi saat membutuhkannya. Biasanya perlu internet, dan sebagian proyek mungkin tidak bisa di-build sebelum itu."
+    },
     "recycled": {
       "other": "{n} item di Keranjang Sampah. Setelah ini Anda tidak bisa memulihkannya."
     },
@@ -284,7 +294,7 @@
     "full": "Tinjauan lengkap",
     "fullAbout": "Juga mengirim pesan commit dan isi file yang akan hilang. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
     "open": "Tanya AI",
-    "notPrivate": "Yang Anda pilih di “Unduhan” dan “Keranjang Sampah” tidak dikirim.",
+    "notPrivate": "Yang Anda pilih di “Unduhan alat Anda”, “Unduhan”, dan “Keranjang Sampah” tidak dikirim.",
     "goes": "Ini dikirim secara online ke AI yang Anda tanya. Ini memakai kuota langganan Anda di sana, atau ditagihkan ke kunci API Anda.",
     "ask": "Tanya {app}",
     "asking": "{app} sedang melihat daftar Anda",
@@ -355,6 +365,25 @@
     "back": "Kembali ke daftar",
     "failed": "Pembersihan berhenti sebelum selesai",
     "failedHint": "Pindai lagi untuk melihat apa yang tersisa."
+  },
+  "space": {
+    "title": "Ke mana ruang disk terpakai",
+    "about": "Halaman ini hanya menampilkan lokasi. Folder Windows dan Program Files, serta Keranjang Sampah, tidak termasuk dalam angka ini.",
+    "unknown": "Pindai lagi untuk melihat ini",
+    "new": "{size} baru",
+    "recent": "File baru dalam {days} hari terakhir",
+    "newHint": "File ini muncul dalam rentang waktu itu dan masih ada di sini. Sebagian menggantikan file lama, jadi drive Anda mungkin terisi lebih sedikit dari ini.",
+    "biggest": "Lokasi terbesar",
+    "none": "Tidak ada lokasi yang menonjol di sini.",
+    "elsewhere": "Semua yang lain",
+    "canGo": "{size} di folder ini bisa dihapus, berapa pun usianya",
+    "show": "Tampilkan yang bisa dihapus, berapa pun usianya",
+    "showNamed": "Tampilkan yang bisa dihapus, berapa pun usianya: “{name}”",
+    "hints": {
+      "docker": "Ini berisi semua yang ada di Docker, termasuk database. Di Docker Desktop, hapus image dan build yang tidak Anda pakai, dan jangan sentuh volume. File di drive Anda bisa tetap sebesar sekarang. Jangan pernah menghapus file itu sendiri.",
+      "linux": "Ini berisi semua file dari sebuah sistem Linux di Windows. Hapus yang tidak Anda perlukan dari dalam Linux. File di drive Anda bisa tetap sebesar sekarang. Jangan pernah menghapus file itu sendiri.",
+      "android": "Ini adalah ponsel untuk emulator Android. Di Android Studio, buka SDK Manager dan hapus yang tidak Anda pakai. Emulator yang memakai salah satunya tidak akan berfungsi lagi."
+    }
   },
   "programs": {
     "title": "Program yang masih berjalan",

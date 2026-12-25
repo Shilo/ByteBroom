@@ -154,6 +154,7 @@ pub fn only() -> Option<(PathBuf, Places)> {
             only: Some(folder.clone()),
             ..Bins::of_this_user()
         },
+        ..Places::default()
     };
     Some((folder, places))
 }

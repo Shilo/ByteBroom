@@ -148,6 +148,8 @@ test('an empty group says whether the age filter emptied it', () => {
   const found = new Set(['copies'] as const);
   expect([line({ phase: 'scanning' }), line({ phase: 'scanning', found })]).toEqual(['Nothing yet', 'Nothing that old yet']);
   expect([line({}), line({ found })]).toEqual(['Nothing found', 'Nothing that old']);
+  const search = { ids: new Set<number>(), similar: false, marks: () => [], paths: () => [] };
+  expect(line({ found, search })).toBe('Nothing found');
 });
 
 test('branches show their size and their number', () => {
@@ -158,7 +160,7 @@ test('branches show their size and their number', () => {
 });
 
 test('chats show their full size', () => {
-  const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[6];
+  const chats = groupItems([item({ kind: 'chats' }), item({ kind: 'chats', keep: 'onlyInApp' })])[7];
   expect(amount('chats', chats)).toBe('4.0\u00a0GB');
   expect(projectLine('chats', chats.projects[0])).toEqual([]);
   expect(itemLine(item({ kind: 'chats', count: 1 }), 0)).toEqual(['1 chat']);
@@ -195,6 +197,18 @@ test('what needs a look first says why and names the files, also of packages in 
   expect(lookNames(copy)).toEqual(['target/setup.exe']);
   expect(lookLine(item({ newFiles: 2 }))).toBe('2 new files were never saved in Git. They may exist only here.');
   expect(lookLine(item())).toBeNull();
+});
+
+test('a folder of an unknown program in Temp needs a look first', () => {
+  const folder = item({ kind: 'temp', project: '', projectPath: '', count: 9, newFiles: 9 });
+  expect(lookLine(folder)).toBe('ByteBroom does not know which program made it. Check what is in it first.');
+});
+
+test('the headline never promises the space of downloads that tools get again', () => {
+  const cache = item({ kind: 'caches', bytes: 40 * GB });
+  expect(headline(view([item(), cache]))).toBe('You can free up 2.0\u00a0GB');
+  expect(headline(view([cache]))).toBe('Only downloads of your tools can go');
+  expect(headline(view([{ ...cache, keep: 'busy' }]))).toBe('Nothing to free up right now');
 });
 
 test('every reason to keep something has its own sentence', () => {

@@ -77,11 +77,12 @@ fn in_order(mut items: Vec<Item>) -> Vec<Item> {
     let kind = |item: &Item| match item.kind {
         Kind::Recycled => 0,
         Kind::Packages => 1,
-        Kind::Temp => 2,
-        Kind::Copies => 3,
-        Kind::Downloads => 4,
-        Kind::Branches => 5,
-        Kind::Chats => 6,
+        Kind::Caches => 2,
+        Kind::Temp => 3,
+        Kind::Copies => 4,
+        Kind::Downloads => 5,
+        Kind::Branches => 6,
+        Kind::Chats => 7,
     };
     items.sort_by(|a, b| (kind(a), &a.path).cmp(&(kind(b), &b.path)));
     items
@@ -169,6 +170,7 @@ impl<'a> Cleaner<'a> {
         let outcome = match (item.keep, item.kind) {
             (Some(keep), _) => Err(keep.into()),
             (None, Kind::Packages) => self.packages(item),
+            (None, Kind::Caches) => self.cache(item),
             (None, Kind::Temp) => self.temp(item),
             (None, Kind::Copies) => self.copy(item),
             (None, Kind::Branches) => self.branch(item),
@@ -229,6 +231,22 @@ impl<'a> Cleaner<'a> {
             return Err(Keep::Changed.into());
         }
         delete_for_good(folder)
+    }
+
+    /// Gets another name before it is deleted, so that a tool never finds a half of it. It can have
+    /// changed since the scan, because tools use it all day, and the person chose all of it.
+    fn cache(&self, item: &Item) -> Outcome {
+        let folder = Path::new(&item.path);
+        check_in_place(folder)?;
+        let now = ai_apps::cache_again(self.places, folder).ok_or(Keep::Changed)?;
+        if let Some(keep) = now.keep {
+            return Err(keep.into());
+        }
+        let aside = SetAside::new(folder)?;
+        delete_for_good(&aside.folder).map_err(|stays| Stays {
+            left: Some(aside.folder),
+            ..stays
+        })
     }
 
     fn temp(&self, item: &Item) -> Outcome {

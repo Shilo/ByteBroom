@@ -23,7 +23,8 @@
     "scanAgain": "Relancer l’analyse",
     "tryAgain": "Réessayer",
     "onlyLook": "Certains éléments sont à vérifier d’abord",
-    "onlyPrivate": "Vérifiez Téléchargements et la Corbeille"
+    "onlyPrivate": "Vérifiez Téléchargements et la Corbeille",
+    "onlyCaches": "Seuls des téléchargements de vos outils peuvent être supprimés"
   },
   "window": {
     "minimize": "Réduire",
@@ -86,11 +87,15 @@
     },
     "temp": {
       "name": "Fichiers temporaires",
-      "about": "Captures d’écran, logs et dossiers provisoires laissés par des applis d’IA."
+      "about": "Captures d’écran, logs et dossiers provisoires laissés par des applis d’IA, et ce que d’autres programmes ont laissé dans le dossier Temp."
     },
     "branches": {
       "name": "Branches terminées",
       "about": "Anciens travaux déjà présents dans la branche principale."
+    },
+    "caches": {
+      "name": "Téléchargements de vos outils",
+      "about": "Ce que npm, Gradle et NuGet ont téléchargé et gardent pour la prochaine fois. Ils le téléchargent à nouveau quand ils en ont besoin, donc cet espace se remplit de nouveau. Affiché quelle que soit l’ancienneté."
     },
     "downloads": {
       "name": "Téléchargements",
@@ -143,7 +148,8 @@
   "headings": {
     "installers": "Fichiers d’installation et programmes",
     "archives": "Archives",
-    "other": "Autres fichiers et dossiers"
+    "other": "Autres fichiers et dossiers",
+    "unknown": "Créé par un programme inconnu"
   },
   "counts": {
     "branches": {
@@ -201,7 +207,8 @@
     "finished": "Contient des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :",
     "finishedInside": "Ses paquets contiennent des fichiers finalisés qu’un nouveau build ne recrée pas à l’identique :",
     "holdsProject": "Contient un projet Git. Son travail n’existe peut-être qu’ici :",
-    "onlyCopy": "C’est peut-être votre seul exemplaire. Vérifiez d’abord ce qu’il contient."
+    "onlyCopy": "C’est peut-être votre seul exemplaire. Vérifiez d’abord ce qu’il contient.",
+    "unknownMaker": "ByteBroom ne sait pas quel programme l’a créé. Vérifiez d’abord ce qu’il contient."
   },
   "keep": {
     "edits": "Contient des modifications qui ne sont enregistrées nulle part ailleurs.",
@@ -283,6 +290,10 @@
       "other": "{n} éléments de Téléchargements"
     },
     "branches": "Leur travail restera dans la branche principale, sur ce PC ou en ligne.",
+    "caches": {
+      "one": "{n} téléchargement de vos outils. L’outil le télécharge à nouveau quand il en a besoin. Il faut en général une connexion Internet, et certains projets risquent de ne pas compiler d’ici là.",
+      "other": "{n} téléchargements de vos outils. Les outils les téléchargent à nouveau quand ils en ont besoin. Il faut en général une connexion Internet, et certains projets risquent de ne pas compiler d’ici là."
+    },
     "recycled": {
       "one": "{n} élément de la Corbeille. Vous ne pourrez plus le restaurer ensuite.",
       "other": "{n} éléments de la Corbeille. Vous ne pourrez plus les restaurer ensuite."
@@ -317,7 +328,7 @@
     "full": "Examen complet",
     "fullAbout": "Envoie aussi des messages de commit et le contenu des fichiers qui seraient perdus. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
     "open": "Demander à une IA",
-    "notPrivate": "Ce que vous avez choisi sous « Téléchargements » et « Corbeille » n’est pas envoyé.",
+    "notPrivate": "Ce que vous avez choisi sous « Téléchargements de vos outils », « Téléchargements » et « Corbeille » n’est pas envoyé.",
     "goes": "Cela part en ligne vers l’IA que vous interrogez. Cela compte dans l’utilisation de votre forfait, ou est facturé sur votre clé API.",
     "ask": "Demander à {app}",
     "asking": "{app} regarde votre liste",
@@ -398,6 +409,25 @@
     "back": "Retour à la liste",
     "failed": "Le nettoyage s’est arrêté avant la fin",
     "failedHint": "Relancez l’analyse pour voir ce qui reste."
+  },
+  "space": {
+    "title": "Où est passé l’espace",
+    "about": "Cette page montre seulement des emplacements. Les dossiers Windows et Programmes ainsi que la Corbeille ne sont pas dans ces chiffres.",
+    "unknown": "Relancez l’analyse pour voir ceci",
+    "new": "{size} de nouveau",
+    "recent": "Nouveaux fichiers des {days} derniers jours",
+    "newHint": "Ils sont arrivés pendant cette période et sont encore là. Certains ont remplacé des fichiers plus anciens, votre disque s’est donc peut-être moins rempli que cela.",
+    "biggest": "Emplacements les plus volumineux",
+    "none": "Aucun emplacement ne se démarque ici.",
+    "elsewhere": "Tout le reste",
+    "canGo": "{size} de ce dossier peuvent être supprimés, quelle que soit l’ancienneté",
+    "show": "Afficher ce qui peut être supprimé, quelle que soit l’ancienneté",
+    "showNamed": "Afficher ce qui peut être supprimé, quelle que soit l’ancienneté : « {name} »",
+    "hints": {
+      "docker": "Contient tout ce qui est dans Docker, y compris des bases de données. Dans Docker Desktop, supprimez les images et les builds que vous n’utilisez pas, et ne touchez pas aux volumes. Le fichier sur votre disque peut rester aussi gros. Ne le supprimez jamais vous-même.",
+      "linux": "Contient tous les fichiers d’un système Linux dans Windows. Supprimez depuis Linux ce dont vous n’avez pas besoin. Le fichier sur votre disque peut rester aussi gros. Ne le supprimez jamais vous-même.",
+      "android": "Ce sont des téléphones pour l’émulateur Android. Dans Android Studio, ouvrez le SDK Manager et retirez ceux que vous n’utilisez pas. Un émulateur qui utilise l’un d’eux ne fonctionnera plus."
+    }
   },
   "programs": {
     "title": "Programmes restés actifs",

@@ -52,7 +52,8 @@ interface Way {
  * leads back to the answer.
  */
 export function advicePart({ items: chosen, copies, temp }: Plan, stay: number, { keep, openSettings, left }: Way) {
-  const items = chosen.filter(({ kind }) => !isPrivate(kind));
+  // Nobody made what a tool downloaded, so an AI has nothing to say about it. The core leaves it out too.
+  const items = chosen.filter(({ kind }) => !isPrivate(kind) && kind !== 'caches');
   const heading = el('h3', { tabindex: '-1' });
   const element = el('section', { class: 'advice' }, heading);
   const goThere = (scroll = true) => {

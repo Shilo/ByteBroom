@@ -111,6 +111,7 @@ impl Lab {
             temp: self.path("no-temp"),
             downloads: None,
             bins: Bins::default(),
+            ..Places::default()
         };
         scan(std::slice::from_ref(&self.root), &places, now, &|event| {
             events.lock().unwrap().push(event);

@@ -156,6 +156,7 @@ impl<'a> Judge<'a> {
         Known {
             checkouts: self.tree.repositories(),
             counted: counted.iter().map(|&id| self.tree.path(id)).collect(),
+            linked: self.tree.linked_folders(),
         }
     }
 

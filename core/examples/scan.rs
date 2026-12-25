@@ -1,7 +1,8 @@
 //! Prints what a scan finds as JSON. Reads only.
 //!
 //! `cargo run --release --example scan -- [--items] [folders...]`
-//! Without folders it scans all fixed drives. `--items` prints every item, with folder names.
+//! Without folders it scans all fixed drives. `--items` prints every item and where the space went, with
+//! folder names.
 //! With folders, the AI apps' own folders are not looked at.
 
 use std::collections::BTreeMap;
@@ -23,6 +24,7 @@ struct Totals {
     seconds: BTreeMap<String, f64>,
     folders: u64,
     items: Vec<Value>,
+    space: Value,
     summary: Value,
 }
 
@@ -43,6 +45,7 @@ fn main() {
             temp: nowhere,
             downloads: None,
             bins: Bins::default(),
+            ..Places::default()
         };
         scan::run_in(&folders, &places, &report);
     }
@@ -62,6 +65,7 @@ fn main() {
     });
     if !flags.is_empty() {
         result["items"] = totals.items.into();
+        result["space"] = totals.space;
         result["unreadable"] = totals.summary["unreadable"].clone();
     }
     println!("{result:#}");
@@ -77,6 +81,7 @@ fn add(totals: &mut Totals, event: Event, start: Instant) {
         Event::Checking { total, .. } => {
             totals.seconds.insert(format!("checked {total}"), now);
         }
+        Event::Space { space } => totals.space = json!(space),
         Event::Items { items } => {
             for item in items {
                 let bytes = item.bytes;

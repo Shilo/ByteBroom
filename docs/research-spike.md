@@ -27,7 +27,7 @@ Two AI models (Claude Opus 5.6 and GPT 6.3 Astra) challenged the idea separately
 
 ## The product
 
-One window in two halves. The left half never changes: how much can go, how old it has to be, what kinds there are, and one button at the bottom. The right half shows one thing at a time: a group, a search, the review, programs, or settings. No dashboard. Programs left running have their own page, because memory is not disk space.
+One window in two halves. The left half never changes: how much can go, how old it has to be, what kinds there are, and one button at the bottom. The right half shows one thing at a time: a group, a search, the review, where the space went, programs, or settings. No dashboard. Programs left running have their own page, because memory is not disk space. So does "Where the space went", because it only shows.
 
 ```text
 B ByteBroom                             | [ Find a project, copy, or branch ]    Scan again  (gear)  _ [] X
@@ -42,18 +42,22 @@ You can free up 6.2 GB                  | Extra project copies
     Recycle Bin, packages for good      |         2 new files were never saved in Git.
 [ ] Temporary files              1.0 GB | > [ ] mossgarden                                          265 MB
 [ ] Finished branches             13 kB | >     orbit-notes        Everything here has to stay
+[ ] Downloads of your tools      7.8 GB |
+    Gone for good                       |
 [ ] Downloads                    1.9 GB |
     Recycle Bin                         |
 [ ] Recycle Bin                  7.0 GB |
     Gone for good                       |
     Chats                       11.2 GB |
+    ----------------------------------- |
+    Where the space went     38 GB new  |
     Programs left running    8 programs |
 Nothing is deleted until you confirm.   |
 [ Review                       3.7 GB ] |
 ```
 
 1. **Scan** starts on launch and only reads. The window says which folders were checked and which were skipped.
-2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days old (default), over 7 days old, or any age. Each choice says how much it would free. Downloads and the Recycle Bin are listed too, but no number at the top counts them, because nobody can say that they are leftovers. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
+2. **Choose.** Nothing is ticked in advance. Tick a whole group, or open it and pick by project, largest first. The list filters by last change and starts with the safest choice: over 30 days old (default), over 7 days old, or any age. Each choice says how much it would free. Downloads and the Recycle Bin are listed too, but no number at the top counts them, because nobody can say that they are leftovers. Nor does it count downloads of tools, because that space fills up again, and they show at every age, because a tool in daily use keeps them new. Packages count as changed when anything in their project did, other packages and build files included, because they keep their old dates while somebody works in it or runs it every day.
 3. **Review** lists every item, separates "freed now" from "freed when you empty the Recycle Bin", and says what happens. For example: "Delete these files for good? 12 projects will need to install or build again before they run. That usually needs internet. Anything you changed or added inside these folders is lost." No button has the focus when it opens, so a second Enter deletes nothing. Another tick or another age closes the review, so "Delete" only ever removes what the review showed.
 4. **Done** shows free space before and after, and everything that was kept, with the reason.
 
@@ -63,6 +67,8 @@ Above the button is the free space of each built-in drive, as it is right now, w
 
 The window draws its own title bar, so that search, settings, and the window buttons share one line, as in other Windows 11 apps. A narrow window shows one half at a time.
 
+**Where the space went** answers what the groups cannot: why the drive fills up. It lists the places with the most new files of the last 7 days and the biggest places, at most 10 of each and none below 1 GB. A place is a project, an app, or a folder that a person knows. No file is in two of them. A row opens to show its biggest parts, how much of it can go, and a search for that at any age. New means that the file arrived in these days and is still there, so the page never says that the drive grew by that much, or that something new is not needed. It ignores the age that is chosen, ticks nothing, and keeps no history. The disks of Docker, of Linux in Windows, and the phones of the Android emulator say how to make them smaller in their own app, and have no button that opens their folder, because deleting them there loses everything.
+
 Use everyday words. Say "project copy" and name "worktrees" in the row of that group, because people look for that word. The search knows it too. Never say stale, orphan, prune, or detached.
 
 ## Deletion rules
@@ -71,9 +77,11 @@ There is no deletion mode setting. The kind of item decides.
 
 | Item | It can be cleaned when | What happens |
 |---|---|---|
-| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`, and for Flutter `build` and `.dart_tool`), its project file is beside it (`package.json`, `Cargo.toml`, `pubspec.yaml`), it is no .NET `bin` folder, because programs keep their data there, it is no part of a finished program (inside another `node_modules`, or inside `resources/app` of an Electron app), which would stop working, it contains no Git project, and no link from elsewhere leads into it or to a folder around it, such as the whole project | Deleted for good. The Recycle Bin would free no space. A build folder with finished releases (installers such as `.msi`, `.apk`, and `.aab` that are no debug builds, `outputs/mapping`, `runner/Release`, `release/bundle`) or with the database of a Flutter app in development, or a Python environment with something in it that no Python tool put there, waits under "Look first" and is ticked one by one. |
+| **Packages and build files** | Git ignores the folder, no file in it is tracked, its name is well known (`node_modules`, `target`, and for Flutter `build` and `.dart_tool`), its project file is beside it (`package.json`, `Cargo.toml`, `pubspec.yaml`), or it is the `Library` of a Unity project (`Assets` and `ProjectSettings` are beside it, and Unity's `ArtifactDB` is in it), it is no .NET `bin` folder, because programs keep their data there, it is no part of a finished program (inside another `node_modules`, or inside `resources/app` of an Electron app), which would stop working, it contains no Git project, and no link from elsewhere leads into it or to a folder around it, such as the whole project | Deleted for good. The Recycle Bin would free no space. A build folder with finished releases (installers such as `.msi`, `.apk`, and `.aab` that are no debug builds, `outputs/mapping`, also in the `Library` of Unity, `runner/Release`, `release/bundle`) or with the database of a Flutter app in development, or a Python environment with something in it that no Python tool put there, waits under "Look first" and is ticked one by one. |
 | **Project copy** | No uncommitted or hidden edits, no commit that is on no branch (also none that only the copy's own history log remembers), no paused merge or rebase, no submodule or nested project, not locked, not the main folder | Its packages are deleted for good. The rest moves to the Recycle Bin whole, with extra files such as `.env`. Git only forgets the copy afterwards, with `git worktree remove` and never with `--force`. The branch stays. A copy with new files that were never added to Git, or with packages to look at first, waits under "Look first" and is ticked one by one. |
 | **Temporary file** | It is in a known AI app temp folder, neither is inside nor contains a Git project, and the chat it belongs to wrote nothing in the last 10 minutes | Moved to the Recycle Bin |
+| **Left in TEMP by other programs** | It is directly in the TEMP folder, which is called `Temp` or `tmp`, nothing in it changed or arrived for 2 days, no installer waits for it (Windows lists what it moves at the next start), and it neither is inside nor contains a Git project | Moved to the Recycle Bin. Copies of the Visual Studio installer and what Flutter and Microsoft Edge leave can be ticked together. What nobody knows is listed from 100 MB on, waits under "Look first", and is ticked one by one. |
+| **Download of a tool** | It is npm's `_cacache`, a `caches\<version>` or `gradle-<version>` of Gradle, or a package that NuGet says it got from nuget.org, in the folder where the tool puts it by default, under the exact name and with the parts that the tool gives it, no Git project is in it (npm's own clones in `tmp\git-clone*` do not count), no link from elsewhere leads into it, and nothing in it changed in the last 10 minutes. Not a program that a project got through NuGet, because only `dotnet tool restore` gets it again | Deleted for good, after it got another name, so that no tool finds a half of it |
 | **Finished branch** | All its commits are in the main branch, no project copy uses it, and it is not called `main`, `master`, `develop`, or `trunk` | `git branch -d`. If Git refuses, it stays. |
 | **Data of a test browser** | It is in the TEMP folder, has the name that test tools give it or the shape of browser data, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
 | **Download** | It is directly in the person's Downloads folder, takes space, and neither is inside nor contains a Git project (one that is the whole home folder does not count). Not if that folder is on another computer, in OneDrive, on a whole drive, or around the home folder. Links, hidden files, and files that are only online are not listed, and a folder with such a file in it stays | Moved to the Recycle Bin, under its own name. Only installers and programs can be ticked together, because they can usually be downloaded again. Everything else, archives too, waits under "Look first" and is ticked one by one. |
@@ -83,7 +91,7 @@ There is no deletion mode setting. The kind of item decides.
 
 For every item, right before deleting:
 
-- Check it again. Skip it if anything changed since the scan, or if a file in it (for packages: anywhere in their project) changed in the last few minutes, because an agent may be working there.
+- Check it again. Skip it if anything changed since the scan (not for downloads of tools, which change all day), or if a file in it (for packages: anywhere in their project) changed in the last few minutes, because an agent may be working there.
 - A file is as new as the later of two dates: when it last changed, and when it arrived in its folder. Copied and unzipped files keep an old date. Windows does not tell when a file was moved from another folder of the same drive, so a moved one can look older than it should.
 - Never follow links.
 - Look for a program or library that runs from the folder (`.exe`, `.dll`, `.node`, `.pyd`). Windows renames the folder of a running program without a word.
@@ -100,7 +108,7 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 | Release | Contents |
 |---|---|
-| **1** | Scan, packages and build files, project copies, temporary files, finished branches, Downloads, the Recycle Bin, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches, downloads of tools, Downloads, the Recycle Bin, a page that shows where the space went, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
 | **3, if wanted** | macOS and Linux. |
 
@@ -168,6 +176,8 @@ ByteBroom deletes files, so people must hear about a version that fixes a safety
 - A package edited by hand, a script saved deeper inside a Python environment, or a file saved by hand inside a build folder, would be lost. The review step says so.
 - A program could start using a folder in the moment between the last check and the delete.
 - If something runs `git worktree prune` in the second in which a copy is set aside, and the copy then has to stay, Git no longer knows the copy. No file is lost.
+- If the PC turns off while a `Library` of Unity goes, Unity can find a half of it. Deleting the rest in a new scan helps.
+- A company can run its own server for Gradle that uses the same names. A version from there looks like any other, and can be gone if that server is.
 - Links between projects are only looked for by a walk over all drives: in a scan, and before a cleanup when the scan is older than 30 minutes. A link made after that can break when its packages go, and installing again fixes that.
 - Commits a user undid, which only Git's own history log remembers, can disappear when a finished branch is deleted.
 - Commits that a rebase itself made and then replaced do not keep a copy. The commits they were made from do, unless a branch or its log has them. If somebody solved a conflict and then gave up that rebase, that solution is lost.
@@ -216,7 +226,7 @@ December 22, 2026. Four reviewers attacked the finished cleaning (lost work, sec
 - **A project folder can point to another computer.** Git would follow that during a scan, so such projects are left alone.
 - **A path with a comma could make "Open folder" start a program.** It is quoted now, and Git is only started from its full path.
 - **Not taken:** keeping whole `target` folders because of one installer, a tree or grid for screen readers (rows there may not hold a checkbox and buttons), and showing the biggest project under each group.
-- **Later:** old Gradle versions, and the npm, NuGet, and pnpm caches. They need the tool's own command, and most of them do not come from AI work.
+- **Later:** old Gradle versions, and the npm, NuGet, and pnpm caches. All but pnpm came on [December 25](#where-the-space-goes-december-25-2026).
 
 ## Owner decisions, December 25, 2026
 
@@ -231,6 +241,23 @@ The owner asked for two more places, and for two AI models (Claude Opus 5.6 and 
    - One reviewer wanted three headings that can be ticked, the other wanted every file ticked one by one. The result: installers and programs can be ticked together, everything else needs a look first. Archives were in the first part too, until the review of the finished code: a zip with photos or tax papers can be the only copy, and a month later one tick on the Recycle Bin would have deleted it for good.
 3. **Neither counts in the headline,** and no AI hears of what is in them.
 
+## Where the space goes, December 25, 2026
+
+The owner's drive kept filling up although the list was clean. A look at the whole PC found most of it in places that ByteBroom did not show. The owner approved four additions. Claude Opus 5.6 and GPT 6.3 Astra challenged them before and after they were built.
+
+1. **"Where the space went" is a page of its own** and not a group, because nothing on it can be ticked. The scan reads every folder anyway, so it costs no second walk. On the test PC: 152 GB of new files in 7 days, most of it build files, test copies, and TEMP.
+   - Counting by the date when a file arrived needs no history, and works at the first scan. Saved sizes of earlier scans would tell real growth, but that is a file that has to be kept, and it says nothing for a week.
+   - Treemaps stay out. A list of 10 names says the same in less space.
+   - No advice names a command, a reset, or a way to shrink a virtual disk. Those can delete databases.
+2. **Downloads of tools are deleted directly and not with the tool's command.** The command of npm (`npm cache clean --force`) removes the same folder without asking whether something uses it, and Gradle has none.
+   - NuGet's own files say where a package came from. Only nuget.org counts, because nothing is ever deleted there. A package from a company or a folder can be the only copy.
+   - **Left out:** browsers of Playwright (their folder also holds browser profiles with sign-ins, and a new version removes old ones), npm's `_npx` (programs run from it), Gradle's `modules-2` (a server it came from can be gone), everything else in `.gradle` (settings there can hold passwords), and Cargo (small).
+   - **Later:** uv and pnpm. Projects share their files, so deleting the folder frees little, and only their own command knows what is not needed.
+3. **More of TEMP.** The largest known part on the test PC was 25 copies of the Visual Studio installer. A task of Windows starts it every 3 hours, and each time it leaves 177 MB. Windows deletes what is a week old by itself, but not all of it.
+4. **`Library` of Unity,** which stayed out until then because its `PackageCache` could hold a package that somebody edited. Unity [makes the folder again](https://docs.unity3d.com/Manual/default-directories.html), and [does not support edits in that cache](https://docs.unity3d.com/6000.2/Documentation/Manual/upm-embed.html). So the risk is the same as with `node_modules`, and the review names it. Projects of Unity 4 lose work without that folder, but they have no `ArtifactDB`. Godot's `.godot` stays out, because it holds passwords for exports.
+
+No AI hears of downloads of tools, because there is nothing to say about them.
+
 ## Main sources
 
 - T3 Code: [cleanup rules](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/storageCleanup.ts), [worktree recovery](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/workspace/restoreMissingWorktree.ts)
@@ -239,6 +266,7 @@ The owner asked for two more places, and for two AI models (Claude Opus 5.6 and 
 - Closest tools: [Yardmaster](https://github.com/bartan34/yardmaster), [Sweepy](https://github.com/ankit-aglawe/sweepy), [Who Ate My Disk](https://github.com/HydrogenB/who-ate-my-disk), [CleanerX](https://github.com/BeaCox/CleanerX), [lopper](https://github.com/shinokamix/lopper)
 - Lessons from other cleaners: [npkill followed links and deleted source code](https://github.com/voidcosmos/npkill/issues/81), [users asked Mole for an undo](https://github.com/tw93/Mole/issues/723)
 - User demand: [140 GB of Cursor worktrees](https://forum.cursor.com/t/windows-request-to-disable-automatic-worktree-creation-critical-disk-space-issue/146189), [large T3 Code databases](https://github.com/pingdotgg/t3code/issues/28903)
+- Downloads of tools: [npm cache](https://github.com/npm/cli/blob/latest/lib/commands/cache.js), [Gradle folders](https://docs.gradle.org/current/userguide/directory_layout.html), [NuGet folders](https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders), [what nuget.org deletes](https://learn.microsoft.com/en-us/nuget/nuget-org/policies/deleting-packages), [uv cache](https://docs.astral.sh/uv/concepts/cache/), [pnpm store](https://pnpm.io/cli/store)
 - Browser limits: [directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker). Signing: [Azure](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-change-sku), [Apple](https://developer.apple.com/programs/whats-included/)
 
 Limits: one PC, one user. Closed-source apps (Claude Desktop, Codex Desktop, Cursor) were checked through documentation and folder sizes only. Reading a live app database can update small helper files beside it even in read-only mode, which is one more reason release 1 avoids them.

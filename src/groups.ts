@@ -2,20 +2,25 @@ import { bytesOf, type Inside } from './choose';
 import { t } from './i18n';
 import type { Item, Kind } from './model';
 
-export const KINDS: Kind[] = ['packages', 'copies', 'temp', 'branches', 'downloads', 'recycled', 'chats'];
+export const KINDS: Kind[] = ['packages', 'copies', 'temp', 'branches', 'caches', 'downloads', 'recycled', 'chats'];
 
 /** Can be anything that a person has, so no AI hears of it. The core leaves it out too. */
 export const isPrivate = (kind: Kind) => kind === 'downloads' || kind === 'recycled';
 
 /**
  * What the headline and the ages count. Chats are only shown. Nobody can say of private things that they are leftovers,
- * and what a cleanup puts into the Recycle Bin would count twice.
+ * and what a cleanup puts into the Recycle Bin would count twice. Tools still use what they downloaded, and fill that
+ * space again.
  */
-export const isLeftover = (kind: Kind) => kind !== 'chats' && !isPrivate(kind);
+export const isLeftover = (kind: Kind) => kind !== 'chats' && kind !== 'caches' && !isPrivate(kind);
 
 /** The heading that an item belongs to. */
 export const projectName = ({ kind, project }: Item) =>
-  kind === 'downloads' ? t(`headings.${project as 'installers' | 'archives' | 'other'}`) : project;
+  kind === 'downloads'
+    ? t(`headings.${project as 'installers' | 'archives' | 'other'}`)
+    : kind === 'temp' && project === ''
+      ? t('headings.unknown')
+      : project;
 
 /** Only what changed more than this many days ago; 0 shows everything. */
 export type MinDays = 0 | 7 | 30;
@@ -67,14 +72,15 @@ export const changedAt = ({ lastChanged, projectChanged }: Item) =>
 
 /**
  * An item without a date is left out of the older-than filters, because its age is not known. A copy is as new as
- * the packages inside it: ticking it takes them along, and nothing hidden may go.
+ * the packages inside it: ticking it takes them along, and nothing hidden may go. Downloads of tools show at every age,
+ * because a tool in daily use keeps them new, and no age says that they are not needed.
  */
 export function filterByAge(items: Item[], days: MinDays, now: number, inside: Inside) {
   const isOld = (item: Item) => {
     const changed = changedAt(item);
     return changed !== null && changed < now - days * DAY;
   };
-  return days === 0 ? items : items.filter((item) => isOld(item) && (inside.get(item.id) ?? []).every(isOld));
+  return days === 0 ? items : items.filter((item) => item.kind === 'caches' || (isOld(item) && (inside.get(item.id) ?? []).every(isOld)));
 }
 
 function groupBy<T, Key>(values: T[], keyOf: (value: T) => Key): Map<Key, T[]> {

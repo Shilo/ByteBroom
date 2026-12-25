@@ -26,7 +26,7 @@ const item = (more: Partial<Item>): Item => ({
 
 test('groups always come in the same order, also when empty', () => {
   expect(groupItems([]).map((group) => group.kind)).toEqual(KINDS);
-  expect(groupItems([item({ kind: 'chats' })]).map((group) => group.items.length)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+  expect(groupItems([item({ kind: 'chats' })]).map((group) => group.items.length)).toEqual([0, 0, 0, 0, 0, 0, 0, 1]);
 });
 
 test('an item that has to stay is counted but never as free space', () => {
@@ -76,6 +76,11 @@ test('the age filter leaves out items whose age is not known', () => {
   expect([0, 7, 30].map((days) => filterByAge(items, days as 0 | 7 | 30, NOW, new Map()).length)).toEqual([4, 2, 1]);
 });
 
+test('downloads of tools show at every age', () => {
+  const cache = item({ kind: 'caches' });
+  expect(filterByAge([cache, item({})], 30, NOW, new Map())).toEqual([cache]);
+});
+
 test('packages are as new as the project they are in', () => {
   const old = { kind: 'packages', lastChanged: NOW - 90 * DAY } as const;
   const items = [item({ ...old, projectChanged: NOW - DAY }), item({ ...old, projectChanged: NOW - 60 * DAY })];
@@ -100,7 +105,7 @@ test('copies are sorted by the size with their packages', () => {
 });
 
 test('chats, private things, what has to stay, and what needs a look first are not free', () => {
-  const others = [{ keep: 'edits' }, { newFiles: 1 }, { kind: 'chats' }, { kind: 'recycled' }, { kind: 'downloads' }] as const;
+  const others = [{ keep: 'edits' }, { newFiles: 1 }, { kind: 'chats' }, { kind: 'recycled' }, { kind: 'downloads' }, { kind: 'caches' }] as const;
   expect(freeBytes([item({ bytes: 5 }), ...others.map(item)])).toBe(5);
 });
 
@@ -109,6 +114,11 @@ test('Downloads has a heading for each group that the core knows', () => {
     item({ kind: 'downloads', project, projectPath: '', bytes: 30 - index }));
   const names = groupItems(downloads).find(({ kind }) => kind === 'downloads')!.projects.map(({ name }) => name);
   expect(names).toEqual(['Installers and programs', 'Archives', 'Other files and folders']);
+});
+
+test('what an unknown program left in Temp has a heading', () => {
+  const [, , temp] = groupItems([item({ kind: 'temp', project: '', projectPath: '', newFiles: 1 })]);
+  expect(temp.projects.map(({ name }) => name)).toEqual(['Made by an unknown program']);
 });
 
 test('a project with something big to look at first is not hidden at the end', () => {

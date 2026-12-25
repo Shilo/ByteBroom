@@ -1,6 +1,7 @@
-//! Folders that belong to AI apps: copies they made, temporary files, and chats. And Downloads,
-//! where people put more or less temporary files themselves.
+//! Folders that belong to AI apps: copies they made, temporary files, and chats. And what other
+//! programs leave behind too: temporary files, downloads of tools, and the Downloads folder.
 
+mod caches;
 mod chats;
 pub(crate) mod claude;
 mod copies;
@@ -13,13 +14,17 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+
 use crate::at_once::at_once;
 use crate::model::{App, Item, Keep, Kind};
 use crate::reach::stays_here;
 use crate::recycle::held::Bins;
-use crate::walk::Size;
+use crate::registry;
 use crate::walk::tree::{Tree, Watch, is_repository};
+use crate::walk::{self, Size};
 
+pub use caches::{cache_again, caches};
 pub use chats::chats;
 pub(crate) use copies::project_of;
 pub use copies::{forgotten, maker};
@@ -34,25 +39,62 @@ const OPEN_CODE: &str = "OpenCode";
 const BUSY: Duration = Duration::from_secs(10 * 60);
 
 /// Where this user's folders are. Tests pass throwaway ones.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Places {
     pub home: PathBuf,
     pub temp: PathBuf,
     /// `None` if this is no folder that ByteBroom should clean.
     pub downloads: Option<PathBuf>,
     pub bins: Bins,
+    /// The Linux systems in Windows: the name of each, and the folder with its disk.
+    pub linux: Vec<(String, PathBuf)>,
+    /// What an installer moves when Windows starts again.
+    pub pending: Vec<PathBuf>,
 }
 
 impl Places {
     pub fn of_this_user() -> Places {
         let home = std::env::home_dir().expect("Windows gives every user a folder");
+        let temp = std::env::temp_dir();
         Places {
             downloads: downloads::folder_of_this_user(&home),
             home,
-            temp: std::env::temp_dir(),
+            // Nobody knows what waits there if Windows does not tell.
+            pending: pending().unwrap_or_else(|_| vec![temp.clone()]),
+            temp,
             bins: Bins::of_this_user(),
+            linux: linux(),
         }
     }
+}
+
+/// Docker has systems of its own, which nobody uses directly.
+fn linux() -> Vec<(String, PathBuf)> {
+    const SYSTEMS: &str = r"Software\Microsoft\Windows\CurrentVersion\Lxss";
+    let systems = registry::keys(HKEY_CURRENT_USER, SYSTEMS).unwrap_or_default();
+    let systems = systems.iter().filter_map(|system| {
+        let key = format!(r"{SYSTEMS}\{system}");
+        let text = |name| registry::text(HKEY_CURRENT_USER, &key, name).ok().flatten();
+        let folder = text("BasePath")?;
+        let folder = folder.strip_prefix(r"\\?\").unwrap_or(&folder);
+        Some((text("DistributionName")?, PathBuf::from(folder)))
+    });
+    systems
+        .filter(|(name, _)| !name.starts_with("docker-desktop"))
+        .collect()
+}
+
+/// Windows keeps pairs: what to move, and where to. Without a second one it is only deleted.
+fn pending() -> windows::core::Result<Vec<PathBuf>> {
+    const SESSIONS: &str = r"SYSTEM\CurrentControlSet\Control\Session Manager";
+    let moves = registry::texts(HKEY_LOCAL_MACHINE, SESSIONS, "PendingFileRenameOperations")?;
+    let moves = moves.iter().filter_map(|path| moved(path));
+    Ok(moves.map(|path| real(&path)).collect())
+}
+
+fn moved(path: &str) -> Option<PathBuf> {
+    let path = path.strip_prefix('!').unwrap_or(path);
+    path.strip_prefix(r"\??\").map(PathBuf::from)
 }
 
 /// What the Git scan already knows, so that no byte is counted twice.
@@ -62,6 +104,8 @@ pub struct Known {
     pub checkouts: Vec<PathBuf>,
     /// Folders that other items already count: packages and copies.
     pub counted: HashSet<PathBuf>,
+    /// Folders that a link from outside of them leads into. Only a walk over everything finds them.
+    pub linked: HashSet<PathBuf>,
 }
 
 impl Known {
@@ -134,9 +178,9 @@ impl Found {
 
 /// Runs `job` on every folder at once, because reading folders is mostly waiting for the disk.
 /// The results are in the order of `folders`.
-fn for_each<T: Send>(folders: &[PathBuf], job: impl Fn(&Path) -> T + Sync) -> Vec<T> {
+fn for_each<F: Sync, T: Send>(folders: &[F], job: impl Fn(&F) -> T + Sync) -> Vec<T> {
     let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    at_once(threads, folders, |folder| job(folder))
+    at_once(threads, folders, job)
 }
 
 pub(crate) fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
@@ -160,10 +204,45 @@ pub(crate) fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
     }
 }
 
+/// A folder with everything in it. `None` when it holds no files, or when other items count all of
+/// it.
+fn whole(
+    found: &mut Found,
+    known: &Known,
+    home: &Path,
+    kind: Kind,
+    app: App,
+    folder: &Path,
+) -> Option<Item> {
+    if known.counts(folder) {
+        return None;
+    }
+    let size = walk::measure(folder, &known.counted);
+    found.unreadable.extend_from_slice(&size.unreadable);
+    if size.files == 0 && size.unreadable.is_empty() {
+        return None;
+    }
+    let keep = if known.is_in_project(folder, home) || known.has_checkout_in(folder) {
+        Some(Keep::InnerProject)
+    } else {
+        busy_or_unchecked(&size)
+    };
+    Some(Item {
+        keep,
+        ..item(kind, app, folder, &size)
+    })
+}
+
+/// Whether anything in it changed or arrived in this last while.
+fn is_newer(size: &Size, age: Duration) -> bool {
+    let limit = SystemTime::now().checked_sub(age);
+    let limit = limit.and_then(|limit| limit.duration_since(UNIX_EPOCH).ok());
+    let limit = limit.map_or(0, |limit| limit.as_millis());
+    size.newest.is_some_and(|newest| u128::from(newest) > limit)
+}
+
 fn busy_or_unchecked(size: &Size) -> Option<Keep> {
-    let limit = SystemTime::now().checked_sub(BUSY)?;
-    let limit = limit.duration_since(UNIX_EPOCH).ok()?.as_millis();
-    if size.newest.is_some_and(|newest| u128::from(newest) > limit) {
+    if is_newer(size, BUSY) {
         Some(Keep::Busy)
     } else if size.unreadable.is_empty() {
         None
@@ -244,6 +323,7 @@ mod testing {
                 temp: path.join("temp"),
                 downloads: Some(path.join("downloads")),
                 bins: Bins::default(),
+                ..Places::default()
             };
             Self {
                 _root: root,
@@ -292,6 +372,7 @@ mod testing {
             temp: std::env::temp_dir(),
             downloads: None,
             bins: Bins::default(),
+            ..Places::default()
         };
         let home = real(&places.home);
         let mut parts = Vec::new();
@@ -373,10 +454,19 @@ mod testing {
     }
 
     #[test]
+    fn knows_every_way_in_which_windows_writes_what_it_moves() {
+        let place = Some(PathBuf::from(r"C:\Temp\a"));
+        assert_eq!(moved(r"\??\C:\Temp\a"), place);
+        // This one may take the place of another file.
+        assert_eq!(moved(r"!\??\C:\Temp\a"), place);
+        assert_eq!(moved(""), None);
+    }
+
+    #[test]
     fn keeps_the_order_of_the_folders() {
         let folders: Vec<_> = (0..500).map(|i| PathBuf::from(i.to_string())).collect();
-        assert_eq!(for_each(&folders, Path::to_path_buf), folders);
-        assert!(for_each(&[], Path::to_path_buf).is_empty());
+        assert_eq!(for_each(&folders, PathBuf::clone), folders);
+        assert!(for_each(&[], PathBuf::clone).is_empty());
     }
 
     #[test]

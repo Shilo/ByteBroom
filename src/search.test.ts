@@ -139,6 +139,25 @@ test('names the path when only the path has a word', () => {
   expect(paths('archive ab')).toEqual(['D:\\Copies\\ab\\dist', 'C:\\Archive\\zebra']);
 });
 
+test('a path with a slash at the end finds what is in that folder and nothing else', () => {
+  const inside = [item('app', { path: 'C:\\My Work\\app' }), item('target', { path: 'c:\\my work\\APP\\target' })];
+  const items = [
+    ...inside,
+    item('target', { path: 'C:\\My Work\\app-2\\target' }),
+    item('work', { path: 'D:\\my\\work\\app', projectPath: 'C:\\My Work\\app' }),
+    // It was there, and now it is in the bin.
+    item('old', { kind: 'recycled', path: 'C:\\$Recycle.Bin\\S-1\\$R1', projectPath: 'C:\\My Work\\app' }),
+  ];
+  const ids = (typed: string) => [...search(items, typed)!.ids];
+  expect(ids('C:\\My Work\\app\\')).toEqual(inside.map(({ id }) => id));
+  expect(ids('"c:\\my work\\app\\"')).toEqual(inside.map(({ id }) => id));
+  expect(ids('C:\\')).toHaveLength(3);
+  expect(search(items, 'C:\\Nowhere\\')).toMatchObject({ similar: false, ids: new Set() });
+  const found = search(items, 'C:\\My Work\\app\\')!;
+  expect(found.paths(inside[1])).toEqual([inside[1].path]);
+  expect(found.marks(inside[1].path)).toEqual([[0, 15]]);
+});
+
 test('everyday words that are nowhere on a busy PC find nothing', () => {
   const items = busyPc();
   const words = `about apple banana bicycle birthday bottle breakfast bridge butter camera candle carpet castle chicken

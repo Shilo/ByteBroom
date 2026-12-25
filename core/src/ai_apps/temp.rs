@@ -1,20 +1,27 @@
-//! Scratch folders, screenshots, logs, and what test browsers left. Only places where an app itself
-//! deletes old files.
+//! Scratch folders, screenshots, and logs of AI apps, and what test browsers and other programs left
+//! in the folder for temporary files.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use super::copies::{join_headings, project_of};
 use super::{
-    CLAUDE, Found, Known, Places, T3, busy_or_unchecked, claude, for_each, item, name, real, same,
-    text,
+    CLAUDE, Found, Known, Places, T3, busy_or_unchecked, claude, for_each, inside, is_newer, name,
+    real, same, text, whole,
 };
 use crate::clean::set_aside::first_name;
-use crate::model::{App, Item, Keep, Kind};
+use crate::model::{App, Item, Kind};
 use crate::walk::{self, Size};
 
 /// T3 Code makes these once and then expects them.
 const T3_FOLDERS: [&str; 2] = ["browser-artifacts", "logs"];
+
+/// A program that still needs its temporary files touched them after this. Windows itself deletes
+/// what is a week old.
+const LEFT_BEHIND: Duration = Duration::from_secs(2 * 24 * 60 * 60);
+/// What nobody knows is looked at one by one, and nobody does that for a thousand small folders.
+const WORTH_A_LOOK: u64 = 100 << 20;
 
 pub fn temp(places: &Places, known: &Known) -> Found {
     let home = real(&places.home);
@@ -35,30 +42,103 @@ pub fn temp(places: &Places, known: &Known) -> Found {
             });
         }
     }
-    browsers(&mut found, known, &home, &real(&places.temp));
-    found
-}
-
-/// The data of test browsers. The tool that starts one deletes them when it closes the browser, so
-/// they stay if it was stopped before that.
-fn browsers(found: &mut Found, known: &Known, home: &Path, temp: &Path) {
-    let mut folders = found.folders(temp);
+    let mut folders = found.folders(&real(&places.temp));
     // `scratch` judges what is in there, chat by chat.
     folders.retain(|folder| !name(folder).eq_ignore_ascii_case("claude"));
     for part in for_each(&folders, |folder| {
         let mut found = Found::default();
-        if let Some(tool) = browser_tool(folder)
-            && let Some(item) = temp_item(&mut found, known, home, App::Claude, folder)
-        {
-            found.items.push(Item {
-                project: tool.into(),
-                app: None,
-                ..item
-            });
-        }
+        let item = in_temp(&mut found, places, known, &home, folder);
+        found.items.extend(item);
         found
     }) {
         found.add(part);
+    }
+    found
+}
+
+/// One folder that is directly in the folder for temporary files.
+fn in_temp(
+    found: &mut Found,
+    places: &Places,
+    known: &Known,
+    home: &Path,
+    folder: &Path,
+) -> Option<Item> {
+    let Some(tool) = browser_tool(folder) else {
+        return left_behind(found, places, known, home, folder);
+    };
+    // The tool that starts a test browser deletes its data when it closes the browser, so they stay
+    // if it was stopped before that.
+    let item = temp_item(found, known, home, App::Claude, folder)?;
+    Some(Item {
+        project: tool.into(),
+        app: None,
+        ..item
+    })
+}
+
+/// What a program left when it ended. `None` for what is too new or too small, and for what an
+/// installer still needs.
+fn left_behind(
+    found: &mut Found,
+    places: &Places,
+    known: &Known,
+    home: &Path,
+    folder: &Path,
+) -> Option<Item> {
+    // Somebody can use any folder for temporary files, also one with more in it.
+    let around = name(folder.parent()?).to_lowercase();
+    let waits = |path: &PathBuf| inside(path, folder) || inside(folder, path);
+    if !["temp", "tmp"].contains(&&*around) || places.pending.iter().any(waits) {
+        return None;
+    }
+    let mut own = Found::default();
+    let item = temp_item(&mut own, known, home, App::Claude, folder)?;
+    let maker = maker_of(folder);
+    let size = Size {
+        newest: item.last_changed,
+        ..Size::default()
+    };
+    if is_newer(&size, LEFT_BEHIND) || maker.is_none() && item.bytes < WORTH_A_LOOK {
+        return None;
+    }
+    found.add(own);
+    Some(Item {
+        project: maker.unwrap_or_default().into(),
+        // It can be the only copy of something.
+        new_files: if maker.is_some() {
+            0
+        } else {
+            item.count.max(1)
+        },
+        app: None,
+        ..item
+    })
+}
+
+/// Who made this, if everything in it is known to be of no use any more.
+fn maker_of(folder: &Path) -> Option<&'static str> {
+    let own = name(folder);
+    let own = first_name(&own);
+    let has_file = |name| {
+        let found = folder.join(name).symlink_metadata();
+        found.is_ok_and(|found| found.is_file())
+    };
+    let has_number = |start, is_part: fn(char) -> bool| {
+        let end = own.strip_prefix(start);
+        end.is_some_and(|end| !end.is_empty() && end.chars().all(is_part))
+    };
+    // The installer copies itself here for each update and each look for one, under a name such as
+    // "3bdbeocg.r4m".
+    let is_random = own.len() == 12 && own.as_bytes()[8] == b'.';
+    if is_random && has_file("vs_installer.exe") && has_file("vs_installer.version.json") {
+        Some("Visual Studio")
+    } else if has_number("flutter_tools.", |c| c.is_ascii_hexdigit()) && own.len() == 22 {
+        Some("Flutter")
+    } else if has_number("msedge_url_fetcher_", |c| c.is_ascii_digit() || c == '_') {
+        Some("Microsoft Edge")
+    } else {
+        None
     }
 }
 
@@ -87,6 +167,10 @@ pub fn temp_again(places: &Places, folder: &Path) -> Option<Item> {
     let known = Known::around(folder);
     let home = real(&places.home);
     let found = &mut Found::default();
+    let temp = real(&places.temp);
+    if same(folder.parent()?.as_os_str(), temp.as_os_str()) {
+        return in_temp(found, places, &known, &home, folder);
+    }
     let item = temp_item(found, &known, &home, App::Claude, folder)?;
     let owners = SessionOwners::read(found, &home);
     Some(chat_keeps(found, &owners, item))
@@ -165,7 +249,6 @@ fn scratch_item(
     })
 }
 
-/// `None` when the folder holds no files, or when other items count all of it.
 fn temp_item(
     found: &mut Found,
     known: &Known,
@@ -173,23 +256,7 @@ fn temp_item(
     app: App,
     folder: &Path,
 ) -> Option<Item> {
-    if known.counts(folder) {
-        return None;
-    }
-    let size = walk::measure(folder, &known.counted);
-    found.unreadable.extend_from_slice(&size.unreadable);
-    if size.files == 0 && size.unreadable.is_empty() {
-        return None;
-    }
-    let keep = if known.is_in_project(folder, home) || known.has_checkout_in(folder) {
-        Some(Keep::InnerProject)
-    } else {
-        busy_or_unchecked(&size)
-    };
-    Some(Item {
-        keep,
-        ..item(Kind::Temp, app, folder, &size)
-    })
+    whole(found, known, home, Kind::Temp, app, folder)
 }
 
 struct SessionOwners {
@@ -253,6 +320,7 @@ impl SessionOwners {
 mod tests {
     use super::super::testing::{Home, set_age};
     use super::*;
+    use crate::model::Keep;
     use std::fs;
     use std::time::Duration;
 
@@ -354,6 +422,108 @@ mod tests {
             let again = temp_again(&home.places, Path::new(&item.path)).unwrap();
             assert_eq!((again.bytes, again.keep), (item.bytes, None));
         }
+    }
+
+    /// Some files that together are as big as this.
+    fn left(home: &Home, folder: &str, megabytes: u64, hours: u64) {
+        let path = home.temp_file(&format!("{folder}/deep/data"), 0);
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.set_len(megabytes << 20).unwrap();
+        drop(file);
+        set_age(&path, Duration::from_secs(hours * 3600));
+    }
+
+    fn rows(home: &Home) -> Vec<(String, String, u32, Option<Keep>)> {
+        let found = temp(&home.places, &Known::default());
+        assert_eq!(found.unreadable, Vec::<PathBuf>::new());
+        let rows = found.items.into_iter().map(|item| {
+            let again = temp_again(&home.places, Path::new(&item.path)).unwrap();
+            assert_eq!(
+                Item {
+                    id: item.id,
+                    ..again
+                },
+                item
+            );
+            (item.name, item.project, item.new_files, item.keep)
+        });
+        let mut rows: Vec<_> = rows.collect();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    }
+
+    #[test]
+    fn only_known_leftovers_need_no_look() {
+        let home = Home::new();
+        let installer = |name: &str, hours: u64| {
+            for file in ["vs_installer.exe", "vs_installer.version.json"] {
+                let path = home.temp_file(&format!("{name}/{file}"), 5);
+                set_age(&path, Duration::from_secs(hours * 3600));
+            }
+        };
+        installer("3bdbeocg.r4m", 49);
+        installer("new-installer.exe", 49);
+        installer("abcdefgh.new", 47);
+        left(&home, "flutter_tools.1ab8fff9", 1, 49);
+        left(&home, "msedge_url_fetcher_1234_5678", 1, 49);
+        // What a stopped cleanup left keeps its maker.
+        left(&home, "flutter_tools.4e5f6a7b (ByteBroom)", 1, 49);
+        left(&home, "somebody", 100, 49);
+        left(&home, "somebody-new", 100, 47);
+        left(&home, "somebody-small", 99, 49);
+        // Somebody can name their own folder almost like this.
+        for own in [
+            "flutter_tools_plan",
+            "flutter_tools.old",
+            "flutter_tools.deadbeef2",
+            "msedge_url_fetcher_notes",
+        ] {
+            left(&home, own, 1, 49);
+        }
+
+        let row = |name: &str, maker: &str, look| (name.to_string(), maker.to_string(), look, None);
+        assert_eq!(
+            rows(&home),
+            [
+                row("3bdbeocg.r4m", "Visual Studio", 0),
+                row("flutter_tools.1ab8fff9", "Flutter", 0),
+                row("flutter_tools.4e5f6a7b (ByteBroom)", "Flutter", 0),
+                row("msedge_url_fetcher_1234_5678", "Microsoft Edge", 0),
+                row("somebody", "", 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn leaves_alone_what_an_installer_moves_at_the_next_start() {
+        let mut home = Home::new();
+        for name in ["flutter_tools.00000001", "flutter_tools.00000002", "waits"] {
+            left(&home, name, 100, 49);
+        }
+        let inside = home.places.temp.join("flutter_tools.00000001").join("deep");
+        home.places.pending = vec![inside.join("DATA"), home.places.temp.join("waits")];
+        let names: Vec<_> = rows(&home).into_iter().map(|(name, ..)| name).collect();
+        assert_eq!(names, ["flutter_tools.00000002"]);
+        // As if Windows did not tell what waits.
+        home.places.pending = vec![home.places.temp.clone()];
+        assert!(rows(&home).is_empty());
+    }
+
+    #[test]
+    fn keeps_leftovers_with_a_project_and_takes_no_other_folder_for_temp() {
+        let mut home = Home::new();
+        left(&home, "with-project", 100, 49);
+        let known = Known {
+            checkouts: vec![home.places.temp.join("with-project").join("deep")],
+            ..Known::default()
+        };
+        let items = temp(&home.places, &known).items;
+        assert_eq!(items[0].keep, Some(Keep::InnerProject));
+
+        let work = home.places.temp.with_file_name("work");
+        fs::rename(&home.places.temp, &work).unwrap();
+        home.places.temp = work;
+        assert!(temp(&home.places, &Known::default()).items.is_empty());
     }
 
     #[cfg(windows)]

@@ -17,7 +17,8 @@
     "scanAgain": "Scan again",
     "tryAgain": "Try again",
     "onlyLook": "Some things need a look first",
-    "onlyPrivate": "Check Downloads and the Recycle Bin"
+    "onlyPrivate": "Check Downloads and the Recycle Bin",
+    "onlyCaches": "Only downloads of your tools can go"
   },
   "window": {
     "minimize": "Minimize",
@@ -68,11 +69,15 @@
     },
     "temp": {
       "name": "Temporary files",
-      "about": "Screenshots, logs, and scratch folders left behind by AI apps."
+      "about": "Screenshots, logs, and scratch folders left behind by AI apps, and what other programs left in the Temp folder."
     },
     "branches": {
       "name": "Finished branches",
       "about": "Old lines of work that are already in the main branch."
+    },
+    "caches": {
+      "name": "Downloads of your tools",
+      "about": "What npm, Gradle, and NuGet downloaded and keep for the next time. They get it again when they need it, so this space fills up again. It shows at any age."
     },
     "downloads": {
       "name": "Downloads",
@@ -116,7 +121,8 @@
   "headings": {
     "installers": "Installers and programs",
     "archives": "Archives",
-    "other": "Other files and folders"
+    "other": "Other files and folders",
+    "unknown": "Made by an unknown program"
   },
   "counts": {
     "branches": { "one": "{n} branch", "other": "{n} branches" },
@@ -159,7 +165,8 @@
     "finished": "Holds finished files that a new build does not bring back exactly:",
     "finishedInside": "Its packages hold finished files that a new build does not bring back exactly:",
     "holdsProject": "It holds a Git project. Work in it may exist only here:",
-    "onlyCopy": "It may be your only copy. Check what is in it first."
+    "onlyCopy": "It may be your only copy. Check what is in it first.",
+    "unknownMaker": "ByteBroom does not know which program made it. Check what is in it first."
   },
   "keep": {
     "edits": "It has changes that are saved nowhere else.",
@@ -223,6 +230,10 @@
       "other": "{n} items from Downloads"
     },
     "branches": "Their work stays in the main branch, on this PC or online.",
+    "caches": {
+      "one": "{n} download of your tools. The tool gets it again when it needs it. That usually needs internet, and some projects may not build until then.",
+      "other": "{n} downloads of your tools. The tools get them again when they need them. That usually needs internet, and some projects may not build until then."
+    },
     "recycled": {
       "one": "{n} item in the Recycle Bin. You cannot restore it after this.",
       "other": "{n} items in the Recycle Bin. You cannot restore them after this."
@@ -251,7 +262,7 @@
     "full": "Full review",
     "fullAbout": "Also sends commit messages and what is in the files that would be lost. Files that seem to hold passwords or keys are left out, but this check can miss one.",
     "open": "Ask an AI",
-    "notPrivate": "What you chose under \"Downloads\" and \"Recycle Bin\" is not sent.",
+    "notPrivate": "What you chose under \"Downloads of your tools\", \"Downloads\", and \"Recycle Bin\" is not sent.",
     "goes": "This goes online to the AI you ask. It counts toward your plan there, or is billed to your API key.",
     "ask": "Ask {app}",
     "asking": "{app} is looking at your list",
@@ -302,6 +313,25 @@
     "back": "Back to the list",
     "failed": "The cleanup stopped early",
     "failedHint": "Scan again to see what is left."
+  },
+  "space": {
+    "title": "Where the space went",
+    "about": "This page only shows places. The folders of Windows and Program Files, and the Recycle Bin, are not in these numbers.",
+    "unknown": "Scan again to see this",
+    "new": "{size} new",
+    "recent": "New files of the last {days} days",
+    "newHint": "They arrived in this time and are still here. Some took the place of older files, so your drive may have filled up by less.",
+    "biggest": "Biggest places",
+    "none": "No single place stands out here.",
+    "elsewhere": "Everywhere else",
+    "canGo": "{size} in this folder can go, at any age",
+    "show": "Show what can go, at any age",
+    "showNamed": "Show what can go, at any age: \"{name}\"",
+    "hints": {
+      "docker": "This holds everything in Docker, also databases. In Docker Desktop, delete the images and builds that you do not use, and leave volumes alone. The file on your drive can stay as big as it is. Never delete it yourself.",
+      "linux": "This holds all files of a Linux system in Windows. Delete what you do not need from inside Linux. The file on your drive can stay as big as it is. Never delete it yourself.",
+      "android": "These are phones for the Android emulator. In Android Studio, open the SDK Manager and remove those that you do not use. An emulator that uses one of them stops working."
+    }
   },
   "programs": {
     "title": "Programs left running",

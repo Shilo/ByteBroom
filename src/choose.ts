@@ -80,6 +80,7 @@ export interface Plan {
   copies: Item[];
   temp: Item[];
   branches: Item[];
+  caches: Item[];
   downloads: Item[];
   recycled: Item[];
   /** What needs a look first for its own files. A copy that needs one only for its packages is not in here twice. */
@@ -107,6 +108,7 @@ export function planOf(allowed: Item[], shown: Item[], ticks: Ticks, inside: Ins
     copies,
     temp: of('temp'),
     branches: of('branches'),
+    caches: of('caches'),
     downloads: of('downloads'),
     recycled: of('recycled'),
     look: items.filter(({ newFiles }) => newFiles > 0),

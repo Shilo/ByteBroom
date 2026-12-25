@@ -120,6 +120,7 @@ impl Lab {
             temp: self.path("temp"),
             downloads: Some(self.path("downloads")),
             bins: Bins::default(),
+            ..Places::default()
         }
     }
 
@@ -1171,6 +1172,213 @@ fn the_scratch_folder_of_a_running_chat_stays() {
     assert_eq!(lab.clean_one(&scratch, &FakeBin::new()).keep, None);
 }
 
+#[test]
+fn an_unknown_leftover_goes_to_the_bin_whole_and_only_if_nobody_touched_it() {
+    let lab = Lab::new();
+    let long_ago = SystemTime::now() - Duration::from_secs(3 * 24 * 60 * 60);
+    let big = |name: &str| {
+        lab.write(&format!("temp/{name}/letter.docx"), "only copy");
+        lab.write(&format!("temp/{name}/data"), "");
+        let data = lab.path(&format!("temp/{name}/data"));
+        let file = fs::File::options().write(true).open(&data).unwrap();
+        file.set_len(100 << 20).unwrap();
+        drop(file);
+        for file in ["letter.docx", "data"] {
+            set_time(&lab.path(&format!("temp/{name}/{file}")), long_ago);
+        }
+    };
+    big("untouched");
+    big("touched");
+    let items = of(&lab.look(), Kind::Temp);
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|item| item.new_files == 2));
+    let yesterday = SystemTime::now() - Duration::from_secs(24 * 60 * 60);
+    set_time(&lab.path("temp/touched/letter.docx"), yesterday);
+
+    let bin = FakeBin::new();
+    let mut results = lab.clean(&items, &bin);
+    results.sort_by_key(|result| result.keep.is_some());
+    assert_eq!(kept(&results[0]), (None, 0, items[0].bytes, None));
+    assert_eq!(kept(&results[1]), stays(Keep::Changed));
+    assert!(lab.path("temp/touched/letter.docx").exists());
+    assert!(!lab.path("temp/untouched").exists());
+    assert_eq!(bin.taken.lock().unwrap().len(), 1);
+}
+
+// Downloads of tools
+
+const NUGET_ORG: &str = r#"{"source":"https://api.nuget.org/v3/index.json"}"#;
+
+/// Three caches between what the same tools keep beside them.
+fn tool_lab() -> Lab {
+    let lab = Lab::new();
+    for (path, text) in [
+        ("AppData/Local/npm-cache/_cacache/content-v2/a", "x"),
+        ("AppData/Local/npm-cache/_cacache/index-v5/a", "x"),
+        (".gradle/caches/8.14/fileHashes/a", "x"),
+        (".nuget/packages/some/1.0.0/.nupkg.metadata", NUGET_ORG),
+        (".nuget/packages/some/1.0.0/lib/some.dll", "x"),
+    ]
+    .into_iter()
+    .chain(TOOL_NEIGHBORS)
+    {
+        lab.write(&format!("home/{path}"), text);
+    }
+    lab
+}
+
+const TOOL_NEIGHBORS: [(&str, &str); 8] = [
+    ("AppData/Local/npm-cache/_npx/1/node_modules/a.js", "runs"),
+    ("AppData/Local/npm-cache/_update-notifier-last-checked", ""),
+    (".gradle/gradle.properties", "signing.password=1"),
+    (".gradle/init.d/company.gradle", "x"),
+    (".gradle/caches/modules-2/files-2.1/old.jar", "x"),
+    (".gradle/caches/8.14.broken/fileHashes/a", "x"),
+    (
+        ".nuget/packages/some/2.0.0/.nupkg.metadata",
+        r#"{"source":"C:\\own"}"#,
+    ),
+    (".nuget/NuGet/NuGet.Config", "<password/>"),
+];
+
+#[test]
+fn only_the_cache_goes_and_everything_beside_it_stays() {
+    let lab = tool_lab();
+    let items = of(&lab.aged(), Kind::Caches);
+    let names: Vec<_> = items.iter().map(|item| item.name.as_str()).collect();
+    assert_eq!(names, ["8.14", "_cacache", "some 1.0.0"]);
+    let bin = FakeBin::new();
+    // Tools use these all day, so more in it than at the scan is no reason to stay.
+    let late = "home/AppData/Local/npm-cache/_cacache/content-v2/late";
+    lab.write(late, "new");
+    set_time(&lab.path(late), old());
+    for result in lab.clean(&items, &bin) {
+        let item = items.iter().find(|item| item.id == result.id).unwrap();
+        assert_eq!((result.keep, result.left.clone()), (None, None));
+        assert_eq!(result.binned, 0);
+        assert!(result.freed >= item.bytes);
+        assert!(!Path::new(&item.path).exists());
+    }
+    assert!(bin.is_empty());
+    for (path, text) in TOOL_NEIGHBORS {
+        let path = lab.path(&format!("home/{path}"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), text, "{path:?}");
+    }
+    for folder in [
+        ".gradle/caches",
+        ".nuget/packages/some",
+        "AppData/Local/npm-cache",
+    ] {
+        let left = fs::read_dir(lab.path(&format!("home/{folder}"))).unwrap();
+        let mut left = left.map(|entry| entry.unwrap().file_name());
+        assert!(left.all(|name| !name.to_string_lossy().contains("ByteBroom")));
+    }
+}
+
+/// Such as a folder on the PATH that leads to one version of Gradle.
+#[test]
+fn a_cache_that_a_link_leads_into_stays_also_in_an_old_list() {
+    let lab = tool_lab();
+    let mut items = lab.aged();
+    lab.junction("gradle", "home/.gradle/caches/8.14/fileHashes");
+    let keep = |items: &[Item]| find(items, Kind::Caches, "8.14").keep;
+    assert_eq!(keep(&items), None);
+    let roots = std::slice::from_ref(&lab.root);
+    look_again(&mut items, roots, &AtomicBool::new(false), &|_| {});
+    assert_eq!(keep(&items), Some(Keep::Linked));
+    assert_eq!(find(&items, Kind::Caches, "_cacache").keep, None);
+    assert_eq!(keep(&lab.look()), Some(Keep::Linked));
+}
+
+/// Somebody tracks their own changes there.
+#[test]
+fn a_cache_with_a_git_project_in_it_stays() {
+    let lab = tool_lab();
+    let package = "home/.nuget/packages/some/1.0.0";
+    let before = find(&lab.aged(), Kind::Caches, "some 1.0.0");
+    lab.git(package, &["init", "-q", "-b", "main"]);
+    let result = lab.clean_one(&before, &FakeBin::new());
+    assert_eq!(kept(&result), stays(Keep::InnerProject));
+    let after = find(&lab.aged(), Kind::Caches, "some 1.0.0");
+    assert_eq!(after.keep, Some(Keep::InnerProject));
+}
+
+/// npm clones packages from Git into its cache, and leaves the clone if it is stopped.
+#[test]
+fn a_clone_that_npm_left_does_not_keep_its_cache() {
+    let lab = tool_lab();
+    let temp = "home/AppData/Local/npm-cache/_cacache/tmp";
+    let clone = |name: &str| {
+        lab.write(&format!("{temp}/{name}/package.json"), "{}");
+        lab.git(&format!("{temp}/{name}"), &["init", "-q", "-b", "main"]);
+        age(&lab.path(&format!("{temp}/{name}/.git")));
+    };
+    clone("git-clone1TMGDC");
+    clone("git-clone1TMGDC/inner");
+    let free = find(&lab.aged(), Kind::Caches, "_cacache");
+    assert_eq!(free.keep, None);
+    clone("own");
+    let kept = find(&lab.aged(), Kind::Caches, "_cacache");
+    assert_eq!(kept.keep, Some(Keep::InnerProject));
+    assert_eq!(
+        lab.clean_one(&free, &FakeBin::new()).keep,
+        Some(Keep::InnerProject)
+    );
+
+    fs::remove_dir_all(lab.path(&format!("{temp}/own"))).unwrap();
+    assert_eq!(lab.clean_one(&free, &FakeBin::new()).keep, None);
+}
+
+#[test]
+fn a_cache_stays_when_a_tool_uses_it_or_it_is_something_else_now() {
+    type Change = fn(&Lab) -> Option<fs::File>;
+    let cache = "home/.gradle/caches/8.14";
+    let changes: [(&str, Keep, Change); 5] = [
+        ("busy", Keep::Busy, |lab| {
+            lab.write("home/.gradle/caches/8.14/fileHashes/lock", "");
+            None
+        }),
+        ("open", Keep::InUse, |lab| {
+            let file = lab.path("home/.gradle/caches/8.14/fileHashes/a");
+            Some(fs::File::open(file).unwrap())
+        }),
+        ("no cache", Keep::Changed, |lab| {
+            let hashes = lab.path("home/.gradle/caches/8.14/fileHashes");
+            fs::rename(&hashes, hashes.with_file_name("own")).unwrap();
+            None
+        }),
+        ("gone", Keep::Changed, |lab| {
+            fs::remove_dir_all(lab.path("home/.gradle/caches/8.14")).unwrap();
+            None
+        }),
+        ("link", Keep::Changed, |lab| {
+            let cache = lab.path("home/.gradle/caches/8.14");
+            fs::rename(&cache, lab.path("elsewhere")).unwrap();
+            lab.junction("home/.gradle/caches/8.14", "elsewhere");
+            None
+        }),
+    ];
+    each(changes, |(name, keep, change)| {
+        let lab = tool_lab();
+        let item = find(&lab.aged(), Kind::Caches, "8.14");
+        let held = change(&lab);
+        let result = lab.clean_one(&item, &FakeBin::new());
+        assert_eq!(kept(&result), stays(keep), "{name}");
+        drop(held);
+        let count = |path: &str| walk_files(&lab.path(path));
+        match name {
+            "gone" => {}
+            "link" => assert_eq!(count("elsewhere"), 1),
+            "busy" => assert_eq!(count(cache), 2),
+            _ => assert_eq!(count(cache), 1, "{name}"),
+        }
+    });
+}
+
+fn walk_files(folder: &Path) -> u32 {
+    crate::walk::measure(folder, &Default::default()).files
+}
+
 // Branches
 
 #[test]
@@ -1537,6 +1745,7 @@ fn empty(bin: &FakeBin, items: &[Item]) -> (Vec<Cleaned>, Vec<Item>) {
         temp: bin.path("no-temp"),
         downloads: None,
         bins: bin.folder.bins.clone(),
+        ..Places::default()
     };
     clean_with(items, &places, bin, &AtomicBool::new(false))
 }
@@ -1775,6 +1984,7 @@ fn a_bin_that_cannot_be_read_is_not_an_empty_one() {
         temp: folder.join("no-temp"),
         downloads: None,
         bins: bin.folder.bins.clone(),
+        ..Places::default()
     };
     let events = Mutex::new(Vec::new());
     run_in(vec![], &places, &bin, &AtomicBool::new(false), &|event| {

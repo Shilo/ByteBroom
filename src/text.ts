@@ -47,6 +47,7 @@ export function headline(view: View): string {
   if (groups.some((group) => group.lookCount > 0)) return t('header.onlyLook');
   if (groups.some((group) => group.freeCount > 0)) return t('header.almostNone');
   if (view.groups.some(({ kind, freeCount, lookCount }) => isPrivate(kind) && freeCount + lookCount > 0)) return t('header.onlyPrivate');
+  if (view.groups.some(({ kind, freeCount }) => kind === 'caches' && freeCount > 0)) return t('header.onlyCaches');
   // Never "nothing" while the age filter hides something that could go.
   if (view.newer > 0 || view.groups.every((group) => group.items.length === 0))
     return t('header.noneThatOld', { days: view.days });
@@ -71,8 +72,9 @@ export function amount(kind: Kind, { bytes, freeCount, items }: Group | Project)
 export const allKept = (kind: Kind, { keptCount, items }: Group | Project) =>
   kind !== 'chats' && items.length > 0 && keptCount === items.length;
 
-export function emptyLine(kind: Kind, { phase, found }: View): string {
-  const hidden = found.has(kind);
+export function emptyLine(kind: Kind, { phase, found, search }: View): string {
+  // What a search leaves out can have any age.
+  const hidden = found.has(kind) && search === null;
   if (phase === 'scanning') return hidden ? t('list.nothingThatOldYet') : t('list.nothingYet');
   return hidden ? t('list.nothingThatOld') : t('list.nothingFound');
 }
@@ -138,6 +140,7 @@ export function lookLine(item: Listed): string | null {
   if (!looksFirst(item)) return null;
   if (item.kind === 'recycled') return t('item.holdsProject');
   if (item.kind === 'downloads') return t('item.onlyCopy');
+  if (item.kind === 'temp') return t('item.unknownMaker');
   if (item.newFiles === 0) return t('item.finishedInside');
   return item.kind === 'packages' ? t('item.finished') : t('item.newFiles', plural(item.newFiles));
 }

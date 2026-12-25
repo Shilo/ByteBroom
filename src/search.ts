@@ -193,12 +193,33 @@ function kindSearch(words: string[]) {
 }
 
 /**
+ * Whether an item is in a folder, which has a slash at the end. What is in the Recycle Bin is in no folder any more.
+ * Windows ignores letter case.
+ */
+export const isIn = ({ kind, path }: Item, folder: string) =>
+  kind !== 'recycled' && startsWithPath(`${path}\\`, folder);
+
+const startsWithPath = (path: string, folder: string) => path.toLowerCase().startsWith(folder.toLowerCase());
+
+/** "C:\Projects\app\" with its slash at the end stands for that folder, and not for "app-2" beside it. */
+function inFolder(items: Item[], folder: string): Found {
+  return {
+    ids: new Set(items.filter((item) => isIn(item, folder)).map(({ id }) => id)),
+    similar: false,
+    marks: (text) => (startsWithPath(text, folder) ? [[0, folder.length]] : []),
+    paths: ({ path }) => [path],
+  };
+}
+
+/**
  * Finds rows by name, project, copy, path, app, and kind. Null when nothing is typed. Search everything that the scan
  * found, also what the age filter hides: a similar name must not stand in for one that exists.
  */
 export function search(items: Item[], typed: string): Found | null {
   // Before anything is typed, so that the first key does not have to wait for it.
   const all = items.map((item) => ({ item, row: rowOf(item) }));
+  const folder = typed.replaceAll('"', '').trim();
+  if (/^[a-z]:\\(.*\\)?$/i.test(folder)) return inFolder(items, folder);
   const words = wordsOf(typed);
   if (words.length === 0) return null;
 

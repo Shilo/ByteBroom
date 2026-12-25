@@ -147,6 +147,7 @@ impl Left {
             temp: stage.folder.path().join("temp"),
             downloads: None,
             bins: Bins::default(),
+            ..Places::default()
         };
         let chats = places.home.join(".claude/projects/C--app");
         fs::create_dir_all(&chats).unwrap();

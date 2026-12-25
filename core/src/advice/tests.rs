@@ -186,6 +186,7 @@ fn no_ai_ever_hears_of_private_things() {
         item(1, Kind::Downloads, "diagnosis.pdf"),
         item(2, Kind::Copies, "copy-1"),
         item(3, Kind::Recycled, "letter.docx"),
+        item(4, Kind::Caches, "_cacache"),
     ];
     assert_eq!(may_be_named(&items), [items[1].clone()]);
 }

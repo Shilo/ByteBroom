@@ -22,7 +22,8 @@ decide what goes.
 | **Packages**         | Installed packages and build files your tools can make again     |
 | **Git worktrees**    | Extra project copies left after an agent finishes                |
 | **Git branches**     | Branches whose work is already merged                            |
-| **Temporary files**  | Scratch folders, screenshots, logs, and data of test browsers    |
+| **Temporary files**  | Scratch folders, screenshots, logs, and what programs leave in Temp |
+| **Tool downloads**   | What npm, Gradle, and NuGet keep and can download again          |
 | **Downloads**        | Old installers, archives, and other files you downloaded         |
 | **Recycle Bin**      | What was deleted before and still takes up space                 |
 | **Programs**         | Hidden test browsers and servers that a chat left running        |
@@ -42,6 +43,9 @@ German, French, Korean, Turkish, and Indonesian.
 3. **Confirm.** See what will be deleted for good and what will go to the Recycle Bin. If you like, ask an AI for
    a second opinion first: Claude Code, Codex, or Claude, OpenAI, or DeepSeek with your own API key.
 4. **Sweep.** ByteBroom checks each item again, then removes only what you confirmed.
+
+**Where the space went** shows the biggest places on your drives, and what is new there from the last 7 days. It never deletes
+anything, and says how to make the disks of Docker, Linux, and the Android emulator smaller in their own app.
 
 Programs left running have their own page. Stopping them frees memory, not disk space.
 

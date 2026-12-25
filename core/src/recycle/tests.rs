@@ -489,6 +489,7 @@ fn lists_what_windows_lists_and_makes_room_by_deleting_it() {
             only: Some(yard.root.clone()),
             ..all
         },
+        ..Places::default()
     };
     let mine = held::found(&places.bins).items;
     let [item] = &mine[..] else {

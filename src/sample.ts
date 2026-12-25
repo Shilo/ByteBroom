@@ -4,7 +4,7 @@
 // Add &update=0.3.0 for a newer version.
 import { packagesInside } from './choose';
 import { changedAt, isLeftover, isPrivate } from './groups';
-import type { Adviser, App, CleanEvent, Cleaned, Drive, Item, Keep, Kind, Review, ScanEvent } from './model';
+import type { Adviser, App, CleanEvent, Cleaned, Drive, Hint, Item, Keep, Kind, Review, ScanEvent, Space, Spot } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -128,6 +128,35 @@ const bin = () => [
   recycled('notes.txt', 'C:\\Users\\sam\\Desktop', 4000, 90),
 ];
 
+/** What programs left in the Temp folder. Nobody knows who made the last one. */
+const leftovers = () => [
+  ...['3bdbeocg.r4m', 'k0nhkwvg.q2d', 'u1xutt1r.pan'].map((name, index) => left(name, 'Visual Studio', 177 * MB, 3 + index)),
+  left('flutter_tools.a1b2c3', 'Flutter', 310 * MB, 5),
+  left('export-7f3a', '', 640 * MB, 9, { newFiles: 214 }),
+];
+
+const left = (name: string, project: string, bytes: number, days: number, more: Partial<Item> = {}) =>
+  item('temp', name, project, bytes, {
+    projectPath: '',
+    path: `${TEMP}\\${name}`,
+    count: 214,
+    lastChanged: Date.now() - days * DAY,
+    ...more,
+  });
+
+const TEMP = 'C:\\Users\\sam\\AppData\\Local\\Temp';
+
+const caches = () => [
+  cache('_cacache', 'npm', 'AppData\\Local\\npm-cache\\_cacache', 4100 * MB, 0),
+  cache('8.14', 'Gradle', '.gradle\\caches\\8.14', 2900 * MB, 4),
+  cache('gradle-8.11.1-all', 'Gradle', '.gradle\\wrapper\\dists\\gradle-8.11.1-all', 460 * MB, 71),
+  cache('system.text.json 9.0.0', 'NuGet', '.nuget\\packages\\system.text.json\\9.0.0', 6 * MB, 18),
+  cache('skiasharp.nativeassets 3.1.1', 'NuGet', '.nuget\\packages\\skiasharp.nativeassets\\3.1.1', 380 * MB, 44),
+];
+
+const cache = (name: string, tool: string, path: string, bytes: number, days: number) =>
+  item('caches', name, tool, bytes, { projectPath: '', path: `C:\\Users\\sam\\${path}`, lastChanged: Date.now() - days * DAY });
+
 const inApp = (app: App, name: string, bytes: number) =>
   item('chats', 'All chats', name, bytes, { app, projectPath: '', path: 'C:\\AppData\\chats', keep: 'onlyInApp' });
 
@@ -168,7 +197,7 @@ export function busyPc(): Item[] {
       item('chats', i % 3 ? `${pick(PROJECTS)}-${i}` : `2026-${String(1 + (i % 12)).padStart(2, '0')}`, i % 3 ? 'Claude Code' : 'Codex',
         random() ** 2 * 190 * MB, { projectPath: '', count: 1 + Math.floor(random() * 60), app: i % 3 ? 'claude' : 'codex' }),
     );
-  items.push(...downloads(), ...bin(), inApp('t3', 'T3 Code', 2100 * MB), inApp('openCode', 'OpenCode', 340 * MB));
+  items.push(...leftovers(), ...caches(), ...downloads(), ...bin(), inApp('t3', 'T3 Code', 2100 * MB), inApp('openCode', 'OpenCode', 340 * MB));
   // Most of the space is new, so the three ages differ as much as they do on a real PC.
   for (const own of items) {
     const days = (Date.now() - changedAt(own)!) / DAY;
@@ -187,6 +216,8 @@ const few = () => [
     { ...inCopy(owner, 'node_modules', 240 * MB, index === 3 ? 'linked' : null), ...recent },
   ]),
   ...lookFirst('tidepool'),
+  ...leftovers(),
+  ...caches(),
   ...downloads(),
   ...bin(),
 ];
@@ -226,6 +257,42 @@ const drive = (name: string, free: number, total: number): Drive => ({ name, fre
 const drives = [drive('C:', 122.4, 953), drive('D:', 804, 1863), drive('E:', 8.2, 465), drive('F:', 1860, 3726)];
 const drivesNow = () => structuredClone(drives.slice(0, { one: 1, many: 4 }[sampleName()] ?? 2));
 export const freeSpace = async (): Promise<Drive[]> => drivesNow();
+
+/** The biggest projects, apps, and disks of this PC. */
+function spaceOf(items: Item[]): Space {
+  const home = 'C:\\Users\\sam';
+  const spot = (name: string, path: string, gigabytes: number, parts: [name: string, share: number][] = [], hint: Hint | null = null): Spot => ({
+    name,
+    path,
+    bytes: gigabytes * GB,
+    parts: parts.map(([own, share]) => ({ name: own, bytes: gigabytes * share * GB })),
+    hint,
+  });
+  const [first, second] = [...new Set(items.filter(({ kind }) => kind === 'packages').map(({ project }) => project))];
+  const project = (name: string | undefined, gigabytes: number) =>
+    name ? [spot(name, `C:\\Projects\\${name}`, gigabytes, [['target', 0.7], ['web\\node_modules', 0.2]])] : [];
+  return {
+    days: 7,
+    newBytes: 38.4 * GB,
+    new: [
+      ...project(first, 11.2),
+      spot('Temp', TEMP, 9.6, [['claude', 0.4], ['export-7f3a', 0.07]]),
+      ...project(second, 5.1),
+      spot('Claude Code', `${home}\\.claude`, 3.8, [['projects', 0.9]]),
+      spot('npm-cache', `${home}\\AppData\\Local\\npm-cache`, 2.2, [['_cacache', 0.8], ['_npx', 0.2]]),
+    ],
+    bytes: 412 * GB,
+    biggest: [
+      spot('Pictures', `${home}\\Pictures`, 96, [['2025', 0.4], ['2024', 0.3]]),
+      ...project(first, 31),
+      spot('Docker', `${home}\\AppData\\Local\\Docker\\wsl`, 23, [], 'docker'),
+      spot('Ubuntu', `${home}\\AppData\\Local\\wsl\\{5a1c0c2e}`, 21.5, [], 'linux'),
+      spot('Android', `${home}\\AppData\\Local\\Android\\Sdk\\system-images`, 16.6, [], 'android'),
+      spot('Temp', TEMP, 12.4, [['claude', 0.4]]),
+    ],
+  };
+}
+
 let scanned: Item[] = [];
 let stopped = false;
 
@@ -239,6 +306,7 @@ export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
     await wait();
     if (step <= 30) onEvent({ type: 'progress', folders: step * 5321 });
     else onEvent({ type: 'checking', done: (step - 30) * 14, total: 420 });
+    if (step === 30 && name !== 'empty') onEvent({ type: 'space', space: spaceOf(items) });
     const found = items.slice((step - 1) * batch, step * batch);
     if (found.length) onEvent({ type: 'items', items: found });
     if (name === 'fail' && step === 30) throw 'the disk was removed';
@@ -254,7 +322,7 @@ const TROUBLE: Partial<Record<Kind, Partial<Record<number, Keep>>>> = {
   copies: { 2: 'changed', 4: 'failed' },
   recycled: { 2: 'inUse' },
 };
-const ORDER: Kind[] = ['recycled', 'packages', 'temp', 'copies', 'downloads', 'branches'];
+const ORDER: Kind[] = ['recycled', 'packages', 'caches', 'temp', 'copies', 'downloads', 'branches'];
 
 export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {
   stopped = false;

@@ -36,5 +36,9 @@ export function findBox(changed: () => void) {
     input.focus();
     input.select();
   });
-  return { element, input, clear, reset: () => set('') };
+  const find = (text: string) => {
+    set(text);
+    changed();
+  };
+  return { element, input, clear, find, reset: () => set('') };
 }

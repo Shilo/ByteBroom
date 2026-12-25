@@ -68,6 +68,7 @@ impl Tree {
         let queue = Queue::new(tasks.collect());
         // Half the processor, so the PC stays usable.
         let workers = std::thread::available_parallelism().map_or(4, |n| n.get().div_ceil(2));
+        let workers = if roots.is_empty() { 0 } else { workers };
         let mut found: Vec<Found> = std::thread::scope(|scope| {
             let running: Vec<_> = (0..workers)
                 .map(|_| scope.spawn(|| queue.work(seen)))

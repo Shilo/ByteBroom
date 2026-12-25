@@ -20,7 +20,7 @@ interface Callbacks {
   stay: number;
   openSettings: () => void;
   /** What the cleanup says about the PC at its end. `null` when it failed. */
-  cleaned: (results: Cleaned[], now: { drives: Drive[]; recycled: Item[] } | null) => void;
+  cleaned: (results: Cleaned[], now: { drives: Drive[]; recycled: Item[] | null } | null) => void;
   backToList: () => void;
   scanAgain: () => void;
   /** The core would not clean anything after so long. */
@@ -113,7 +113,7 @@ async function run({ items }: Plan, { drives: before, cleaned, backToList, scanA
     const outcome = outcomeOf(items, results);
     finish(
       t('done.failed'),
-      texts(outcome.gone > 0 ? doneTitle(outcome) : undefined, doneHint(outcome), t('failed.details', { error: String(error) }), t('done.failedHint')),
+      texts(outcome.gone + outcome.freed + outcome.binned > 0 ? doneTitle(outcome) : undefined, doneHint(outcome), t('failed.details', { error: String(error) }), t('done.failedHint')),
       donePage(outcome, true),
       t('header.scanAgain'),
       scanAgain,

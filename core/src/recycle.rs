@@ -24,8 +24,10 @@ pub(crate) use shell::text as text_of;
 /// Why something is still where it was.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotMoved {
-    /// It does not fit, or older things would have to leave the bin for it.
+    /// Older things would have to leave the bin for it.
     Full,
+    /// It does not even fit in an empty bin.
+    TooBig,
     InUse,
     /// The bin of this drive is turned off, or there is none that ByteBroom can be sure of.
     NoBin,

@@ -218,6 +218,7 @@
     "changed": "Taramadan sonra değişti, bu yüzden silinmedi. Şu anki hâlini görmek için yeniden tarayın.",
     "inUse": "İçindeki bir dosya bir programda açık. Programı kapatıp yeniden deneyin.",
     "binFull": "Geri Dönüşüm Kutusu'nda bunun için yer yok. Listede “Geri Dönüşüm Kutusu” altında gerekmeyenleri silin, sonra yeniden deneyin.",
+    "tooBig": "Bu sürücünün Geri Dönüşüm Kutusu için fazla büyük, bu yüzden güvenlik için yerinde kalıyor.",
     "noBin": "Geri Dönüşüm Kutusu bu sürücü için kapalı veya kullanılamıyor, bu yüzden güvenlik için yerinde kalıyor.",
     "refused": "Git bunu kaldırmayı reddetti, bu yüzden yerinde kalıyor.",
     "failed": "Bir sorun oluştu. Bir kısmı çoktan silinmiş olabilir."
@@ -266,7 +267,7 @@
       "other": "Paket ve derleme dosyaları içeren {n} klasör"
     },
     "toBin": "Geri Dönüşüm Kutusu'na gidecek",
-    "restore": "Kutuyu boşaltana kadar bunları geri yükleyebilirsiniz. Yer ancak kutu boşaltılınca açılır.",
+    "restore": "Kutuda oldukları sürece bunları geri yükleyebilirsiniz. Yer ancak kutudan çıktıklarında açılır.",
     "copies": {
       "one": "{n} proje kopyası",
       "other": "{n} proje kopyası"
@@ -314,7 +315,7 @@
     "full": "Kapsamlı inceleme",
     "fullAbout": "Commit mesajlarını ve kaybolacak dosyaların içeriğini de gönderir. Parola veya anahtar içeriyor gibi görünen dosyalar gönderilmez, ama bu denetim birini gözden kaçırabilir.",
     "open": "Yapay zekaya sor",
-    "notPrivate": "İndirilenler'de ve Geri Dönüşüm Kutusu'nda bulunanlar gönderilmez.",
+    "notPrivate": "“İndirilenler” ve “Geri Dönüşüm Kutusu” altında seçtikleriniz gönderilmez.",
     "goes": "Bu, sorduğunuz yapay zekaya çevrimiçi olarak gider. Oradaki planınızdan düşer ya da API anahtarınıza faturalandırılır.",
     "ask": "{app} uygulamasına sor",
     "asking": "{app} listenize bakıyor",
@@ -377,8 +378,9 @@
       "other": "{n} öğe temizlendi"
     },
     "nothing": "Hiçbir şey silinmedi",
+    "partly": "Yalnızca bir kısmı gitti",
     "moreInBin": "Geri Dönüşüm Kutusu'nda {size} daha var.",
-    "inBin": "Orada hâlâ yer kaplıyor. Geri yükleyebilir ya da listede “Geri Dönüşüm Kutusu” altında bakıp kalıcı olarak silebilirsiniz.",
+    "inBin": "Orada hâlâ yer kaplıyor. Geri yükleyebilir ya da “Tüm zamanlar”ı seçip listede “Geri Dönüşüm Kutusu” altında bakabilir ve kalıcı olarak silebilirsiniz.",
     "drive": "{drive} önceden {before} boştu, şimdi {after}",
     "all": "Seçtiğiniz her şey temizlendi.",
     "stopped": {

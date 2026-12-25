@@ -33,7 +33,7 @@ pub(super) fn recycle(path: &Path) -> std::result::Result<(), NotMoved> {
 
 fn reason(error: &Error) -> NotMoved {
     match error.code() {
-        COPYENGINE_E_RECYCLE_SIZE_TOO_BIG => NotMoved::Full,
+        COPYENGINE_E_RECYCLE_SIZE_TOO_BIG => NotMoved::TooBig,
         // Which one Windows picks depends on how the other program opened the file.
         COPYENGINE_E_SHARING_VIOLATION_SRC
         | COPYENGINE_E_SHARING_VIOLATION_DEST
@@ -53,17 +53,23 @@ fn recycle_and_look(path: &Path) -> Result<bool> {
         let moved = source.RecycleItem(&item, &bin, TSF_NORMAL.0 as u32)?;
         PathBuf::from(text(moved.GetDisplayName(SIGDN_FILESYSPATH)?))
     };
-    // SAFETY: the text ends with a zero, and `bin` outlives the call.
-    let entry: IShellItem2 =
-        unsafe { SHCreateItemFromRelativeName(&bin, &HSTRING::from(place.as_path()), None) }?;
-    // The shell can leave out the end of a file name, depending on a setting of Explorer.
-    let is_known = held::came_from(&place).is_some_and(|from| from == path);
+    let from = match held::came_from(&place) {
+        Some(from) => from,
+        // A note that is written in a new way. The shell knows it, but can leave out the end of a
+        // file name, depending on a setting of Explorer.
+        None => {
+            // SAFETY: the text ends with a zero, and `bin` outlives the call.
+            original_path(&unsafe {
+                SHCreateItemFromRelativeName(&bin, &HSTRING::from(place.as_path()), None)
+            }?)?
+        }
+    };
     let is_there = if is_folder {
         place.is_dir()
     } else {
         place.is_file()
     };
-    Ok(is_there && (is_known || original_path(&entry)? == path))
+    Ok(is_there && from == path)
 }
 
 pub(super) fn bin() -> Result<IShellItem> {

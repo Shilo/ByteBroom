@@ -5,7 +5,7 @@ import en from './locales/en.json';
 import type { Item, Keep } from './model';
 import { planOf, type Outcome } from './choose';
 import {
-  allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, droppedLine, emptyLine, extrasLine, freeSpaceChange,
+  allKept, amount, chosenAmount, chosenLine, confirmText, doneHint, doneTitle, droppedLine, emptyLine, exactLine, extrasLine, freeSpaceChange,
   headline, itemLine, itemName, lookLine, lookNames, notInGitLine, packagesLine, placeOf, projectLine, question, reason, reviewTitle,
   type View,
 } from './text';
@@ -108,6 +108,13 @@ test('the headline never promises the space of the Recycle Bin or of Downloads',
   expect(headline(view([], { ...HIDES, newer: 0, found: new Set(['recycled']) }))).toBe('Nothing older than 30 days');
 });
 
+test('two versions of a file in the Recycle Bin look different in the review', () => {
+  const at = (second: number) => exactLine(recycled({ lastChanged: new Date(2026, 5, 8, 9, 0, second).getTime() }));
+  expect(at(0)).toEqual(['D:\\Videos\\film.mp4', expect.stringMatching(/^Deleted June 8, 2026 at 9:00/)]);
+  expect(at(0)).not.toEqual(at(48));
+  expect(exactLine(download())).toHaveLength(1);
+});
+
 test('things in the Recycle Bin show where they were and when they were deleted', () => {
   const now = new Date(2026, 5, 20, 12).getTime();
   const film = recycled({ lastChanged: new Date(2026, 5, 8, 12).getTime() });
@@ -193,7 +200,7 @@ test('what needs a look first says why and names the files, also of packages in 
 test('every reason to keep something has its own sentence', () => {
   const reasons = Object.keys(en.keep).filter((key) => key !== 'onlyInSomeApp') as Keep[];
   const sentences = reasons.map((keep) => reason(item({ keep, app: 't3' })));
-  expect(new Set(sentences).size).toBe(17);
+  expect(new Set(sentences).size).toBe(18);
   expect(reason(item({ keep: 'onlyInApp', app: 't3' }))).toContain('Only T3 Code can');
   expect(reason(item())).toBeNull();
 });
@@ -264,8 +271,11 @@ test('the end never calls space free that is still in the Recycle Bin', () => {
   expect(words({ freed: 40 * GB })).toEqual(['You freed 40\u00a0GB', undefined]);
   expect(words({ binned: 9 * GB, gone: 1 })).toEqual(['9.0\u00a0GB moved to the Recycle Bin', en.done.inBin]);
   // Copies can hold work, so nobody is sent to empty the bin.
-  expect(en.done.inBin).toMatch(/restore it, or look/);
+  expect(en.done.inBin).toMatch(/restore it, or choose "Any age", look at it/);
   expect(words({ gone: 12 })).toEqual(['12 items cleaned up', undefined]);
+  // An item can stay after a part of it went.
+  expect(words({ freed: 1000 })).toEqual(['Only a part is gone', undefined]);
+  expect(words({ binned: 1000 })).toEqual(['Only a part is gone', undefined]);
   expect(words({})).toEqual(['Nothing was deleted', undefined]);
 });
 

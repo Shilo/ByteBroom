@@ -323,10 +323,12 @@ function review(before = 0, wasPaged = isPaged()) {
     },
     openSettings,
     cleaned: (results, now) => {
-      items = afterCleaning(items, results, inside, now?.recycled);
+      const before = items;
+      items = afterCleaning(before, results, inside, now?.recycled ?? null);
       if (now) summary!.drives = now.drives;
-      else isUnsure = true;
-      chooseAgain(stillChosen(ticks, results));
+      // Without the bin, the list does not have what just went there.
+      if (!now?.recycled) isUnsure = true;
+      chooseAgain(stillChosen(ticks, results, before, items));
       find.reset();
       dropped = '';
       draw();

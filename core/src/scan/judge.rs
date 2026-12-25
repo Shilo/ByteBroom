@@ -384,6 +384,7 @@ impl<'a> Judge<'a> {
             extras: Vec::new(),
             last_changed: None,
             project_changed: None,
+            newest: None,
             app: None,
             keep: None,
         }

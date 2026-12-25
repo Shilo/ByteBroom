@@ -57,7 +57,10 @@ impl Desk {
         self.stop.store(false, SeqCst);
         self.cleaning.store(true, SeqCst);
         let result = source::clean(items, &self.stop, &|event| {
-            if let CleanEvent::Done { recycled, .. } = &event
+            if let CleanEvent::Done {
+                recycled: Some(recycled),
+                ..
+            } = &event
                 && let Some(last) = self.last.lock().unwrap().as_mut()
             {
                 last.replace_recycled(recycled);
@@ -194,6 +197,7 @@ mod tests {
             extras: Vec::new(),
             last_changed: None,
             project_changed: None,
+            newest: None,
             app: None,
             keep: None,
         }

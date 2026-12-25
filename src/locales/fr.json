@@ -140,7 +140,7 @@
     "nothingThatOldYet": "Encore rien d’aussi ancien"
   },
   "headings": {
-    "installers": "Programmes et fichiers d’installation",
+    "installers": "Fichiers d’installation et programmes",
     "archives": "Archives",
     "other": "Autres fichiers et dossiers"
   },
@@ -218,6 +218,7 @@
     "changed": "Un changement a eu lieu après l’analyse, ByteBroom n’y a donc pas touché. Relancez l’analyse pour voir l’état actuel.",
     "inUse": "Un de ses fichiers est ouvert dans un programme. Fermez ce programme et réessayez.",
     "binFull": "Il n’y a pas assez de place dans la Corbeille. Supprimez ce dont vous n’avez pas besoin sous « Corbeille » dans la liste, puis réessayez.",
+    "tooBig": "Cet élément est trop volumineux pour la Corbeille de ce lecteur. Par sécurité, il reste donc en place.",
     "noBin": "La Corbeille est désactivée pour ce lecteur ou inutilisable. Par sécurité, cet élément reste donc en place.",
     "refused": "Git a refusé la suppression, cela reste donc en place.",
     "failed": "Un problème est survenu. Une partie a peut-être déjà disparu."
@@ -266,7 +267,7 @@
       "other": "{n} dossiers avec des paquets et des builds"
     },
     "toBin": "Iront dans la Corbeille",
-    "restore": "Vous pouvez les restaurer tant que vous ne videz pas la Corbeille. L’espace ne sera libre qu’une fois la Corbeille vidée.",
+    "restore": "Vous pouvez les restaurer tant qu’ils sont dans la Corbeille. L’espace ne sera libre qu’une fois qu’ils n’y seront plus.",
     "copies": {
       "one": "{n} copie de projet",
       "other": "{n} copies de projets"
@@ -314,7 +315,7 @@
     "full": "Examen complet",
     "fullAbout": "Envoie aussi des messages de commit et le contenu des fichiers qui seraient perdus. Les fichiers qui semblent contenir des mots de passe ou des clés sont laissés de côté, mais cette vérification peut en manquer un.",
     "open": "Demander à une IA",
-    "notPrivate": "Le contenu de Téléchargements et de la Corbeille n’est pas envoyé.",
+    "notPrivate": "Ce que vous avez choisi sous « Téléchargements » et « Corbeille » n’est pas envoyé.",
     "goes": "Cela part en ligne vers l’IA que vous interrogez. Cela compte dans l’utilisation de votre forfait, ou est facturé sur votre clé API.",
     "ask": "Demander à {app}",
     "asking": "{app} regarde votre liste",
@@ -377,8 +378,9 @@
       "other": "{n} éléments nettoyés"
     },
     "nothing": "Rien n’a été supprimé",
+    "partly": "Seule une partie a disparu",
     "moreInBin": "Il y a aussi {size} dans la Corbeille.",
-    "inBin": "Cela y prend encore de la place. Vous pouvez le restaurer, ou le regarder sous « Corbeille » dans la liste et le supprimer définitivement.",
+    "inBin": "Cela y prend encore de la place. Vous pouvez le restaurer, ou choisir « Toutes les dates », le regarder sous « Corbeille » dans la liste et le supprimer définitivement.",
     "drive": "{drive} avait {before} libres, maintenant {after}",
     "all": "Tout ce que vous avez sélectionné a été nettoyé.",
     "stopped": {

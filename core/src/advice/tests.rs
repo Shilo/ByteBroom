@@ -23,6 +23,7 @@ fn item(id: u32, kind: Kind, name: &str) -> Item {
         extras: Vec::new(),
         last_changed: Some(0),
         project_changed: None,
+        newest: None,
         app: None,
         keep: None,
     }

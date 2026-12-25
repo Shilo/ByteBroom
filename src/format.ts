@@ -53,7 +53,7 @@ export function duration(time: number): string {
   return formatNumber(Math.max(1, Math.round(time / length)), { style: 'unit', unit, unitDisplay: 'long' }, getLocale());
 }
 
-export const fullDate = (time: number) => formatDate(time, { dateStyle: 'long', timeStyle: 'short' }, getLocale());
+export const fullDate = (time: number) => formatDate(time, { dateStyle: 'long', timeStyle: 'medium' }, getLocale());
 
 export const monthName = (year: number, month: number) =>
   formatDate(new Date(year, month - 1), { month: 'long', year: 'numeric' }, getLocale());

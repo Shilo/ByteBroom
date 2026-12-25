@@ -1,5 +1,5 @@
 import { bytesOf, type Outcome, type Plan } from './choose';
-import { ago, list, monthName, plural, roundSize, size, visible } from './format';
+import { ago, fullDate, list, monthName, plural, roundSize, size, visible } from './format';
 import { changedAt, isLeftover, isPrivate, looksFirst, projectName, type Group, type Listed, type MinDays, type Project } from './groups';
 import { t } from './i18n';
 import type { Found } from './search';
@@ -107,6 +107,13 @@ export function itemLine(item: Item, now: number, paths: string[] = []): string[
 export const placeOf = ({ kind, name, path, projectPath }: Item) =>
   kind === 'recycled' ? `${projectPath.replace(/\\$/, '')}\\${name}` : path;
 
+/** The same file can be in the Recycle Bin twice, even from one day, and only the time tells which one is which. */
+export function exactLine(item: Item): string[] {
+  if (item.kind === 'branches') return [];
+  const isDated = item.kind === 'recycled' && item.lastChanged !== null;
+  return [placeOf(item), ...(isDated ? [t('item.deleted', { when: fullDate(item.lastChanged!) })] : [])];
+}
+
 export const NAMES_SHOWN = 3;
 
 /** The names in quotes, and "more" when the scan has `count` files, of which the scan names only some. */
@@ -210,7 +217,8 @@ export function notInGitLine({ copies }: Plan): string | null {
 export function doneTitle({ freed, binned, gone }: Outcome): string {
   if (freed >= MB) return t('done.freed', { size: roundSize(freed) });
   if (binned >= MB) return t('done.binned', { size: roundSize(binned) });
-  return gone > 0 ? t('done.count', plural(gone)) : t('done.nothing');
+  if (gone > 0) return t('done.count', plural(gone));
+  return freed + binned > 0 ? t('done.partly') : t('done.nothing');
 }
 
 /** Copies in the bin can hold work, so this sends nobody to empty it without a look at what is there. */

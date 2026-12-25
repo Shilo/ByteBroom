@@ -17,6 +17,7 @@ export type Keep =
   | 'changed'
   | 'inUse'
   | 'binFull'
+  | 'tooBig'
   | 'noBin'
   | 'refused'
   | 'failed';
@@ -84,5 +85,5 @@ export interface Review {
   unasked: number;
 }
 
-/** `recycled` is what is in the Recycle Bin now. */
-export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[]; recycled: Item[] };
+/** `recycled` is what is in the Recycle Bin now, or null if that could not be read. */
+export type CleanEvent = { type: 'cleaned'; result: Cleaned } | { type: 'done'; drives: Drive[]; recycled: Item[] | null };

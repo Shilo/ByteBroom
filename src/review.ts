@@ -8,11 +8,9 @@ import { icon, sign, type IconName } from './icons';
 import { longList } from './long-list';
 import type { Item } from './model';
 import { openRow } from './open-row';
-import { itemName, lookNames, notInGit, notInGitLine, placeOf, someNames, whereLine } from './text';
+import { exactLine, itemName, lookNames, notInGit, notInGitLine, someNames, whereLine } from './text';
 
 export const line = (text: string, kind = '') => el('p', { class: kind }, text);
-
-const pathOf = (item: Item) => (item.kind === 'branches' ? [] : [placeOf(item)]);
 
 /** The path is written out here, because this is the last look before it goes. */
 export const nameRow = (item: Item, ...more: Child[]) =>
@@ -20,7 +18,7 @@ export const nameRow = (item: Item, ...more: Child[]) =>
     'li',
     { class: 'named' },
     el('span', { class: 'name' }, itemName(item)),
-    factsOf([size(item.bytes), ...whereLine(item), ...pathOf(item)]),
+    factsOf([size(item.bytes), ...whereLine(item), ...exactLine(item)]),
     ...more,
   );
 
@@ -66,7 +64,7 @@ function entryRow({ name, note, items }: Entry) {
     name: [name],
     notes: [mark, el('span', { class: 'where' }, note)],
     size: size(bytesOf(items)),
-    build: () => isSaid ? [el('div', { class: 'named' }, about(only), factsOf(pathOf(only)))] : longList([...look, ...items.filter((item) => !looksFirst(item))], (item) => nameRow(item, about(item))),
+    build: () => isSaid ? [el('div', { class: 'named' }, about(only), factsOf(exactLine(only)))] : longList([...look, ...items.filter((item) => !looksFirst(item))], (item) => nameRow(item, about(item))),
   });
 }
 

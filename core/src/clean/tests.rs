@@ -18,6 +18,8 @@ use set_aside::{long, patiently};
 struct FakeBin {
     folder: Pretend,
     room: Result<(), NotMoved>,
+    /// Runs when somebody asks for the room.
+    asked: Box<dyn Fn(&Path) + Sync + Send>,
     refuse: Option<NotMoved>,
     /// Runs when the bin gets the folder, before it takes or refuses it.
     meanwhile: Box<dyn Fn(&Path) + Sync + Send>,
@@ -27,6 +29,7 @@ struct FakeBin {
 impl Bin for FakeBin {
     fn check_room(&self, path: &Path, _bytes: u64) -> Result<(), NotMoved> {
         assert!(path.exists());
+        (self.asked)(path);
         self.room
     }
 
@@ -50,6 +53,7 @@ impl FakeBin {
         FakeBin {
             folder: Pretend::new(),
             room: Ok(()),
+            asked: Box::new(|_| {}),
             refuse: None,
             meanwhile: Box::new(|_| {}),
             taken: Mutex::default(),
@@ -63,6 +67,13 @@ impl FakeBin {
         }
     }
 
+    fn busy(job: impl Fn(&Path) + Sync + Send + 'static) -> FakeBin {
+        FakeBin {
+            asked: Box::new(job),
+            ..FakeBin::new()
+        }
+    }
+
     fn meanwhile(job: impl Fn(&Path) + Sync + Send + 'static) -> FakeBin {
         FakeBin {
             meanwhile: Box::new(job),
@@ -72,6 +83,10 @@ impl FakeBin {
 
     fn path(&self, path: &str) -> PathBuf {
         self.folder.path(path)
+    }
+
+    fn bins_folder(&self) -> &Path {
+        &self.folder.bins.folders[0]
     }
 
     fn is_empty(&self) -> bool {
@@ -195,7 +210,7 @@ fn clean_with(
         CleanEvent::Cleaned { result } => result,
         CleanEvent::Done { .. } => panic!("done twice"),
     });
-    (results.collect(), recycled)
+    (results.collect(), recycled.expect("the bin can be read"))
 }
 
 /// Runs all cases at once, because each one waits for Git most of the time.
@@ -1340,6 +1355,17 @@ fn a_download_stays_when_the_bin_cannot_take_it() {
     }
 }
 
+/// Looking for running programs in a big folder takes a while.
+#[test]
+fn a_download_that_changes_during_the_other_checks_stays() {
+    let lab = Lab::new();
+    lab.write("downloads/a.zip", "x");
+    let item = find(&lab.aged(), Kind::Downloads, "a.zip");
+    let bin = FakeBin::busy(|path| fs::write(path, "y").unwrap());
+    assert_eq!(kept(&lab.clean_one(&item, &bin)), stays(Keep::Busy));
+    assert!(bin.is_empty());
+}
+
 #[test]
 fn a_program_that_runs_from_downloads_stays() {
     let lab = Lab::new();
@@ -1446,7 +1472,25 @@ fn deletes_from_the_bin_only_what_was_chosen() {
 #[test]
 fn what_changed_in_the_bin_since_the_scan_stays() {
     type Change = fn(&FakeBin);
-    let changes: [(&str, Change); 7] = [
+    let changes: [(&str, Change); 13] = [
+        ("a file with other content", |bin| {
+            set_time(&bin.path("$RAAAAAA.mp4"), old());
+        }),
+        ("other content in it", |bin| {
+            set_time(&bin.path("$RBBBBBB/sub/b"), old());
+        }),
+        ("a file with another size", |bin| {
+            bin.folder.file("$RAAAAAA.mp4", &[7; 999]);
+        }),
+        ("a file with another old name", |bin| {
+            bin.folder.note("AAAAAA.mp4", r"C:\videos\film2.mp4");
+        }),
+        ("a file with another old folder", |bin| {
+            bin.folder.note("AAAAAA.mp4", r"D:\videos\film.mp4");
+        }),
+        ("a file without a note", |bin| {
+            patiently(|| fs::remove_file(bin.path("$IAAAAAA.mp4"))).unwrap();
+        }),
         ("restored", |bin| {
             patiently(|| fs::rename(bin.path("$RBBBBBB"), bin.path("../restored"))).unwrap();
             patiently(|| fs::rename(bin.path("../restored"), bin.path("elsewhere"))).unwrap();
@@ -1473,11 +1517,12 @@ fn what_changed_in_the_bin_since_the_scan_stays() {
     ];
     each(changes, |(name, change)| {
         let bin = filled();
-        let folder = bin.folder.items().remove(1);
-        assert_eq!(folder.name, "folder");
+        let is_file = name.starts_with("a file");
+        let chosen = bin.folder.items().remove(usize::from(!is_file));
+        assert_eq!(chosen.name, if is_file { "film.mp4" } else { "folder" });
         change(&bin);
         let before = names(&bin);
-        let (results, _) = empty(&bin, &[folder]);
+        let (results, _) = empty(&bin, &[chosen]);
         assert_eq!(kept(&results[0]), stays(Keep::Changed), "{name}");
         assert_eq!(names(&bin), before, "{name}");
     });
@@ -1601,6 +1646,32 @@ fn what_a_cleanup_puts_into_the_bin_can_go_for_good_without_a_new_scan() {
     let (results, recycled) = clean(std::slice::from_ref(copy));
     assert_eq!(kept(&results[0]), (None, copy.bytes, 0, None));
     assert_eq!(recycled.len(), 4);
+}
+
+#[test]
+fn a_bin_that_cannot_be_read_is_not_an_empty_one() {
+    let bin = filled();
+    let folder = bin.bins_folder().to_path_buf();
+    let moved = folder.with_extension("moved");
+    fs::rename(&folder, &moved).unwrap();
+    junction(&folder, &moved);
+    let places = Places {
+        home: folder.join("no-home"),
+        temp: folder.join("no-temp"),
+        downloads: None,
+        bins: bin.folder.bins.clone(),
+    };
+    let events = Mutex::new(Vec::new());
+    run_in(vec![], &places, &bin, &AtomicBool::new(false), &|event| {
+        events.lock().unwrap().push(event);
+    });
+    fs::remove_dir(&folder).unwrap();
+    fs::rename(&moved, &folder).unwrap();
+    let events = events.into_inner().unwrap();
+    assert!(matches!(
+        events[..],
+        [CleanEvent::Done { recycled: None, .. }]
+    ));
 }
 
 #[test]

@@ -200,6 +200,7 @@
     "changed": "Ada yang berubah setelah pemindaian, jadi ini tidak dihapus. Pindai lagi untuk melihat keadaannya sekarang.",
     "inUse": "Ada file di dalamnya yang sedang dibuka sebuah program. Tutup program itu, lalu coba lagi.",
     "binFull": "Tidak ada cukup ruang untuk ini di Keranjang Sampah. Hapus yang tidak Anda perlukan di “Keranjang Sampah” dalam daftar, lalu coba lagi.",
+    "tooBig": "Item ini terlalu besar untuk Keranjang Sampah di drive ini, jadi dibiarkan agar aman.",
     "noBin": "Keranjang Sampah dimatikan untuk drive ini atau tidak bisa dipakai, jadi item ini dibiarkan agar aman.",
     "refused": "Git menolak menghapusnya, jadi ini tetap ada.",
     "failed": "Terjadi masalah. Sebagian mungkin sudah terhapus."
@@ -241,7 +242,7 @@
       "other": "{n} folder berisi paket atau file build"
     },
     "toBin": "Akan masuk ke Keranjang Sampah",
-    "restore": "Anda bisa memulihkannya sampai Keranjang Sampah dikosongkan. Ruangnya baru tersedia setelah itu.",
+    "restore": "Anda bisa memulihkannya selama masih ada di Keranjang Sampah. Ruangnya baru tersedia setelah item itu keluar dari sana.",
     "copies": {
       "other": "{n} salinan proyek"
     },
@@ -281,7 +282,7 @@
     "full": "Tinjauan lengkap",
     "fullAbout": "Juga mengirim pesan commit dan isi file yang akan hilang. File yang tampaknya berisi kata sandi atau kunci tidak disertakan, tetapi pemeriksaan ini bisa saja melewatkan satu file.",
     "open": "Tanya AI",
-    "notPrivate": "Isi Unduhan dan Keranjang Sampah tidak dikirim.",
+    "notPrivate": "Yang Anda pilih di “Unduhan” dan “Keranjang Sampah” tidak dikirim.",
     "goes": "Ini dikirim secara online ke AI yang Anda tanya. Ini memakai kuota langganan Anda di sana, atau ditagihkan ke kunci API Anda.",
     "ask": "Tanya {app}",
     "asking": "{app} sedang melihat daftar Anda",
@@ -336,8 +337,9 @@
       "other": "{n} item dibersihkan"
     },
     "nothing": "Tidak ada yang dihapus",
+    "partly": "Hanya sebagian yang hilang",
     "moreInBin": "{size} lagi ada di Keranjang Sampah.",
-    "inBin": "Di sana item itu masih memakan ruang. Anda bisa memulihkannya, atau melihatnya di “Keranjang Sampah” dalam daftar dan menghapusnya secara permanen.",
+    "inBin": "Di sana item itu masih memakan ruang. Anda bisa memulihkannya, atau memilih “Kapan saja”, melihatnya di “Keranjang Sampah” dalam daftar, dan menghapusnya secara permanen.",
     "drive": "{drive} tadinya {before} kosong, sekarang {after}",
     "all": "Semua yang Anda pilih sudah dibersihkan.",
     "stopped": {

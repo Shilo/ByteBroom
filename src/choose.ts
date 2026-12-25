@@ -124,14 +124,24 @@ const canTryAgain = (result?: Cleaned) => !result || (!result.left && PASSING.in
 /** Also when Git could not forget a copy that is in the bin. That does no harm. */
 const isGone = ({ keep, binned }: Cleaned) => keep === null || (keep === 'refused' && binned > 0);
 
-/** What stays ticked after a cleanup: what it did not reach, and what can go when somebody tries again. */
-export function stillChosen(ticks: Ticks, results: Cleaned[]): Ticks {
+/** The same thing in the Recycle Bin, whatever its number is. A Git project in it, for example, makes it another one. */
+const withoutNumber = (item: Item) => JSON.stringify({ ...item, id: 0 });
+
+/**
+ * What stays ticked after a cleanup: what it did not reach, and what can go when somebody tries again. `before` and `now`
+ * are the lists around it, because then everything in the Recycle Bin has a new number.
+ */
+export function stillChosen(ticks: Ticks, results: Cleaned[], before: Item[], now: Item[]): Ticks {
   const byId = new Map(results.map((result) => [result.id, result]));
-  return new Set([...ticks].filter((id) => canTryAgain(byId.get(id))));
+  const chosen = new Set([...ticks].filter((id) => canTryAgain(byId.get(id))));
+  const inBin = ({ kind }: Item) => kind === 'recycled';
+  const same = new Set(before.filter((item) => inBin(item) && chosen.has(item.id)).map(withoutNumber));
+  for (const item of now) if (inBin(item) && same.has(withoutNumber(item))) chosen.add(item.id);
+  return chosen;
 }
 
 /** The list after a cleanup, without a new scan. `recycled` takes the place of what was in the Recycle Bin before. */
-export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside, recycled?: Item[]): Item[] {
+export function afterCleaning(items: Item[], results: Cleaned[], inside: Inside, recycled: Item[] | null): Item[] {
   const byId = new Map(results.map((result) => [result.id, result]));
   const gone = new Set(results.filter(isGone).map(({ id }) => id));
   const leftovers = covered(gone, inside);

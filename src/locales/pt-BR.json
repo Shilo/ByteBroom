@@ -218,6 +218,7 @@
     "changed": "Mudou depois da análise, por isso foi mantido. Analise de novo para ver como está agora.",
     "inUse": "Um dos arquivos está aberto em um programa. Feche o programa e tente de novo.",
     "binFull": "Não cabe na Lixeira. Exclua o que você não precisa em \"Lixeira\" na lista e depois tente de novo.",
+    "tooBig": "É grande demais para a Lixeira desta unidade, então o item fica por segurança.",
     "noBin": "A Lixeira está desativada para esta unidade ou não pode ser usada, então o item fica por segurança.",
     "refused": "O Git recusou a remoção, então isto fica.",
     "failed": "Algo deu errado. Uma parte pode já não existir mais."
@@ -266,7 +267,7 @@
       "other": "{n} pastas com pacotes e builds"
     },
     "toBin": "Irão para a Lixeira",
-    "restore": "Você pode restaurá-los até esvaziar a Lixeira. Só então o espaço ficará livre.",
+    "restore": "Você pode restaurá-los enquanto estiverem na Lixeira. O espaço só fica livre depois que eles saem dela.",
     "copies": {
       "one": "{n} cópia de projeto",
       "other": "{n} cópias de projeto"
@@ -314,7 +315,7 @@
     "full": "Análise completa",
     "fullAbout": "Também envia mensagens de commit e o conteúdo dos arquivos que seriam perdidos. Arquivos que parecem conter senhas ou chaves ficam de fora, mas essa verificação pode deixar passar algum.",
     "open": "Perguntar a uma IA",
-    "notPrivate": "O que está em Downloads e na Lixeira não é enviado.",
+    "notPrivate": "O que você escolheu em \"Downloads\" e \"Lixeira\" não é enviado.",
     "goes": "Isso vai pela internet para a IA que você consultar. Conta no uso do seu plano ou é cobrado na sua chave de API.",
     "ask": "Perguntar ao {app}",
     "asking": "O {app} está olhando sua lista",
@@ -377,8 +378,9 @@
       "other": "{n} itens removidos"
     },
     "nothing": "Nada foi excluído",
+    "partly": "Só uma parte foi removida",
     "moreInBin": "Há mais {size} na Lixeira.",
-    "inBin": "Lá, isso ainda ocupa espaço. Você pode restaurar, ou ver em \"Lixeira\" na lista e excluir definitivamente.",
+    "inBin": "Lá, isso ainda ocupa espaço. Você pode restaurar, ou escolher \"Qualquer data\", ver em \"Lixeira\" na lista e excluir definitivamente.",
     "drive": "{drive} tinha {before} livres, agora {after}",
     "all": "Tudo o que você selecionou foi removido.",
     "stopped": {

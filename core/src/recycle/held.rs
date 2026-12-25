@@ -100,6 +100,12 @@ fn entry(note: &Path) -> Result<Option<Entry>> {
         Err(error) => return gone(error),
     };
     let mut bytes = Vec::new();
+    match fs::symlink_metadata(note) {
+        Ok(own) if own.is_file() => {}
+        // Not even opened, because a link can lead to another computer.
+        Ok(_) => return Ok(None),
+        Err(error) => return gone(error),
+    }
     match File::open(note) {
         Ok(file) => file.take(LONGEST).read_to_end(&mut bytes)?,
         Err(error) => return gone(error),
@@ -155,6 +161,7 @@ impl Entry {
             new_files: projects.len() as u32,
             extras: projects,
             last_changed: Some(self.deleted),
+            newest: size.newest,
             app: None,
             keep: (!is_read).then_some(Keep::Unchecked),
             ..item(Kind::Recycled, App::Claude, &self.place, size)
@@ -180,23 +187,25 @@ pub fn note_of(place: &Path) -> Option<PathBuf> {
 
 /// Not documented, but the same since Windows 10: the number of the format, the size, the time,
 /// the length of the path, and the path. Before that the path had no length and a fixed room.
+/// Half of a note could name another place, so it has to be complete.
 fn parse(note: &[u8]) -> Option<(PathBuf, u64)> {
     let number = |at: usize| Some(u64::from_le_bytes(note.get(at..at + 8)?.try_into().ok()?));
-    let path = match number(0)? {
-        1 => note.get(24..)?,
-        2 => note.get(28..)?,
+    let (start, length) = match number(0)? {
+        1 => (24, 260),
+        2 => (28, u32::from_le_bytes(note.get(24..28)?.try_into().ok()?)),
         _ => return None,
     };
-    let units = path
-        .as_chunks()
-        .0
-        .iter()
-        .map(|unit| u16::from_le_bytes(*unit));
-    let path: Vec<_> = units.take_while(|unit| *unit != 0).collect();
-    let path = String::from_utf16(&path).ok()?;
+    let (units, half) = note.get(start..)?.as_chunks();
+    let units: Vec<_> = units.iter().map(|unit| u16::from_le_bytes(*unit)).collect();
+    let (path, rest) = units.split_at(units.iter().position(|unit| *unit == 0)?);
+    if !half.is_empty() || units.len() != length as usize || rest.iter().any(|unit| *unit != 0) {
+        return None;
+    }
+    let path = String::from_utf16(path).ok()?;
     let from = PathBuf::from(path.strip_prefix(r"\\?\").unwrap_or(&path));
     from.file_name()?;
-    Some((from, since_1970(number(16)?)?))
+    let deleted = since_1970(number(16)?)?;
+    from.is_absolute().then_some((from, deleted))
 }
 
 /// Windows counts steps of 100 nanoseconds since 1601.
@@ -207,11 +216,14 @@ fn since_1970(time: u64) -> Option<u64> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::time::{Duration, UNIX_EPOCH};
+
     use super::*;
     use crate::recycle::tests::junction;
     use crate::scan::numbered;
+    use crate::scan::tests::set_time;
 
-    const YEAR_2026: u64 = 1_782_000_000_000;
+    const DELETED: u64 = 1_782_000_000_000;
 
     /// A note as Windows writes it.
     pub(crate) fn note(from: &Path, deleted: u64) -> Vec<u8> {
@@ -229,13 +241,13 @@ pub(crate) mod tests {
     #[test]
     fn reads_both_kinds_of_notes() {
         let from = Path::new(r"C:\Users\ada\Bücher\日本 & 100%.txt");
-        let new = note(from, YEAR_2026);
-        assert_eq!(parse(&new), Some((from.into(), YEAR_2026)));
+        let new = note(from, DELETED);
+        assert_eq!(parse(&new), Some((from.into(), DELETED)));
 
         // The old kind has room for 260 letters and no length.
         let mut old = [&1u64.to_le_bytes()[..], &new[8..24], &new[28..]].concat();
         old.resize(544, 0);
-        assert_eq!(parse(&old), Some((from.into(), YEAR_2026)));
+        assert_eq!(parse(&old), Some((from.into(), DELETED)));
 
         let long = PathBuf::from(format!(r"\\?\C:\{}\a", "d".repeat(300)));
         let short = PathBuf::from(format!(r"C:\{}\a", "d".repeat(300)));
@@ -244,18 +256,34 @@ pub(crate) mod tests {
 
     #[test]
     fn guesses_nothing_from_a_broken_note() {
-        let good = note(Path::new(r"C:\a"), YEAR_2026);
-        for length in 0..28 {
+        let good = note(Path::new(r"C:\a"), DELETED);
+        for length in 0..good.len() {
             assert_eq!(parse(&good[..length]), None, "{length}");
         }
+        assert_eq!(parse(&[&good[..], &[0, 0]].concat()), None);
+        // Says that the path is shorter than it is, or longer.
+        for length in [0, 4, 6, u32::MAX] {
+            let mut note = good.clone();
+            note[24..28].copy_from_slice(&length.to_le_bytes());
+            assert_eq!(parse(&note), None, "{length}");
+        }
+        let mut split = good.clone();
+        split[30..32].fill(0);
+        assert_eq!(parse(&split), None);
+        let old = [&1u64.to_le_bytes()[..], &good[8..24], &good[28..]].concat();
+        assert_eq!(parse(&old), None);
+        let endless = [&old[..24], &[b'a', 0].repeat(260)].concat();
+        assert_eq!(parse(&endless), None);
         let other = |at: usize, byte| {
             let mut note = good.clone();
             note[at] = byte;
             parse(&note)
         };
         assert_eq!(other(0, 3), None);
-        assert_eq!(parse(&note(Path::new(r"C:\"), YEAR_2026)), None);
-        assert_eq!(parse(&note(Path::new(""), YEAR_2026)), None);
+        assert_eq!(parse(&note(Path::new(r"C:\"), DELETED)), None);
+        for path in ["", "a", r"\a", "C:a"] {
+            assert_eq!(parse(&note(Path::new(path), DELETED)), None, "{path}");
+        }
         // Before 1970.
         let mut early = good.clone();
         early[16..24].fill(0);
@@ -298,7 +326,7 @@ pub(crate) mod tests {
 
         /// Says that `$R` and this key was at `from` before.
         pub(crate) fn note(&self, key: &str, from: &str) {
-            let note = note(Path::new(from), YEAR_2026);
+            let note = note(Path::new(from), DELETED);
             self.file(&format!("$I{key}"), &note);
         }
 
@@ -328,7 +356,7 @@ pub(crate) mod tests {
             .iter()
             .map(|item| {
                 assert_eq!((item.kind, item.keep), (Kind::Recycled, None));
-                assert_eq!((item.last_changed, item.app), (Some(YEAR_2026), None));
+                assert_eq!((item.last_changed, item.app), (Some(DELETED), None));
                 let text = [&item.name, &item.project, &item.project_path];
                 (text.map(String::as_str), item.bytes, item.count)
             })
@@ -345,6 +373,27 @@ pub(crate) mod tests {
         // Something in an entry is no entry, and other folders are no bin.
         assert_eq!(again(&bin.bins, &bin.path("$REEEEEE/a")), None);
         assert_eq!(again(&Bins::default(), Path::new(&items[0].path)), None);
+    }
+
+    /// What an archive from another time zone unpacks can have a date in the future.
+    #[test]
+    fn a_date_after_the_deletion_keeps_nothing() {
+        let bin = Pretend::new();
+        bin.note("AAAAAA", r"C:\work\log");
+        bin.file("$RAAAAAA", b"x");
+        let later = UNIX_EPOCH + Duration::from_millis(DELETED + 1000);
+        set_time(&bin.path("$RAAAAAA"), later);
+        assert_eq!(bin.items()[0].keep, None);
+    }
+
+    /// A link could lead to another computer.
+    #[test]
+    fn a_link_is_no_note() {
+        let bin = Pretend::new();
+        let outside = tempfile::tempdir().unwrap();
+        junction(&bin.path("$IAAAAAA"), outside.path());
+        bin.file("$RAAAAAA", b"x");
+        assert_eq!(bin.items(), []);
     }
 
     #[test]

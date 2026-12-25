@@ -169,7 +169,7 @@
   "item": {
     "changed": "Zuletzt {when} geändert",
     "projectChanged": "Projekt zuletzt {when} geändert",
-    "deleted": "{when} gelöscht",
+    "deleted": "Gelöscht: {when}",
     "inCopy": "In der Kopie „{copy}“",
     "madeBy": "Angelegt von {app}",
     "quoted": "„{name}“",
@@ -218,6 +218,7 @@
     "changed": "Hat sich nach dem Scan geändert und wurde deshalb nicht gelöscht. Scanne neu, um den aktuellen Stand zu sehen.",
     "inUse": "Ein Programm hat eine Datei darin geöffnet. Schließe das Programm und versuche es erneut.",
     "binFull": "Im Papierkorb ist dafür kein Platz. Lösche in der Liste unter „Papierkorb“, was du nicht brauchst, und versuche es dann erneut.",
+    "tooBig": "Es ist zu groß für den Papierkorb dieses Laufwerks, daher bleibt es sicherheitshalber hier.",
     "noBin": "Der Papierkorb ist für dieses Laufwerk ausgeschaltet oder nicht nutzbar, daher bleibt es sicherheitshalber hier.",
     "refused": "Git wollte das nicht entfernen, deshalb bleibt es.",
     "failed": "Etwas ist schiefgegangen. Ein Teil davon ist vielleicht schon weg."
@@ -266,7 +267,7 @@
       "other": "{n} Ordner mit Paketen und Build-Dateien"
     },
     "toBin": "Kommt in den Papierkorb",
-    "restore": "Du kannst diese Elemente wiederherstellen, bis du den Papierkorb leerst. Erst dann wird der Platz frei.",
+    "restore": "Du kannst diese Elemente wiederherstellen, solange sie im Papierkorb sind. Der Platz wird erst frei, wenn sie nicht mehr dort sind.",
     "copies": {
       "one": "{n} Projektkopie",
       "other": "{n} Projektkopien"
@@ -314,7 +315,7 @@
     "full": "Gründliche Prüfung",
     "fullAbout": "Schickt auch Commit-Nachrichten und den Inhalt der Dateien, die verloren gehen würden. Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, bleiben außen vor, aber ByteBroom kann dabei eine übersehen.",
     "open": "Eine KI fragen",
-    "notPrivate": "Was in Downloads und im Papierkorb liegt, wird nicht gesendet.",
+    "notPrivate": "Was du unter „Downloads“ und „Papierkorb“ ausgewählt hast, wird nicht gesendet.",
     "goes": "Das geht online an die KI, die du fragst. Es wird dort auf deinen Tarif angerechnet oder über deinen API-Schlüssel abgerechnet.",
     "ask": "{app} fragen",
     "asking": "{app} sieht sich deine Liste an",
@@ -377,8 +378,9 @@
       "other": "{n} Elemente aufgeräumt"
     },
     "nothing": "Es wurde nichts gelöscht",
+    "partly": "Nur ein Teil ist weg",
     "moreInBin": "Weitere {size} liegen im Papierkorb.",
-    "inBin": "Dort belegt es noch Platz. Du kannst es wiederherstellen oder es dir in der Liste unter „Papierkorb“ ansehen und endgültig löschen.",
+    "inBin": "Dort belegt es noch Platz. Du kannst es wiederherstellen. Oder wähle „Jedes Alter“, sieh es dir in der Liste unter „Papierkorb“ an und lösche es endgültig.",
     "drive": "{drive} vorher {before} frei, jetzt {after}",
     "all": "Alles, was du ausgewählt hast, ist aufgeräumt.",
     "stopped": {

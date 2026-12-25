@@ -102,7 +102,7 @@ const download = (name: string, project: 'installers' | 'archives' | 'other', by
     projectPath: '',
     path: `C:\\Users\\sam\\Downloads\\${name}`,
     count: 1,
-    newFiles: Number(project === 'other'),
+    newFiles: Number(project !== 'installers'),
     lastChanged: Date.now() - days * DAY,
     projectChanged: null,
     ...more,

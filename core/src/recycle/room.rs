@@ -48,10 +48,13 @@ pub(super) fn decide(
     let limit = limit(settings);
     // Windows may count a little more than the scan did.
     let margin = limit / 20;
-    if held.saturating_add(bytes).saturating_add(margin) <= limit {
-        Ok(())
-    } else {
+    let needed = bytes.saturating_add(margin);
+    if needed > limit {
+        Err(NotMoved::TooBig)
+    } else if held.saturating_add(needed) > limit {
         Err(NotMoved::Full)
+    } else {
+        Ok(())
     }
 }
 

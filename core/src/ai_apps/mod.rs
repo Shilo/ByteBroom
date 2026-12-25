@@ -68,7 +68,8 @@ pub struct Known {
 impl Known {
     /// What there is to know about one folder or file, without a whole scan.
     fn around(path: &Path) -> Known {
-        let tree = Tree::walk(&[path.to_path_buf()], &AtomicUsize::new(0));
+        let folder = path.is_dir().then(|| path.to_path_buf());
+        let tree = Tree::walk(folder.as_slice(), &AtomicUsize::new(0));
         let above = path.ancestors().skip(1).filter(|f| is_repository(f));
         Known {
             checkouts: above
@@ -154,6 +155,7 @@ pub(crate) fn item(kind: Kind, app: App, path: &Path, size: &Size) -> Item {
         extras: Vec::new(),
         last_changed: size.newest,
         project_changed: None,
+        newest: None,
         app: Some(app),
         keep: None,
     }

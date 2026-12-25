@@ -68,6 +68,8 @@ pub enum Keep {
     InUse,
     /// Found while cleaning: the Recycle Bin cannot take it without losing something.
     BinFull,
+    /// Found while cleaning: it does not even fit in an empty Recycle Bin.
+    TooBig,
     /// Found while cleaning: this drive has no Recycle Bin that can take it.
     NoBin,
     /// Found while cleaning: Git did not agree to remove it.
@@ -100,8 +102,8 @@ pub struct Item {
     pub count: u32,
     /// Files that may exist nowhere else, so a person has to choose the item by itself. In a copy:
     /// files that nobody added to Git or told it to ignore. In packages: what no tool can make
-    /// again, such as finished releases. In Downloads: all but installers and archives. In the
-    /// Recycle Bin: Git projects.
+    /// again, such as finished releases. In Downloads: all but installers. In the Recycle Bin: Git
+    /// projects.
     pub new_files: u32,
     /// For copies the files Git does not have, new ones first, and never more than a person would
     /// read. For packages and in the Recycle Bin all new ones. Relative to `path`, names only, never contents.
@@ -111,6 +113,10 @@ pub struct Item {
     /// For packages: when anything in their checkout last changed, all its packages included.
     /// They stay as old as their installation, also in a project that somebody runs every day.
     pub project_changed: Option<u64>,
+    /// In the Recycle Bin: the newest date in it, which `last_changed` does not say there. Only
+    /// shows whether it is still the same, so the window does not get it.
+    #[serde(skip)]
+    pub newest: Option<u64>,
     pub app: Option<App>,
     /// `None` means it can be cleaned.
     pub keep: Option<Keep>,
@@ -149,10 +155,11 @@ pub enum Event {
 pub enum CleanEvent {
     /// One item is finished: gone, or kept with the reason.
     Cleaned { result: Cleaned },
-    /// Free space after the cleanup, and what is in the Recycle Bin now.
+    /// Free space after the cleanup, and what is in the Recycle Bin now. `None` if that could not
+    /// be read.
     Done {
         drives: Vec<Drive>,
-        recycled: Vec<Item>,
+        recycled: Option<Vec<Item>>,
     },
 }
 

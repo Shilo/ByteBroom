@@ -1,6 +1,6 @@
 //! What is in the Downloads folder. No AI app made it, and nothing shows that a person does not
 //! need it any more. So it only ever goes to the Recycle Bin, and only what can usually be
-//! downloaded or unpacked again can be chosen by group.
+//! downloaded again can be chosen by group.
 
 use std::collections::HashSet;
 use std::ffi::OsString;
@@ -14,10 +14,10 @@ use windows::Win32::UI::Shell::{FOLDERID_Downloads, KF_FLAG_DONT_VERIFY, SHGetKn
 use super::{Found, Known, Places, busy_or_unchecked, for_each, inside, item, name, real, same};
 use crate::model::{App, Item, Keep, Kind};
 use crate::recycle::text_of;
-use crate::walk::{Size, drives, is_only_online, measure};
+use crate::walk::{Size, drives, is_only_online, visit_files};
 
-const INSTALLERS: [&str; 6] = ["exe", "msi", "msix", "msixbundle", "appx", "appxbundle"];
-const ARCHIVES: [&str; 7] = ["zip", "7z", "rar", "tar", "gz", "tgz", "xz"];
+const PROGRAM_ENDS: [&str; 6] = ["exe", "msi", "msix", "msixbundle", "appx", "appxbundle"];
+const ARCHIVE_ENDS: [&str; 7] = ["zip", "7z", "rar", "tar", "gz", "tgz", "xz"];
 
 /// Where a browser puts files if nobody told it otherwise. `None` if that is no place to clean.
 pub fn folder_of_this_user(home: &Path) -> Option<PathBuf> {
@@ -83,8 +83,11 @@ fn download(path: &Path, meta: &Metadata, home: &Path, known: &Known) -> Option<
     if meta.is_symlink() || meta.file_attributes() & HIDDEN_OR_SYSTEM != 0 || known.counts(path) {
         return None;
     }
+    let mut is_partly_online = false;
     let size = if meta.is_dir() {
-        measure(path, &HashSet::new())
+        visit_files(path, &HashSet::new(), |file| {
+            is_partly_online |= file.metadata().is_ok_and(|meta| is_only_online(&meta));
+        })
     } else {
         let mut size = Size::default();
         size.add_file(meta);
@@ -96,33 +99,32 @@ fn download(path: &Path, meta: &Metadata, home: &Path, known: &Known) -> Option<
     let keep = if known.is_in_project(path, home) || known.has_checkout_in(path) {
         Some(Keep::InnerProject)
     } else {
-        busy_or_unchecked(&size)
+        // Its size leaves those files out, and what is deleted here can go from the cloud too.
+        busy_or_unchecked(&size).or(is_partly_online.then_some(Keep::Unchecked))
     };
     let group = group_of(path, meta);
     Some(Item {
         project: group.into(),
-        // It may be the only copy, and only the person can know that.
-        new_files: if group == OTHER { size.files } else { 0 },
+        // It may be the only copy, also what is packed in an archive.
+        new_files: if group == INSTALLERS { 0 } else { size.files },
         app: None,
         keep,
         ..item(Kind::Downloads, App::Claude, path, &size)
     })
 }
 
-const OTHER: &str = "other";
+const INSTALLERS: &str = "installers";
 
 /// The window has a name for each of these.
 fn group_of(path: &Path, meta: &Metadata) -> &'static str {
     let end = name(path).to_ascii_lowercase();
     let end = end.rsplit_once('.').map_or("", |(_, end)| end);
-    if meta.is_dir() {
-        OTHER
-    } else if INSTALLERS.contains(&end) {
-        "installers"
-    } else if ARCHIVES.contains(&end) {
+    if meta.is_file() && PROGRAM_ENDS.contains(&end) {
+        INSTALLERS
+    } else if meta.is_file() && ARCHIVE_ENDS.contains(&end) {
         "archives"
     } else {
-        OTHER
+        "other"
     }
 }
 
@@ -143,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn only_what_can_usually_be_downloaded_again_needs_no_look() {
+    fn only_installers_need_no_look() {
         let home = Home::new();
         for (path, bytes) in [
             ("Setup.EXE", 10),
@@ -175,7 +177,7 @@ mod tests {
                 row("letter.pdf", "other", 30, 1, 1),
                 row("no-end", "other", 40, 1, 1),
                 row("old.zip.exe", "other", 110, 2, 2),
-                row("photos.zip", "archives", 20, 1, 0),
+                row("photos.zip", "archives", 20, 1, 1),
             ]
         );
     }

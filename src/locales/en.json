@@ -176,6 +176,7 @@
     "changed": "It changed after the scan, so it was kept. Scan again to see it as it is now.",
     "inUse": "A program has a file in it open. Close the program and try again.",
     "binFull": "The Recycle Bin has no room for it. Delete what you do not need under \"Recycle Bin\" in the list, then try again.",
+    "tooBig": "It is too big for the Recycle Bin of this drive, so it stays to be safe.",
     "noBin": "The Recycle Bin is turned off for this drive or cannot be used, so it stays to be safe.",
     "refused": "Git would not remove it, so it stays.",
     "failed": "Something went wrong. Part of it may already be gone."
@@ -212,7 +213,7 @@
       "other": "{n} folders with packages and build files"
     },
     "toBin": "Will go to the Recycle Bin",
-    "restore": "You can restore them until you empty the bin. Only then is the space free.",
+    "restore": "You can restore them as long as they are in the bin. The space is free only after they leave it.",
     "copies": { "one": "{n} project copy", "other": "{n} project copies" },
     "temp": { "one": "{n} temporary item", "other": "{n} temporary items" },
     "downloads": {
@@ -248,7 +249,7 @@
     "full": "Full review",
     "fullAbout": "Also sends commit messages and what is in the files that would be lost. Files that seem to hold passwords or keys are left out, but this check can miss one.",
     "open": "Ask an AI",
-    "notPrivate": "What is in Downloads and the Recycle Bin is not sent.",
+    "notPrivate": "What you chose under \"Downloads\" and \"Recycle Bin\" is not sent.",
     "goes": "This goes online to the AI you ask. It counts toward your plan there, or is billed to your API key.",
     "ask": "Ask {app}",
     "asking": "{app} is looking at your list",
@@ -284,8 +285,9 @@
     "binned": "{size} moved to the Recycle Bin",
     "count": { "one": "{n} item cleaned up", "other": "{n} items cleaned up" },
     "nothing": "Nothing was deleted",
+    "partly": "Only a part is gone",
     "moreInBin": "{size} more is in the Recycle Bin.",
-    "inBin": "It still takes up space there. You can restore it, or look at it under \"Recycle Bin\" in the list and delete it for good.",
+    "inBin": "It still takes up space there. You can restore it, or choose \"Any age\", look at it under \"Recycle Bin\" in the list, and delete it for good.",
     "drive": "{drive} had {before} free, now {after}",
     "all": "Everything you chose is cleaned up.",
     "stopped": {

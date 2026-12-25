@@ -48,9 +48,11 @@ pub fn run_in(items: Vec<Item>, places: &Places, bin: &dyn Bin, stop: &AtomicBoo
     if empties_bin {
         recycle::refresh_icon();
     }
+    let now = held::found(&places.bins);
+    let is_read = |bin| !now.unreadable.contains(bin);
     report(CleanEvent::Done {
         drives: drives::free_space(),
-        recycled: scan::numbered(held::found(&places.bins).items),
+        recycled: (places.bins.folders.iter().all(is_read)).then(|| scan::numbered(now.items)),
     });
 }
 
@@ -128,6 +130,7 @@ impl From<NotMoved> for Stays {
     fn from(reason: NotMoved) -> Stays {
         match reason {
             NotMoved::Full => Keep::BinFull,
+            NotMoved::TooBig => Keep::TooBig,
             NotMoved::InUse => Keep::InUse,
             NotMoved::NoBin => Keep::NoBin,
             NotMoved::Failed => Keep::Failed,
@@ -309,9 +312,15 @@ impl<'a> Cleaner<'a> {
     fn download(&self, item: &Item) -> Outcome {
         let path = Path::new(&item.path);
         check_in_place(path)?;
-        check_same(item, ai_apps::download_again(self.places, path).as_ref())?;
         check_nothing_runs(path)?;
         self.bin.check_room(path, item.bytes)?;
+        // Last, because the others can take a while.
+        let now = ai_apps::download_again(self.places, path);
+        check_same(item, now.as_ref())?;
+        // Such as a folder in the place of an archive.
+        if now.is_none_or(|now| now.project != item.project) {
+            return Err(Keep::Changed.into());
+        }
         self.move_to_bin(path, item)
     }
 
@@ -320,14 +329,18 @@ impl<'a> Cleaner<'a> {
     fn recycled(&self, item: &Item) -> Outcome {
         let place = Path::new(&item.path);
         check_in_place(place)?;
+        let is_folder = place.is_dir();
+        if is_folder {
+            check_unused(place)?;
+        }
+        // Last, because the others can take a while.
         let now = held::again(&self.places.bins, place);
         check_same(item, now.as_ref())?;
         let known = |item: &Item| (item.project_path.clone(), item.name.clone());
         if now.as_ref().map(known) != Some(known(item)) {
             return Err(Keep::Changed.into());
         }
-        let gone = if place.is_dir() {
-            check_unused(place)?;
+        let gone = if is_folder {
             delete_for_good(place)?
         } else {
             fs::remove_file(long(place))?;
@@ -412,6 +425,7 @@ fn check_same(item: &Item, now: Option<&Item>) -> Result<(), Stays> {
             item.new_files,
             item.extras.clone(),
             item.last_changed,
+            item.newest,
         )
     };
     match now.keep {

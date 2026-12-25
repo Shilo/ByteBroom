@@ -33,10 +33,18 @@ fn settings() -> Settings {
 #[test]
 fn takes_only_what_fits_with_a_margin() {
     assert_eq!(decide(settings(), 0, 950 * MB), Ok(()));
-    assert_eq!(decide(settings(), 0, 950 * MB + 1), Err(NotMoved::Full));
+    assert_eq!(decide(settings(), 1, 950 * MB), Err(NotMoved::Full));
     assert_eq!(decide(settings(), 900 * MB, 50 * MB), Ok(()));
     assert_eq!(decide(settings(), 900 * MB, 51 * MB), Err(NotMoved::Full));
-    assert_eq!(decide(settings(), 0, u64::MAX), Err(NotMoved::Full));
+    assert_eq!(decide(settings(), u64::MAX, 1), Err(NotMoved::Full));
+    // Making room in the bin would not help, so nobody may be told to do that.
+    for held in [0, 900 * MB] {
+        assert_eq!(
+            decide(settings(), held, 950 * MB + 1),
+            Err(NotMoved::TooBig)
+        );
+        assert_eq!(decide(settings(), held, u64::MAX), Err(NotMoved::TooBig));
+    }
 }
 
 #[test]
@@ -56,7 +64,7 @@ fn a_missing_limit_is_a_twentieth_of_the_drive() {
         ..settings()
     };
     assert_eq!(decide(missing, 0, 4 * GB), Ok(()));
-    assert_eq!(decide(missing, 0, 5 * GB), Err(NotMoved::Full));
+    assert_eq!(decide(missing, 0, 5 * GB), Err(NotMoved::TooBig));
 }
 
 #[test]
@@ -66,16 +74,16 @@ fn a_policy_can_only_lower_the_limit() {
         max_percent: Some(percent),
         ..settings()
     };
-    assert_eq!(decide(policy(1), 0, 2 * GB), Err(NotMoved::Full));
+    assert_eq!(decide(policy(1), 0, 2 * GB), Err(NotMoved::TooBig));
     assert_eq!(decide(policy(100), 0, 2 * GB), Ok(()));
-    assert_eq!(decide(policy(100), 0, 5 * GB), Err(NotMoved::Full));
+    assert_eq!(decide(policy(100), 0, 5 * GB), Err(NotMoved::TooBig));
 }
 
 #[test]
 fn the_room_follows_the_size() {
     let dir = tempfile::tempdir().unwrap();
     let room = |folder: &Path, bytes| RecycleBin.check_room(folder, bytes);
-    assert_eq!(room(dir.path(), u64::MAX), Err(NotMoved::Full));
+    assert_eq!(room(dir.path(), u64::MAX), Err(NotMoved::TooBig));
     assert_eq!(room(&dir.path().join("missing"), 0), Err(NotMoved::Failed));
 }
 
@@ -457,8 +465,9 @@ fn lists_what_windows_lists_and_makes_room_by_deleting_it() {
     assert_eq!(RecycleBin.take(&folder, bytes), Ok(()));
 
     let all = Bins::of_this_user();
-    let mut ours: Vec<_> = held::found(&all)
-        .items
+    let found = held::found(&all).items;
+    let kept = found.iter().filter(|item| item.keep.is_some()).count();
+    let mut ours: Vec<_> = found
         .iter()
         .map(|item| Entry {
             from: Path::new(&item.project_path).join(&item.name),
@@ -468,7 +477,8 @@ fn lists_what_windows_lists_and_makes_room_by_deleting_it() {
     ours.sort();
     let theirs = entries();
     // No names, because those of the owner are private.
-    println!("{} entries, Windows shows {}", ours.len(), theirs.len());
+    let (own, shown) = (ours.len(), theirs.len());
+    println!("{own} entries, {kept} of them have to stay, Windows shows {shown}");
     assert!(ours == theirs);
 
     let places = Places {

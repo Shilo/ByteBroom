@@ -359,6 +359,7 @@ fn read(task: Task, watch: &Watch, next: &mut Vec<Task>) -> Found {
         folders.retain(|name| !SKIPPED.iter().any(|skip| name.eq_ignore_ascii_case(skip)));
         own.bytes -= memory;
     }
+    project_files.extend(packages::unity_project(&folders).map(String::from));
     let package = packages::can_be_made_again(&task.name, &task.beside, &project_files);
     next.extend(folders.into_iter().map(|name| Task {
         id: watch.next_id(),

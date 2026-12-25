@@ -633,6 +633,27 @@ fn finds_packages_in_a_normal_project() {
 }
 
 #[test]
+fn finds_the_library_of_a_unity_project_and_nothing_beside_it() {
+    let lab = Lab::new();
+    lab.write(
+        "app/.gitignore",
+        "[Ll]ibrary/\nUserSettings/\nTemp/\n.godot/\n",
+    );
+    lab.write("app/Assets/player.cs", "code");
+    lab.write("app/ProjectSettings/ProjectVersion.txt", "6000.0");
+    lab.write("app/Library/ArtifactDB", "x");
+    lab.write("app/Library/PackageCache/a/a.cs", "x");
+    lab.write("app/UserSettings/Layouts/a", "x");
+    lab.write("app/Temp/__Backupscenes/0.backup", "x");
+    // The same name in a project of another kind, and Godot's folder, which keeps passwords.
+    lab.write("app/mac/Library/ArtifactDB", "x");
+    lab.write("app/game/project.godot", "x");
+    lab.write("app/game/.godot/export_credentials.cfg", "x");
+    lab.commit("app");
+    assert_eq!(lab.packages(), ["Library"]);
+}
+
+#[test]
 fn finds_packages_inside_another_ignored_folder() {
     let lab = Lab::new();
     lab.write("app/scratch/try/package.json", "{}");

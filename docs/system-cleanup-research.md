@@ -27,7 +27,7 @@ Ranked by how often it happens and how much it wastes.
 | 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
 | 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see below |
-| 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, at least 1 GB of it in caches that Git ignores (P) | The engine keeps them for speed | Leaves out for now, see [below](#looked-at-again-december-25-2026) |
+| 6 | Folders of game engines (Unity `Library`, Godot `.godot`) | 13.7 GB here, at least 1 GB of it in caches that Git ignores (P) | The engine keeps them for speed | **Cleans** `Library` as a build folder, and leaves out `.godot`, see [below](#looked-at-again-december-25-2026) |
 | 7 | Watchers in Git Bash (`tail`, `grep`, `sleep`) | Many, but a few MB each (P) | Git Bash hides them from Windows | Leaves out: no safe sign, little to win |
 | 8 | Frozen `git` programs | Mostly invisible, 40 to 50 a day on one PC (R) | A time limit stops only the starter (R) | Leaves out: needs more proof |
 | 9 | Memory that Windows itself holds after thousands of short programs | 11 to 53 GB (R), none here (P) | Errors in Windows (R) | Leaves out: only a restart helps |
@@ -105,9 +105,9 @@ The two worst piles very likely had one cause. (G) Windows puts the setting `__C
 
 ## Looked at again, December 25, 2026
 
-Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twice. ByteBroom does neither.
+Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twice. ByteBroom does neither, except for `Library`: later that day the owner approved it, for [these reasons](research-spike.md#where-the-space-goes-december-25-2026).
 
-**Folders of game engines.** They cannot be cleaned whole like `node_modules`:
+**Folders of game engines.** `.godot` cannot be cleaned whole like `node_modules`:
 
 - **Godot:** 566 `.godot` folders held 4 GB. 48 of them hold `export_credentials.cfg` (P), where Godot keeps [passwords and keys for exports](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html). 7 hold names that are not on our list of what Godot makes. In one copy that Codex made, these are 0.4 GB of tests, pictures, and whole projects. (P)
 - Without `.godot/imported`, a small test project did not load its pictures until Godot 4.7.2 imported them again. Then files with the same names were back, and its import settings had not changed. Deleting all of `.godot` also lost the credentials. (P)
@@ -124,12 +124,11 @@ Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twic
 
 ## Later, not built
 
-1. Unity `PackageCache`, if a test with a real Unity shows how to tell edited packages apart. Then the caches of Unity and Godot above are worth it too.
-2. Half-finished Git files. They need their own rule, because Git may still be writing them.
-3. When a folder stays because a program uses it, name the leftover program.
-4. Old versions of Codex Desktop, 5.7 GB in 12 days here. (P)
-5. Windows ran out of network ports 41 times in 21 days here. (P) The cause is unknown.
-6. Jobs of closed chats, if a real one turns up that uses much of the processor.
+1. Half-finished Git files. They need their own rule, because Git may still be writing them.
+2. When a folder stays because a program uses it, name the leftover program.
+3. Old versions of Codex Desktop, 5.7 GB in 12 days here. (P)
+4. Windows ran out of network ports 41 times in 21 days here. (P) The cause is unknown.
+5. Jobs of closed chats, if a real one turns up that uses much of the processor.
 
 ## Known risks
 

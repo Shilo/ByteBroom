@@ -2121,6 +2121,39 @@ fn finished_releases_in_build_folders_wait_for_a_look() {
 }
 
 #[test]
+fn a_unity_library_goes_unless_it_holds_what_a_published_app_needs() {
+    let lab = Lab::new();
+    let mapping =
+        "Bee/Android/Prj/IL2CPP/Gradle/launcher/build/outputs/mapping/release/mapping.txt";
+    for project in ["game", "published"] {
+        lab.project(project);
+        lab.write(&format!("{project}/.gitignore"), "Library/\n");
+        lab.write(&format!("{project}/Assets/player.cs"), "code");
+        lab.write(&format!("{project}/ProjectSettings/a.asset"), "x");
+        lab.commit(project);
+        lab.write(&format!("{project}/Library/ArtifactDB"), "x");
+        lab.write(&format!("{project}/Library/Artifacts/00/a"), "x");
+        let gradle = mapping.split("build/").next().unwrap();
+        lab.write(&format!("{project}/Library/{gradle}build.gradle"), "");
+    }
+    lab.write(&format!("published/Library/{mapping}"), "x");
+    let items = of(&lab.aged(), Kind::Packages);
+    let of_project = |name: &str| items.iter().find(|item| item.project == name).unwrap();
+    assert_eq!(items.len(), 2);
+    let published = of_project("published");
+    assert_eq!(
+        (published.new_files, &published.extras),
+        (1, &vec![mapping.to_owned()])
+    );
+    let game = of_project("game");
+    assert_eq!((&*game.name, game.new_files), ("Library", 0));
+
+    assert_eq!(lab.clean_one(game, &FakeBin::new()).keep, None);
+    assert!(!lab.path("game/Library").exists());
+    assert!(lab.path("game/Assets/player.cs").exists());
+}
+
+#[test]
 fn a_release_that_appears_while_others_are_deleted_stays() {
     let lab = Lab::new();
     lab.write("app/.gitignore", "build/\nnode_modules/\n");

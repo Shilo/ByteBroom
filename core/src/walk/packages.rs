@@ -1,10 +1,10 @@
 //! Which folder names mean "a tool can make this again", and the file that proves it.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 /// Project files worth remembering while a folder is read.
-const EXACT: [&str; 11] = [
+const EXACT: [&str; 12] = [
     "package.json",
     "Cargo.toml",
     "pom.xml",
@@ -16,6 +16,7 @@ const EXACT: [&str; 11] = [
     "settings.gradle.kts",
     "pubspec.yaml",
     VENV_PROOF,
+    UNITY_PROOF,
 ];
 /// Parts of a path in build output that lead to what no tool can make again.
 const OWN: [&str; 4] = [
@@ -40,6 +41,10 @@ const INSTALLERS: [&str; 10] = [
     ".appimage",
 ];
 const DOTNET: [&str; 3] = [".csproj", ".fsproj", ".vbproj"];
+/// Every Unity project has both. A program for the Mac can have a `Library` too.
+const UNITY_FOLDERS: [&str; 2] = ["Assets", "ProjectSettings"];
+/// Where Unity notes what it made from the files in `Assets`.
+const UNITY_PROOF: &str = "ArtifactDB";
 /// Python writes this into every virtual environment it makes.
 const VENV_PROOF: &str = "pyvenv.cfg";
 /// What Python, pip, uv, Poetry, and virtualenv put directly into an environment.
@@ -64,8 +69,15 @@ pub fn is_project_file(name: &OsStr) -> bool {
         || DOTNET.iter().any(|end| ends_with(name, end))
 }
 
+/// What stands for a Unity project in the list of project files, because folders prove it.
+pub fn unity_project(folders: &[OsString]) -> Option<&'static str> {
+    let has = |name: &&str| folders.iter().any(|own| own.eq_ignore_ascii_case(name));
+    UNITY_FOLDERS.iter().all(has).then_some(UNITY_FOLDERS[1])
+}
+
 /// Whether a folder can be made again, judged by the project files beside it and inside it.
 ///
+/// Godot's `.godot` is missing on purpose: it keeps the passwords for exports there.
 /// `dist` is missing on purpose: people keep finished releases there. So is `bin`: a .NET program
 /// keeps its data beside itself when it only gives a file name.
 pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -> bool {
@@ -83,6 +95,7 @@ pub fn can_be_made_again(folder: &OsStr, beside: &[String], inside: &[String]) -
             .any(|file| DOTNET.iter().any(|end| ends_with(OsStr::new(file), end))),
         Some("build") => next_to(&["build.gradle", "build.gradle.kts", "pubspec.yaml"]),
         Some(".dart_tool") => next_to(&["pubspec.yaml"]),
+        Some("library") => next_to(&[UNITY_FOLDERS[1]]) && has(inside, UNITY_PROOF),
         Some(".gradle") => next_to(&[
             "build.gradle",
             "build.gradle.kts",
@@ -110,7 +123,8 @@ pub fn is_part_of_program(folder: &Path) -> bool {
 /// Whether a folder like this can hold files that no tool can make again.
 pub fn may_hold_own(package: &OsStr) -> bool {
     is_environment(package)
-        || ["build", "target", ".dart_tool"]
+        // Unity builds for Android in its `Library`.
+        || ["build", "target", ".dart_tool", "library"]
             .iter()
             .any(|name| package.eq_ignore_ascii_case(name))
 }
@@ -148,7 +162,8 @@ pub fn is_proof(file: &OsStr) -> u8 {
     if file.eq_ignore_ascii_case(".gitignore") {
         2
     } else {
-        u8::from(file.eq_ignore_ascii_case(VENV_PROOF))
+        let proves = |name: &&str| file.eq_ignore_ascii_case(name);
+        u8::from([VENV_PROOF, UNITY_PROOF].iter().any(proves))
     }
 }
 
@@ -204,6 +219,9 @@ mod tests {
         ] {
             assert!(own("build", file), "{file}");
         }
+        let of_unity = "Bee/Android/Prj/IL2CPP/Gradle/launcher/build/outputs/mapping/release/a.txt";
+        assert!(own("Library", of_unity));
+        assert!(!own("Library", "PackageCache/com.unity.a/a.dll"));
         assert!(own("target", "release/bundle/nsis/setup.exe"));
         assert!(own("target", "wix/app-1.0.0.msi"));
         assert!(own("target", "release/DebuggerPro.msi"));
@@ -231,6 +249,18 @@ mod tests {
             assert!(!own("target", file), "{file}");
         }
         assert!(!own("node_modules", "outputs/mapping/a"));
+    }
+
+    #[test]
+    fn a_unity_library_needs_the_project_around_it_and_what_unity_wrote() {
+        let folders = |names: &[&str]| names.iter().map(OsString::from).collect::<Vec<_>>();
+        let project = unity_project(&folders(&["Library", "assets", "ProjectSettings"])).unwrap();
+        assert!(check("Library", project, "ArtifactDB"));
+        assert!(!check("Library", project, ""));
+        assert!(!check("Library", "package.json", "ArtifactDB"));
+        assert!(!check("UserSettings", project, "ArtifactDB"));
+        assert_eq!(unity_project(&folders(&["Library", "Assets"])), None);
+        assert!(!check(".godot", "project.godot", ""));
     }
 
     #[test]

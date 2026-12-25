@@ -1,0 +1,95 @@
+{
+  "whatIf": {
+    "title": "What if something was not saved?",
+    "legend": "Choose a situation",
+    "saved": "All work saved in Git",
+    "edit": "One edit not saved in Git",
+    "newFile": "One file never added to Git",
+    "busy": "A file changed 3 minutes ago",
+    "packagesStillGo": "You can remove these packages and keep the project copy."
+  },
+  "review": {
+    "morePackages": {
+      "one": "Show {n} more package",
+      "other": "Show {n} more packages"
+    },
+    "example": "This is our folder. ByteBroom starts with items that have not changed for 30 days. Choose {anyAge} to see recent builds. Folders with recent activity still stay."
+  },
+  "window": {
+    "title": "See the ByteBroom window",
+    "note": "Invented sample data. The preview cannot scan or delete your files.",
+    "open": "Open the window",
+    "close": "Close the window",
+    "frame": "ByteBroom preview with invented sample data",
+    "picture": "The ByteBroom window shows cleanup choices and their sizes."
+  },
+  "page": {
+    "title": "ByteBroom: sweep away dev trash",
+    "description": "Sweep away dev trash and turn wasted bytes into free space. ByteBroom finds what AI coding tools leave on your Windows PC and deletes only what you confirm.",
+    "preview": "The ByteBroom logo beside a broom that pushes a pile of violet blocks",
+    "skip": "Skip to the page"
+  },
+  "bar": {
+    "language": "Language",
+    "automatic": "Automatic",
+    "onlyOne": "Only the language you pick is downloaded.",
+    "theme": "Colors",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "start": {
+    "title": "Sweep away dev trash and turn wasted bytes into free space.",
+    "about": "AI coding tools leave packages, project copies, and temporary files on your disk. ByteBroom finds them, tells you what each one is, and deletes only what you confirm.",
+    "download": "Download for Windows",
+    "note": "Free and open source. For Windows 11, about {installer}.",
+    "share": "Share link",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "notCopied": "The link could not be copied.",
+    "phone": "ByteBroom runs on Windows 11. Open this page on your PC."
+  },
+  "mess": {
+    "title": "This page takes {page}. The folder it was made in takes {folder}.",
+    "about": "AI coding tools made this page. This is what they left, to scale: a full block is {block}.",
+    "picture": "A drawing to scale. A broom stands at a heap of blocks: {packages} of packages and {copy} for the project copy. One small block stands apart. It is this page.",
+    "page": "This page",
+    "pageFate": "Stays on its Git branch.",
+    "copy": "The project copy",
+    "copyFate": "Its files go to the Recycle Bin.",
+    "packages": "Packages",
+    "packagesFate": "Gone for good. Your tools can download them again.",
+    "try": "Try it on this heap.",
+    "putBack": "Put it back",
+    "drawing": "Only in this drawing. Nothing on your PC changed."
+  },
+  "finds": {
+    "title": "What it finds, and what happens to it",
+    "about": "ByteBroom starts with what has not changed for 30 days. You tick what can go. What it is not sure about stays, and it tells you why.",
+    "packages": "Folders such as node_modules and target, but only if Git ignores them and a matching project file is beside them.",
+    "chats": "Deleting chats is planned.",
+    "programs": "For example, hidden test browsers and local servers. You choose which ones to stop.",
+    "memory": "Frees memory"
+  },
+  "before": {
+    "title": "Before you install",
+    "askTitle": "You confirm every cleanup",
+    "ask": "Nothing is deleted or stopped until you confirm. Then ByteBroom checks each item once more. If it finds a change, the item stays.",
+    "binTitle": "The Recycle Bin still takes space",
+    "bin": "You can restore files from there until you empty the bin. Only then is the space free. Packages skip the bin and are gone for good.",
+    "aiTitle": "AI only advises",
+    "ai": "A second opinion is optional. The AI you choose can never delete anything.",
+    "quick": "Sends names of projects, folders, files, and branches, plus each item's type, size, last change, and number of files.",
+    "full": "Also sends commit messages and the text of files that would be lost, but only the beginning of long ones. For files that seem to hold passwords or keys, it sends the name and size, not the text. This check can miss one.",
+    "onlineTitle": "When it goes online",
+    "online": "When it starts, ByteBroom asks GitHub for the newest version, and it keeps the answer for a day. It sends nothing about your files, but GitHub sees your IP address, as every website does. Otherwise it goes online only when you ask an AI or open a web page.",
+    "signTitle": "Windows may show a warning",
+    "sign": "The installer is not signed, so Windows may stop it at first. If you trust it, choose “More info”, then “Run anyway”. You can also read the code and build it yourself."
+  },
+  "end": {
+    "title": "What did your tools leave behind?",
+    "about": "A scan changes none of your files. You decide what goes.",
+    "code": "Source code",
+    "terms": "Terms & privacy",
+    "license": "MIT license"
+  }
+}

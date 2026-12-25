@@ -1,0 +1,1063 @@
+@font-face {
+  font-family: Nunito;
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Nunito;
+  src: url('/fonts/nunito-latin-ext.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The colors have the names and values of the app's window, plus the wall and the floor of this page. */
+:root {
+  color-scheme: light dark;
+  --wall: light-dark(#f3f1fa, #151419);
+  --floor: light-dark(#e3ddf6, #1f1c29);
+  --pane: light-dark(#ffffff, #201e27);
+  --hover: light-dark(#eae8f3, #2c2a36);
+  --press: light-dark(#dfdcec, #383545);
+  --line: light-dark(#cfc8e8, #383545);
+  --edge: light-dark(#7d7891, #8a859d);
+  --text: light-dark(#1c1830, #eeecf5);
+  --soft: light-dark(#524d69, #b3aec4);
+  --accent: light-dark(#5f41d6, #b3a2fb);
+  --accent-press: light-dark(#4a2fb5, #cec3ff);
+  --on-accent: light-dark(#ffffff, #1c1433);
+  --current: light-dark(#e6e0fc, #302a4e);
+  --look: light-dark(#8a4b00, #f0b95c);
+  --gone: light-dark(#a8321c, #ff9d87);
+  --danger: light-dark(#a8321c, #b53a23);
+  --danger-press: #862613;
+  --straw: #ffbd66;
+  --violet: #7457e8;
+  --lilac: light-dark(#b3a2fb, #c3b5ff);
+
+  --side: clamp(1.25rem, 5vw, 4.5rem);
+  --display: Nunito, 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+
+  font: 100% / 1.55 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--text);
+  background: var(--wall);
+  accent-color: var(--accent);
+  scrollbar-color: var(--edge) transparent;
+  /* What gets the focus is never under a bar. */
+  scroll-padding-block: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Until the texts of another language are there. */
+:root[data-wait] body {
+  visibility: hidden;
+}
+
+:root:lang(ja) {
+  --display: Nunito, 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+:root:lang(zh) {
+  --display: Nunito, 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif;
+
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', sans-serif;
+}
+
+:root:lang(ko) {
+  --display: Nunito, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  word-break: keep-all;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+body {
+  overflow-x: clip;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+b {
+  font-weight: 650;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-press);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.size {
+  font-family: var(--display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Only for screen readers. */
+.said {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.on-dark,
+.on-phone {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.on-dark, .on-light) {
+    display: none;
+  }
+
+  :root:not([data-theme='light']) .on-dark {
+    display: block;
+  }
+}
+
+:root[data-theme='dark'] .on-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .on-dark {
+  display: block;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+  border: 1.5px solid var(--edge);
+  border-radius: 0.625rem;
+}
+
+.button:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.button:active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.button.go {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.button.go:hover,
+.button.go:active {
+  background: var(--accent-press);
+}
+
+.share {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+/* Bar */
+
+.skip {
+  position: fixed;
+  z-index: 20;
+  inset: 0.5rem auto auto 0.5rem;
+  padding: 0.75rem 1rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 0.5rem;
+  translate: 0 -5rem;
+}
+
+.skip:focus {
+  translate: none;
+}
+
+.bar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  height: 4.5rem;
+  padding-inline: var(--side);
+  background: var(--wall);
+}
+
+.logo {
+  flex: none;
+  margin-inline-end: auto;
+  border-radius: 0.25rem;
+}
+
+.logo img {
+  width: auto;
+  height: 2.125rem;
+}
+
+.tools {
+  display: flex;
+  gap: 0.25rem;
+  /* The icon, not its button, ends where the page ends. */
+  margin-inline-end: -0.75rem;
+}
+
+/* Hidden while the same button is in view. It keeps its place, so nothing moves. */
+[data-away] {
+  visibility: hidden;
+}
+
+.reach {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  display: none;
+  padding: 0.625rem var(--side) calc(0.625rem + env(safe-area-inset-bottom));
+  background: var(--wall);
+  border-top: 1px solid var(--line);
+}
+
+.reach .button {
+  width: 100%;
+}
+
+.reach .share {
+  flex-wrap: nowrap;
+}
+
+.reach .share .button {
+  width: auto;
+  flex: 1;
+}
+
+.menu {
+  position: relative;
+}
+
+.opener {
+  display: flex;
+  color: inherit;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+}
+
+.opener:hover,
+.opener[aria-expanded='true'] {
+  background: var(--press);
+}
+
+/* The GitHub mark is a filled shape. */
+.icon.mark {
+  fill: currentColor;
+  stroke: none;
+}
+
+.opener .short {
+  display: none;
+  font-weight: 650;
+}
+
+.opener > .icon:last-child:not(:first-child) {
+  width: 0.875rem;
+}
+
+.panel {
+  position: absolute;
+  inset: calc(100% + 0.375rem) 0 auto auto;
+  overflow-y: auto;
+  min-width: 13rem;
+  max-height: calc(100dvh - 6rem);
+  padding: 0.375rem;
+  background: var(--pane);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  box-shadow: 0 1rem 2.5rem -0.75rem rgb(28 24 48 / 45%);
+}
+
+.panel [role='option'] {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.625rem;
+  white-space: nowrap;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.panel [role='option'] > .icon:first-child {
+  color: var(--accent);
+  visibility: hidden;
+}
+
+.panel [role='option'][aria-selected='true'] {
+  font-weight: 650;
+  background: var(--current);
+}
+
+.panel [role='option'][aria-selected='true'] > .icon:first-child {
+  visibility: visible;
+}
+
+.panel [role='option']:hover {
+  background: var(--hover);
+}
+
+.panel [role='option']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.panel .size {
+  margin-inline-start: auto;
+  padding-inline-start: 1.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.hint {
+  max-width: 17rem;
+  padding: 0.5rem 0.625rem 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+/* Start: the words on the wall, the heap on the floor, and what it is in the floor. */
+
+.start {
+  display: grid;
+  grid-template: 'wall' minmax(30rem, 1fr) 'floor' auto / minmax(0, 1fr);
+  min-height: calc(100svh - 4.5rem);
+}
+
+.words {
+  z-index: 1;
+  grid-area: wall;
+  align-self: center;
+  width: min(39vw, 44rem);
+  margin-inline-start: var(--side);
+  padding-block: 1rem 6.5rem;
+  pointer-events: none;
+}
+
+.words > * {
+  pointer-events: auto;
+}
+
+h1 {
+  font-size: clamp(2.125rem, 0.9rem + 2.95vw, 5rem);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+}
+
+.about {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  font-size: clamp(1.0625rem, 0.9rem + 0.35vw, 1.375rem);
+}
+
+.act {
+  margin-top: 1.75rem;
+}
+
+.act .go {
+  min-height: 3.375rem;
+  padding-inline: 1.75rem;
+  font-size: 1.125rem;
+}
+
+.act .soft,
+.act .link-buttons {
+  margin-top: 0.75rem;
+}
+
+.stage {
+  grid-area: wall;
+  position: relative;
+  min-width: 0;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.floor {
+  grid-area: floor;
+  display: grid;
+  grid-template-columns: minmax(0, 25rem) minmax(0, 1fr) 17rem;
+  gap: 1.5rem 3rem;
+  align-items: start;
+  padding: 1.25rem var(--side) 2rem;
+  background: var(--floor);
+}
+
+/* What is said before and after the sweep has the same place, so nothing around it moves. */
+.mess,
+.until {
+  display: grid;
+}
+
+:is(.mess, .until) > * {
+  grid-area: 1 / 1;
+}
+
+.away {
+  visibility: hidden;
+}
+
+.mess :is(h2, .freed) {
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: wrap;
+}
+
+.mess .soft {
+  margin-top: 0.5rem;
+}
+
+.parts {
+  display: grid;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 0.875rem 9.5rem 4rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding-block: 0.4375rem;
+}
+
+.part + .part {
+  border-top: 1px solid var(--line);
+}
+
+.part::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  content: '';
+  background: var(--color);
+  border-radius: 0.2rem;
+  translate: 0 0.0625rem;
+}
+
+.part .size {
+  text-align: end;
+}
+
+.part.page {
+  --color: var(--straw);
+}
+
+.part.copy {
+  --color: var(--lilac);
+}
+
+.part.packages {
+  --color: var(--violet);
+}
+
+.foot {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.review {
+  min-height: 3.375rem;
+  font-size: 1.125rem;
+  background: var(--pane);
+  border-color: var(--accent);
+}
+
+/* The other parts of the page. What they show stands on the same floor, and its words are in the floor. */
+
+main > section:not(.start) {
+  padding: clamp(3rem, 6vw, 5.5rem) var(--side);
+}
+
+main > section:is(.what-if, .finds, .window-demo, .end) {
+  padding-bottom: 0;
+}
+
+main > section:not(.start) h2 {
+  max-width: 24ch;
+  font: 800 clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem) / 1.1 var(--display);
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  max-width: 42rem;
+  margin-top: 1rem;
+  font-size: 1.125rem;
+}
+
+.finds ul {
+  display: grid;
+  grid-template: repeat(2, auto auto) / repeat(3, minmax(0, 1fr));
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  margin-inline: calc(-1 * var(--side));
+  padding-inline: var(--side);
+}
+
+/* The two floors, from one side of the page to the other. */
+.finds ul::before,
+.finds ul::after {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin-inline: calc(-1 * var(--side));
+  content: '';
+  background: var(--floor);
+}
+
+.finds ul::after {
+  grid-row: 4;
+}
+
+.finds li {
+  z-index: 1;
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-template-rows: subgrid;
+}
+
+.finds li:nth-child(n + 4) {
+  grid-row: 3 / span 2;
+}
+
+.finds li:nth-child(3n + 1) {
+  grid-column: 1;
+}
+
+.finds li:nth-child(3n + 2) {
+  grid-column: 2;
+}
+
+.finds li:nth-child(3n) {
+  grid-column: 3;
+}
+
+.finds li > div {
+  padding-block: 1.375rem 2.25rem;
+}
+
+.finds h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.finds li p {
+  margin-top: 0.25rem;
+}
+
+.finds li .fate {
+  margin-top: 0.75rem;
+}
+
+.fate {
+  display: flex;
+  gap: 0.625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fate .icon {
+  margin-top: 0.1rem;
+}
+
+.fate.gone {
+  color: var(--gone);
+}
+
+.thing {
+  display: block;
+  align-self: end;
+  overflow: visible;
+  width: min(100%, 23rem);
+  margin-top: 3rem;
+}
+
+.thing .v {
+  fill: light-dark(#8468f0, #9078f5);
+}
+
+.thing .v2 {
+  fill: var(--violet);
+}
+
+.thing .v3 {
+  fill: light-dark(#573fbd, #644bd3);
+}
+
+.thing .l {
+  fill: var(--lilac);
+}
+
+.thing :is(.s, .lit) {
+  fill: var(--straw);
+}
+
+.thing :is(.dim, .ribbon) {
+  fill: #37287d;
+}
+
+.thing .shade {
+  fill: light-dark(#cbc2ea, #110f16);
+}
+
+.thing .bubble {
+  fill: var(--pane);
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.thing .line {
+  stroke: var(--edge);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.thing text {
+  font: 800 7.2px var(--display);
+  text-anchor: middle;
+  fill: #ffffff;
+}
+
+.before-install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: 2.5rem;
+  background: var(--floor);
+}
+
+.before-install dl > div {
+  max-width: 46rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.before-install dl > div:first-child {
+  padding-top: 0;
+  border: 0;
+}
+
+dt {
+  font: 800 1.25rem / 1.3 var(--display);
+}
+
+dd {
+  margin-top: 0.375rem;
+  text-wrap: pretty;
+}
+
+dd + dd {
+  margin-top: 0.75rem;
+}
+
+dd b {
+  display: block;
+}
+
+.end {
+  position: relative;
+  display: flex;
+  gap: 3rem;
+  justify-content: space-between;
+  overflow: hidden;
+  border-bottom: 1.25rem solid var(--floor);
+}
+
+.end > div {
+  padding-bottom: clamp(3rem, 7vw, 6rem);
+}
+
+.broom {
+  flex: none;
+  align-self: end;
+  width: clamp(9rem, 24vw, 19rem);
+  margin-inline-end: 6vw;
+  margin-bottom: -0.4rem;
+  fill: var(--straw);
+  stroke-linecap: round;
+}
+
+.broom .handle {
+  stroke: light-dark(#1c1830, #ffffff);
+  stroke-width: 36;
+}
+
+.broom .straw {
+  stroke: var(--straw);
+  stroke-width: 12;
+  stroke-linejoin: round;
+}
+
+.broom .air {
+  stroke: var(--wall);
+  stroke-width: 10;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  padding: 0.75rem var(--side) 2rem;
+  background: var(--floor);
+}
+
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--text);
+}
+
+@media (width < 70rem) {
+  .floor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One below the other: the name and its thing stand on the floor, the rest is in it. */
+  .finds ul {
+    display: block;
+  }
+
+  .finds ul::before,
+  .finds ul::after {
+    content: none;
+  }
+
+  .finds li {
+    grid-template: auto auto / minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    align-items: end;
+    margin-inline: calc(-1 * var(--side));
+    padding-inline: var(--side);
+    isolation: isolate;
+  }
+
+  .finds li::before {
+    z-index: -1;
+    grid-row: 2 / span 4;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    margin-inline: calc(-1 * var(--side));
+    content: '';
+    background: var(--floor);
+  }
+
+  .finds li > div {
+    display: contents;
+  }
+
+  .finds li > div > * {
+    grid-column: 1 / -1;
+  }
+
+  .finds li h3 {
+    grid-row: 1;
+    grid-column: 1;
+    padding-bottom: 0.625rem;
+    line-height: 1.2;
+  }
+
+  .finds li h3 + p {
+    margin-top: 0;
+    padding-top: 0.875rem;
+  }
+
+  .finds li .fate {
+    padding-bottom: 1.25rem;
+  }
+
+  .thing {
+    grid-row: 1;
+    grid-column: 2;
+    width: clamp(8.5rem, 40vw, 16rem);
+    margin-top: 1.5rem;
+  }
+
+  .review {
+    justify-self: start;
+    min-width: min(17rem, 100%);
+  }
+}
+
+/* The smallest phones: three buttons beside the logo. */
+@media (width < 22.5rem) {
+  .bar {
+    gap: 0.25rem;
+  }
+
+  .tools {
+    gap: 0;
+  }
+
+  .opener {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (width < 48rem) {
+  .bar {
+    height: 3.75rem;
+  }
+
+  .logo img {
+    height: 1.75rem;
+  }
+
+  .reach {
+    display: block;
+  }
+
+  .bar-go,
+  .opener .long,
+  .opener:has(.short) > .icon:last-child {
+    display: none;
+  }
+
+  .opener .short {
+    display: inline;
+  }
+
+  .start {
+    grid-template: 'words' auto 'mess' auto 'wall' auto 'parts' auto 'foot' auto / minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .words {
+    grid-area: words;
+    width: auto;
+    margin-inline: var(--side);
+    padding-block: 0.75rem 0;
+  }
+
+  .about {
+    margin-top: 1rem;
+  }
+
+  .act {
+    margin-top: 1.25rem;
+  }
+
+  /* As high as the heap, so that all of it is in the first picture of a phone. */
+  .stage {
+    height: min(17.5rem, 49vw);
+  }
+
+  /* What it is comes before the picture, and the rest after it. */
+  .floor {
+    display: contents;
+  }
+
+  .mess {
+    grid-area: mess;
+    margin: 1.625rem var(--side) 0;
+  }
+
+  .mess :is(h2, .freed) {
+    font-size: 1.1875rem;
+  }
+
+  .mess .soft {
+    margin-top: 0.25rem;
+  }
+
+  .parts,
+  .foot {
+    padding: 0.75rem var(--side);
+    background: var(--floor);
+  }
+
+  .parts {
+    grid-area: parts;
+  }
+
+  .foot {
+    grid-area: foot;
+    padding-bottom: 2rem;
+  }
+
+  .part {
+    grid-template-columns: 0.875rem minmax(0, 1fr) auto;
+  }
+
+  .part > .soft {
+    grid-column: 2 / -1;
+  }
+
+  .before-install {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .end {
+    display: block;
+  }
+
+  .broom {
+    width: 8.5rem;
+    margin: -1rem 2rem -0.3rem auto;
+  }
+}
+
+/* The app is for Windows. On a phone, the way to it is the link. */
+@media (pointer: coarse) and (hover: none) {
+  .on-pc {
+    display: none;
+  }
+
+  .on-phone,
+  .reach {
+    display: block;
+  }
+
+  /* The button, and why, side by side. */
+  .act.on-phone {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+  }
+
+  .act.on-phone > * {
+    margin: 0;
+  }
+
+  .act.on-phone p {
+    flex: 1 1 11rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}

@@ -51,6 +51,14 @@ Status: scans and cleans packages, project copies, temporary files, and finished
 - User-facing text comes from `src/locales/en.json` (whisper-i18n); never hard-code it.
 - After changing it, update the other languages listed in `src/locales/TRANSLATING.md` with `node_modules/whisper-i18n/skills/whisper-translate/SKILL.md`; `npm run check:locales` must pass.
 
+## Site
+
+- `site/` is the showcase page, apart from the app. `npm run site` shows it at http://localhost:4172, and `npm run site:build` makes `site/dist`, which works in any folder.
+- Its texts are in `site/locales`, and terms of the app come from `src/locales`. Everything under Localization holds for both.
+- Sizes on the page come only from `site/src/leftovers.json`. `node site/measure.mjs` measures the project copy it runs in; look at the heap afterwards, because it changes with the sizes.
+- The preview of the window runs `src/` with `src/sample.ts`. `site/window.config.ts` swaps only `backend.ts` and `i18n.ts`.
+- The Site workflow publishes the page. Run it only when the owner asks.
+
 ## Git
 
 - Use Conventional Commits: `type(scope): imperative summary`.

@@ -1,0 +1,95 @@
+{
+  "whatIf": {
+    "title": "Ya bir şey kaydedilmemişse?",
+    "legend": "Bir durum seçin",
+    "saved": "Her şey Git'te kayıtlı",
+    "edit": "Git'e kaydedilmemiş bir değişiklik",
+    "newFile": "Git'e hiç eklenmemiş bir dosya",
+    "busy": "3 dakika önce değişen bir dosya",
+    "packagesStillGo": "Bu paketleri silip proje kopyasını tutabilirsiniz."
+  },
+  "review": {
+    "morePackages": {
+      "one": "{n} paket daha göster",
+      "other": "{n} paket daha göster"
+    },
+    "example": "Bu bizim klasörümüz. ByteBroom, 30 gündür değişmeyen öğelerle başlar. Yeni derlemeleri görmek için “{anyAge}” seçeneğini kullanın. Yakın zamanda kullanılan klasörler yine de kalır."
+  },
+  "window": {
+    "title": "ByteBroom penceresine bakın",
+    "note": "Uydurma örnek veriler. Önizleme dosyalarınızı tarayamaz ve silemez.",
+    "open": "Pencereyi aç",
+    "close": "Pencereyi kapat",
+    "frame": "Uydurma örnek verilerle ByteBroom önizlemesi",
+    "picture": "ByteBroom penceresi nelerin silinebileceğini ve boyutlarını gösteriyor."
+  },
+  "page": {
+    "title": "ByteBroom: geliştirme çöplerini süpürün",
+    "description": "Geliştirme çöplerini süpürün, boşa giden baytları boş alana çevirin. ByteBroom, yapay zeka kodlama araçlarının Windows bilgisayarınızda bıraktıklarını bulur ve yalnızca onayladıklarınızı siler.",
+    "preview": "ByteBroom logosu ve yanında mor blok yığınını iten bir süpürge",
+    "skip": "Sayfaya geç"
+  },
+  "bar": {
+    "language": "Dil",
+    "automatic": "Otomatik",
+    "onlyOne": "Yalnızca seçtiğiniz dil indirilir.",
+    "theme": "Renkler",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
+  "start": {
+    "title": "Geliştirme çöplerini süpürün, boşa giden baytları boş alana çevirin.",
+    "about": "Yapay zeka destekli kodlama araçları diskinizde paketler, proje kopyaları ve geçici dosyalar bırakır. ByteBroom bunları bulur, her birinin ne olduğunu söyler ve yalnızca onayladıklarınızı siler.",
+    "download": "Windows için indir",
+    "note": "Ücretsiz ve açık kaynaklı. Windows 11 için, yaklaşık {installer}.",
+    "share": "Bağlantıyı paylaş",
+    "copyLink": "Bağlantıyı kopyala",
+    "copied": "Bağlantı kopyalandı",
+    "notCopied": "Bağlantı kopyalanamadı.",
+    "phone": "ByteBroom, Windows 11'de çalışır. Bu sayfayı bilgisayarınızda açın."
+  },
+  "mess": {
+    "title": "Bu sayfa {page} yer kaplıyor. Yapıldığı klasör ise {folder}.",
+    "about": "Bu sayfayı yapay zeka destekli kodlama araçları yaptı. Çizim, geride bıraktıklarını ölçekli gösteriyor: tam bir blok = {block}.",
+    "picture": "Ölçekli çizim. Süpürgenin yanındaki blok yığını paketleri ({packages}) ve proje kopyasını ({copy}) gösteriyor. Ayrı duran küçük blok bu sayfayı temsil ediyor.",
+    "page": "Bu sayfa",
+    "pageFate": "Kendi Git dalında kalır.",
+    "copy": "Proje kopyası",
+    "copyFate": "Dosyaları Geri Dönüşüm Kutusu'na gider.",
+    "packages": "Paketler",
+    "packagesFate": "Kalıcı olarak silinir. Araçlarınız bunları yeniden indirebilir.",
+    "try": "Bu yığında deneyin.",
+    "putBack": "Geri koy",
+    "drawing": "Yalnızca bu çizimde. Bilgisayarınızda hiçbir şey değişmedi."
+  },
+  "finds": {
+    "title": "ByteBroom ne bulur, bulduklarını nasıl işler?",
+    "about": "ByteBroom önce 30 gündür değişmeyen öğeleri gösterir. Silinebilecekleri işaretleyin. Bir öğeden emin değilse onu olduğu gibi bırakır ve nedenini açıklar.",
+    "packages": "node_modules ve target gibi klasörler, ama yalnızca Git bunları yok sayıyorsa ve yanlarında uygun bir proje dosyası varsa.",
+    "chats": "Sohbetleri silme özelliği planlanıyor.",
+    "programs": "Örneğin gizli test tarayıcıları ve yerel sunucular. Hangilerinin durdurulacağını siz seçersiniz.",
+    "memory": "Bellek boşaltır"
+  },
+  "before": {
+    "title": "Kurmadan önce",
+    "askTitle": "Her temizliği siz onaylarsınız",
+    "ask": "Siz onaylamadan hiçbir şey silinmez veya durdurulmaz. Onayladığınızda ByteBroom her öğeyi bir kez daha denetler. Bir değişiklik bulursa öğe kalır.",
+    "binTitle": "Geri Dönüşüm Kutusu yer kaplamayı sürdürür",
+    "bin": "Kutuyu boşaltana kadar dosyaları oradan geri yükleyebilirsiniz. Yer ancak o zaman açılır. Paketler kutuya gitmez, kalıcı olarak silinir.",
+    "aiTitle": "Yapay zeka yalnızca öneride bulunur",
+    "ai": "İkinci görüş isteğe bağlıdır. Seçtiğiniz yapay zeka hiçbir zaman bir şey silemez.",
+    "quick": "Proje, klasör, dosya ve branch adlarını; her öğenin türünü, boyutunu, son değişikliğini ve dosya sayısını gönderir.",
+    "full": "Commit mesajlarını ve kaybolacak dosyaların metnini de gönderir, uzun olanların yalnızca başını. Parola veya anahtar içeriyor gibi görünen dosyaların metnini değil, adını ve boyutunu gönderir. Bu denetim birini gözden kaçırabilir.",
+    "onlineTitle": "Ne zaman internete bağlanır",
+    "online": "ByteBroom açılırken GitHub'a en yeni sürümü sorar ve yanıtı bir gün saklar. Dosyalarınız hakkında hiçbir şey göndermez, ama her web sitesi gibi GitHub da IP adresinizi görür. Bunun dışında yalnızca bir yapay zekaya sorduğunuzda veya bir web sayfası açtığınızda internete bağlanır.",
+    "signTitle": "Windows bir uyarı gösterebilir",
+    "sign": "Yükleyici imzalı değil, bu yüzden Windows onu önce durdurabilir. Güveniyorsanız “Ek bilgi”, ardından “Yine de çalıştır” seçeneğini kullanın. Kodu okuyup kendiniz de derleyebilirsiniz."
+  },
+  "end": {
+    "title": "Araçlarınız geride ne bıraktı?",
+    "about": "Tarama hiçbir dosyanızı değiştirmez. Nelerin silineceğine siz karar verirsiniz.",
+    "code": "Kaynak kodu",
+    "terms": "Koşullar ve gizlilik",
+    "license": "MIT lisansı"
+  }
+}

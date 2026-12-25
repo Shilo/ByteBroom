@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title data-t="page.title"></title>
+    <meta name="description" data-t-content="page.description" />
+    <!-- The preview a chat or social app shows for a link. Those apps want whole addresses. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ByteBroom" />
+    <meta property="og:title" data-t-content="page.title" />
+    <meta property="og:description" data-t-content="page.description" />
+    <meta property="og:url" content="https://shilo.github.io/ByteBroom/" />
+    <meta property="og:image" content="https://shilo.github.io/ByteBroom/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" data-t-content="page.preview" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://shilo.github.io/ByteBroom/" />
+    <link rel="icon" href="../public/brand/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="../public/brand/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Before the first paint: the chosen colors, and no English flash for people who read another language.
+      try {
+        const theme = localStorage.getItem('bytebroom-site-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const language = localStorage.getItem('bytebroom-site-language') || navigator.language;
+        if (!/^en\b/i.test(language)) document.documentElement.dataset.wait = '';
+      } catch {}
+      setTimeout(() => delete document.documentElement.dataset.wait, 2500);
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#start" data-t="page.skip"></a>
+    <header class="bar">
+      <a class="logo" href="#start" aria-label="ByteBroom">
+        <img class="on-light" src="../public/brand/horizontal-light.svg" alt="" width="680" height="148" />
+        <img class="on-dark" src="../public/brand/horizontal.svg" alt="" width="680" height="148" />
+      </a>
+      <a class="button go bar-go on-pc" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+      <div class="tools">
+        <a class="opener" href="https://github.com/Shilo/ByteBroom" aria-label="GitHub" title="GitHub">
+          <svg class="icon mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+        </a>
+      </div>
+    </header>
+    <main id="start" tabindex="-1">
+      <section class="start">
+        <div class="words">
+          <h1 data-t="start.title"></h1>
+          <p class="about" data-t="start.about"></p>
+          <div class="act on-pc">
+            <a class="button go" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+            <p class="soft" data-t="start.note"></p>
+          </div>
+          <div class="act on-phone">
+            <div class="link-buttons"></div>
+            <p class="soft" data-t="start.phone"></p>
+          </div>
+        </div>
+        <div class="stage" role="img" data-t-aria-label="mess.picture"></div>
+        <div class="floor">
+          <div class="mess">
+            <div class="before">
+              <h2 data-t="mess.title"></h2>
+              <p class="soft" data-t="mess.about"></p>
+            </div>
+            <div class="after" role="status"><p class="freed"></p><p class="soft"></p><p class="said"></p></div>
+          </div>
+          <ul class="parts">
+            <li class="part page"><b data-t="mess.page"></b><span class="size" data-size="page"></span><span class="soft" data-t="mess.pageFate"></span></li>
+            <li class="part copy"><b data-t="mess.copy"></b><span class="size" data-size="copy"></span><span class="soft" data-t="mess.copyFate"></span></li>
+            <li class="part packages"><b data-t="mess.packages"></b><span class="size" data-size="packages"></span><span class="soft" data-t="mess.packagesFate"></span></li>
+          </ul>
+          <div class="foot"></div>
+        </div>
+      </section>
+      <div id="what-if"></div>
+      <section class="finds">
+        <h2 data-t="finds.title"></h2>
+        <p class="lead" data-t="finds.about"></p>
+        <ul>
+          <li>
+            <svg class="thing" viewBox="4 0 132 66" aria-hidden="true"><path class="shade" d="M4 66H58l5 3H9ZM66 66H106l5 3H71ZM112 66H119l5 3H117ZM123 66H127l5 3H128Z"/><rect class="ribbon" x="10" y="41" width="42" height="10"/><rect class="ribbon" x="72" y="41" width="28" height="10"/><rect class="v" x="4" y="26" width="12" height="12" rx="2.4"/><rect class="v" x="18" y="26" width="12" height="12" rx="2.4"/><rect class="v" x="32" y="26" width="12" height="12" rx="2.4"/><rect class="v" x="46" y="26" width="12" height="12" rx="2.4"/><rect class="v2" x="4" y="40" width="12" height="12" rx="2.4"/><rect class="v2" x="18" y="40" width="12" height="12" rx="2.4"/><rect class="v2" x="32" y="40" width="12" height="12" rx="2.4"/><rect class="v2" x="46" y="40" width="12" height="12" rx="2.4"/><rect class="v3" x="4" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="18" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="32" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="46" y="54" width="12" height="12" rx="2.4"/><rect class="v2" x="66" y="40" width="12" height="12" rx="2.4"/><rect class="v2" x="80" y="40" width="12" height="12" rx="2.4"/><rect class="v2" x="94" y="40" width="12" height="12" rx="2.4"/><rect class="v3" x="66" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="80" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="94" y="54" width="12" height="12" rx="2.4"/><rect class="v" x="24" y="12.4" width="12" height="12" rx="2.4" transform="rotate(-9 30 18.4)"/><rect class="v" x="74" y="26.6" width="12" height="12" rx="2.4" transform="rotate(6 80 32.6)"/><rect class="v2" x="112" y="59" width="7" height="7" rx="1.75"/><rect class="v3" x="123" y="62" width="4" height="4" rx="1"/><text x="31" y="48.6">node_modules</text><text x="86" y="48.6">target</text></svg>
+            <div>
+              <h3 data-a="groups.packages.name"></h3>
+              <p data-a="groups.packages.about"></p>
+              <p class="soft" data-t="finds.packages"></p>
+              <p class="fate gone"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM10 6l-4 4M6 6l4 4"/></svg><span data-a="fate.good"></span></p>
+            </div>
+          </li>
+          <li>
+            <svg class="thing" viewBox="2 0 132 66" aria-hidden="true"><path class="shade" d="M2 66H28l5 3H7ZM36 66H62l5 3H41ZM70 66H96l5 3H75ZM104 66H130l5 3H109Z"/><rect class="s" x="2" y="40" width="12" height="12" rx="2.4"/><rect class="s" x="16" y="40" width="12" height="12" rx="2.4"/><rect class="s" x="2" y="54" width="12" height="12" rx="2.4"/><rect class="s" x="16" y="54" width="12" height="12" rx="2.4"/><rect class="s" x="9" y="26" width="12" height="12" rx="2.4"/><rect class="l" x="36" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="50" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="36" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="50" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="43" y="26" width="12" height="12" rx="2.4"/><rect class="l" x="70" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="84" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="70" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="84" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="77" y="26" width="12" height="12" rx="2.4"/><rect class="l" x="104" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="118" y="40" width="12" height="12" rx="2.4"/><rect class="l" x="104" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="118" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="111" y="26" width="12" height="12" rx="2.4"/></svg>
+            <div>
+              <h3 data-a="groups.copies.name"></h3>
+              <p data-a="groups.copies.about"></p>
+              <p class="fate bin"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.25h11M12.25 4.25l-.6 8.6a1 1 0 0 1-1 .9h-5.3a1 1 0 0 1-1-.9l-.6-8.6M6 4.25V2.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v1.5"/></svg><span data-a="fate.copies"></span></p>
+            </div>
+          </li>
+          <li>
+            <svg class="thing" viewBox="3 0 132 66" aria-hidden="true"><path class="shade" d="M10 66H17l5 3H15ZM24 66H28l5 3H29ZM36 66H48l5 3H41ZM50 66H62l5 3H55ZM64 66H73l5 3H69ZM80 66H86l5 3H85ZM94 66H103l5 3H99ZM108 66H112l5 3H113ZM118 66H124l5 3H123Z"/><rect class="v3" x="10" y="59" width="7" height="7" rx="1.75"/><rect class="v" x="24" y="62" width="4" height="4" rx="1"/><rect class="v2" x="36" y="54" width="12" height="12" rx="2.4"/><rect class="v" x="50" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="42.5" y="41.4" width="12" height="12" rx="2.4" transform="rotate(-12 48.5 47.4)"/><rect class="v2" x="57" y="46" width="8" height="8" rx="2" transform="rotate(14 61 50)"/><rect class="v3" x="64" y="57" width="9" height="9" rx="2.25"/><rect class="v" x="80" y="60" width="6" height="6" rx="1.5"/><rect class="v2" x="86.5" y="63" width="3" height="3" rx="0.75"/><rect class="l" x="94" y="57" width="9" height="9" rx="2.25"/><rect class="v3" x="96" y="50.4" width="6" height="6" rx="1.5" transform="rotate(20 99 53.4)"/><rect class="v" x="108" y="62" width="4" height="4" rx="1"/><rect class="v2" x="118" y="60" width="6" height="6" rx="1.5"/><rect class="v3" x="3" y="63" width="3" height="3" rx="0.75"/><rect class="v" x="30.5" y="63" width="3" height="3" rx="0.75"/></svg>
+            <div>
+              <h3 data-a="groups.temp.name"></h3>
+              <p data-a="groups.temp.about"></p>
+              <p class="fate bin"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.25h11M12.25 4.25l-.6 8.6a1 1 0 0 1-1 .9h-5.3a1 1 0 0 1-1-.9l-.6-8.6M6 4.25V2.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 .75.75v1.5"/></svg><span data-a="fate.bin"></span></p>
+            </div>
+          </li>
+          <li>
+            <svg class="thing" viewBox="4 0 132 66" aria-hidden="true"><path class="shade" d="M4 66H128l5 3H9Z"/><rect class="v3" x="4" y="54" width="12" height="12" rx="2.4"/><rect class="v2" x="18" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="32" y="54" width="12" height="12" rx="2.4"/><rect class="v2" x="46" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="60" y="54" width="12" height="12" rx="2.4"/><rect class="v2" x="74" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="88" y="54" width="12" height="12" rx="2.4"/><rect class="v2" x="102" y="54" width="12" height="12" rx="2.4"/><rect class="v3" x="116" y="54" width="12" height="12" rx="2.4"/><rect class="l" x="16.3" y="37.6" width="12" height="12" rx="2.4" transform="rotate(-65 22.3 43.6)"/><rect class="l" x="25.5" y="26.2" width="12" height="12" rx="2.4" transform="rotate(-39 31.5 32.2)"/><rect class="l" x="38.3" y="18.9" width="12" height="12" rx="2.4" transform="rotate(-21 44.3 24.9)"/><rect class="l" x="52.7" y="15.4" width="12" height="12" rx="2.4" transform="rotate(-6 58.7 21.4)"/><rect class="l" x="67.4" y="15.4" width="12" height="12" rx="2.4" transform="rotate(7 73.4 21.4)"/><rect class="l" x="81.8" y="18.9" width="12" height="12" rx="2.4" transform="rotate(21 87.8 24.9)"/><rect class="l" x="94.5" y="26.2" width="12" height="12" rx="2.4" transform="rotate(39 100.5 32.2)"/><rect class="l" x="103.7" y="37.7" width="12" height="12" rx="2.4" transform="rotate(66 109.7 43.7)"/></svg>
+            <div>
+              <h3 data-a="groups.branches.name"></h3>
+              <p data-a="groups.branches.about"></p>
+              <p class="fate gone"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM10 6l-4 4M6 6l4 4"/></svg><span data-a="fate.branches"></span></p>
+            </div>
+          </li>
+          <li>
+            <svg class="thing" viewBox="12 0 132 66" aria-hidden="true"><path class="shade" d="M12 66H40l5 3H17ZM46 66H86l5 3H51ZM92 66H120l5 3H97Z"/><rect class="v3" x="12" y="28" width="28" height="38" rx="3"/><rect class="v3" x="46" y="8" width="40" height="58" rx="3"/><rect class="v3" x="92" y="38" width="28" height="28" rx="3"/><rect class="lit" x="16" y="32" width="8" height="8" rx="2"/><rect class="dim" x="28" y="32" width="8" height="8" rx="2"/><rect class="dim" x="16" y="42" width="8" height="8" rx="2"/><rect class="lit" x="28" y="42" width="8" height="8" rx="2"/><rect class="lit" x="16" y="52" width="8" height="8" rx="2"/><rect class="dim" x="28" y="52" width="8" height="8" rx="2"/><rect class="lit" x="50" y="12" width="8" height="8" rx="2"/><rect class="lit" x="62" y="12" width="8" height="8" rx="2"/><rect class="dim" x="74" y="12" width="8" height="8" rx="2"/><rect class="dim" x="50" y="22" width="8" height="8" rx="2"/><rect class="lit" x="62" y="22" width="8" height="8" rx="2"/><rect class="lit" x="74" y="22" width="8" height="8" rx="2"/><rect class="lit" x="50" y="32" width="8" height="8" rx="2"/><rect class="dim" x="62" y="32" width="8" height="8" rx="2"/><rect class="lit" x="74" y="32" width="8" height="8" rx="2"/><rect class="dim" x="50" y="42" width="8" height="8" rx="2"/><rect class="lit" x="62" y="42" width="8" height="8" rx="2"/><rect class="dim" x="74" y="42" width="8" height="8" rx="2"/><rect class="lit" x="96" y="42" width="8" height="8" rx="2"/><rect class="lit" x="108" y="42" width="8" height="8" rx="2"/><rect class="dim" x="96" y="52" width="8" height="8" rx="2"/><rect class="lit" x="108" y="52" width="8" height="8" rx="2"/></svg>
+            <div>
+              <h3 data-a="programs.title"></h3>
+              <p data-a="programs.hint"></p>
+              <p class="soft" data-t="finds.programs"></p>
+              <p class="fate memory"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.75h8a.75.75 0 0 1 .75.75v7a.75.75 0 0 1-.75.75H4a.75.75 0 0 1-.75-.75v-7A.75.75 0 0 1 4 3.75ZM5.5 1.75v2M8 1.75v2M10.5 1.75v2M5.5 12.25v2M8 12.25v2M10.5 12.25v2"/></svg><span data-t="finds.memory"></span></p>
+            </div>
+          </li>
+          <li>
+            <svg class="thing" viewBox="12 0 132 66" aria-hidden="true"><path class="shade" d="M26 66H33l5 3H31ZM104 66H111l5 3H109Z"/><path class="bubble" d="M18 10h50a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H40L26 65V48h-8a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6Z"/><path class="line" d="M22 22h40M22 31h28"/><path class="bubble" d="M84 28h34a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-7v11L97 54H84a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6Z"/><path class="line" d="M87 41h28"/></svg>
+            <div>
+              <h3 data-a="groups.chats.name"></h3>
+              <p data-a="groups.chats.about"></p>
+              <p class="soft" data-t="finds.chats"></p>
+              <p class="fate info"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0ZM8 7.5v3.25M8 5.2v.1"/></svg><span data-a="fate.chats"></span></p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <div id="window"></div>
+      <section class="before-install">
+        <h2 data-t="before.title"></h2>
+        <dl>
+          <div><dt data-t="before.askTitle"></dt><dd data-t="before.ask"></dd></div>
+          <div><dt data-t="before.binTitle"></dt><dd data-t="before.bin"></dd></div>
+          <div><dt data-t="before.aiTitle"></dt><dd data-t="before.ai"></dd>
+            <dd><b data-a="advice.quick"></b> <span data-t="before.quick"></span></dd>
+            <dd><b data-a="advice.full"></b> <span data-t="before.full"></span></dd></div>
+          <div><dt data-t="before.onlineTitle"></dt><dd data-t="before.online"></dd></div>
+          <div><dt data-t="before.signTitle"></dt><dd data-t="before.sign"></dd></div>
+        </dl>
+      </section>
+      <section class="end">
+        <div>
+          <h2 data-t="end.title"></h2>
+          <p class="lead" data-t="end.about"></p>
+          <div class="act on-pc">
+            <a class="button go" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+            <p class="soft" data-t="start.note"></p>
+          </div>
+          <div class="act on-phone">
+            <div class="link-buttons"></div>
+            <p class="soft" data-t="start.phone"></p>
+          </div>
+        </div>
+        <svg class="broom" viewBox="20 -60 200 290" aria-hidden="true"><g transform="rotate(-12 116 220)"><path class="handle" d="M116 -36V98"/><path class="straw" d="M100 134H132L166 214H66Z"/><path class="air" d="M98 194V230M134 194V230"/></g></svg>
+      </section>
+    </main>
+    <footer>
+      <a href="https://github.com/Shilo/ByteBroom" data-t="end.code"></a>
+      <a href="https://github.com/Shilo/ByteBroom/blob/main/LICENSE" data-t="end.license"></a>
+      <a href="https://github.com/Shilo/Shilo/blob/main/TERMS.md" data-t="end.terms"></a>
+    </footer>
+    <!-- On narrow pages: the main action, while no other one is in view. -->
+    <div class="reach" data-away>
+      <a class="button go on-pc" href="https://github.com/Shilo/ByteBroom/releases/latest" data-t="start.download"></a>
+      <div class="link-buttons on-phone"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

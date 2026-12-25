@@ -1,0 +1,95 @@
+{
+  "whatIf": {
+    "title": "Und wenn etwas nicht gespeichert war?",
+    "legend": "Wähle eine Situation",
+    "saved": "Alles in Git gespeichert",
+    "edit": "Eine Änderung fehlt in Git",
+    "newFile": "Eine Datei wurde nie zu Git hinzugefügt",
+    "busy": "Eine Datei vor 3 Minuten geändert",
+    "packagesStillGo": "Du kannst diese Pakete entfernen und die Projektkopie behalten."
+  },
+  "review": {
+    "morePackages": {
+      "one": "{n} weiteres Paket zeigen",
+      "other": "{n} weitere Pakete zeigen"
+    },
+    "example": "Das ist unser Ordner. ByteBroom beginnt mit dem, was sich seit 30 Tagen nicht geändert hat. Wähle „{anyAge}“, um neuere Builds zu sehen. Ordner, in denen gerade gearbeitet wurde, bleiben trotzdem."
+  },
+  "window": {
+    "title": "So sieht ByteBroom aus",
+    "note": "Erfundene Beispieldaten. Die Vorschau kann deine Dateien weder scannen noch löschen.",
+    "open": "Fenster öffnen",
+    "close": "Fenster schließen",
+    "frame": "ByteBroom-Vorschau mit erfundenen Beispieldaten",
+    "picture": "Das Fenster von ByteBroom zeigt, was weg kann und wie groß es ist."
+  },
+  "page": {
+    "title": "ByteBroom: feg den Dev-Müll weg",
+    "description": "Feg den Dev-Müll weg und mach aus verschwendeten Bytes freien Platz. ByteBroom findet, was KI-Coding-Tools auf deinem Windows-PC zurücklassen, und löscht nur, was du bestätigst.",
+    "preview": "Das ByteBroom-Logo neben einem Besen, der einen Haufen violetter Blöcke wegschiebt",
+    "skip": "Direkt zur Seite"
+  },
+  "bar": {
+    "language": "Sprache",
+    "automatic": "Automatisch",
+    "onlyOne": "Nur die gewählte Sprache wird heruntergeladen.",
+    "theme": "Farben",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "start": {
+    "title": "Feg den Dev-Müll weg und mach aus verschwendeten Bytes freien Platz.",
+    "about": "KI-Coding-Tools lassen Pakete, Projektkopien und temporäre Dateien auf deiner Festplatte zurück. ByteBroom findet sie, erklärt dir, was was ist, und löscht nur, was du bestätigst.",
+    "download": "Für Windows herunterladen",
+    "note": "Kostenlos und Open Source. Für Windows 11, etwa {installer}.",
+    "share": "Link teilen",
+    "copyLink": "Link kopieren",
+    "copied": "Link kopiert",
+    "notCopied": "Der Link konnte nicht kopiert werden.",
+    "phone": "ByteBroom läuft unter Windows 11. Öffne diese Seite auf deinem PC."
+  },
+  "mess": {
+    "title": "Diese Seite belegt {page}. Der Ordner, in dem sie entstand, belegt {folder}.",
+    "about": "Diese Seite entstand mit KI-Coding-Tools. Die Zeichnung zeigt maßstabsgetreu, was sie zurückgelassen haben: Ein ganzer Block steht für {block}.",
+    "picture": "Maßstabsgetreue Zeichnung: Neben einem Besen liegt ein Stapel Blöcke. Die Pakete belegen {packages}, die Projektkopie {copy}. Ein kleiner Block daneben steht für diese Seite.",
+    "page": "Diese Seite",
+    "pageFate": "Bleibt auf ihrem Git-Branch.",
+    "copy": "Die Projektkopie",
+    "copyFate": "Ihre Dateien kommen in den Papierkorb.",
+    "packages": "Pakete",
+    "packagesFate": "Endgültig weg. Deine Tools können sie wieder herunterladen.",
+    "try": "Probier es an diesem Haufen aus.",
+    "putBack": "Alles zurücklegen",
+    "drawing": "Nur in dieser Zeichnung. Auf deinem PC hat sich nichts geändert."
+  },
+  "finds": {
+    "title": "Was ByteBroom findet und was damit passiert",
+    "about": "ByteBroom zeigt zuerst, was sich seit 30 Tagen nicht geändert hat. Du hakst an, was weg kann. Ist ByteBroom bei einem Element unsicher, bleibt es erhalten und du erfährst, warum.",
+    "packages": "Ordner wie node_modules und target, aber nur, wenn Git sie ignoriert und eine passende Projektdatei danebenliegt.",
+    "chats": "Das Löschen von Chats ist geplant.",
+    "programs": "Zum Beispiel unsichtbare Test-Browser und lokale Server. Du wählst, welche du beendest.",
+    "memory": "Gibt Arbeitsspeicher frei"
+  },
+  "before": {
+    "title": "Bevor du installierst",
+    "askTitle": "Du bestätigst jede Reinigung",
+    "ask": "Nichts wird gelöscht oder beendet, bis du es bestätigst. Dann prüft ByteBroom jedes Element noch einmal. Findet es eine Änderung, bleibt das Element.",
+    "binTitle": "Der Papierkorb braucht weiter Platz",
+    "bin": "Du kannst Dateien aus dem Papierkorb wiederherstellen, bis du ihn leerst. Erst dann wird der Speicherplatz frei. Pakete werden direkt und endgültig gelöscht.",
+    "aiTitle": "KI gibt nur Rat",
+    "ai": "Eine zweite Meinung ist freiwillig. Die KI, die du auswählst, kann nie etwas löschen.",
+    "quick": "Schickt Namen von Projekten, Ordnern, Dateien und Branches, dazu Art, Größe, letzte Änderung und Dateianzahl jedes Elements.",
+    "full": "Schickt auch Commit-Nachrichten und den Text von Dateien, die verloren gehen würden, von langen nur den Anfang. Bei Dateien, die Passwörter oder Schlüssel zu enthalten scheinen, schickt ByteBroom Namen und Größe, nicht den Text. Dabei kann es eine übersehen.",
+    "onlineTitle": "Wann es online geht",
+    "online": "Beim Start fragt ByteBroom GitHub nach der neuesten Version und merkt sich die Antwort einen Tag lang. Es schickt nichts über deine Dateien, aber GitHub sieht deine IP-Adresse, wie jede Website. Sonst geht es nur online, wenn du eine KI fragst oder eine Webseite öffnest.",
+    "signTitle": "Windows zeigt vielleicht eine Warnung",
+    "sign": "Das Installationsprogramm ist nicht signiert, deshalb hält Windows es vielleicht zuerst auf. Wenn du ihm vertraust, wähle „Weitere Informationen“ und dann „Trotzdem ausführen“. Du kannst auch den Code lesen und es selbst bauen."
+  },
+  "end": {
+    "title": "Was haben deine Tools zurückgelassen?",
+    "about": "Ein Scan ändert keine deiner Dateien. Du entscheidest, was weg kann.",
+    "code": "Quellcode",
+    "terms": "Bedingungen & Datenschutz",
+    "license": "MIT-Lizenz"
+  }
+}

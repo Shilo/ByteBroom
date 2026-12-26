@@ -1,8 +1,8 @@
 //! Decides which programs an AI app left running, and which of them a person may stop.
 //!
-//! Only two kinds count, because starting them again brings them back: hidden test browsers and
-//! servers. Whatever else runs is somebody's work until proven otherwise, and that proof does
-//! not exist. Nothing here asks Windows, so all of it is tested with invented programs.
+//! Only two kinds count, because starting them again brings them back: test browsers and servers.
+//! Whatever else runs is somebody's work until proven otherwise, and that proof does not exist.
+//! Nothing here asks Windows, so all of it is tested with invented programs.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -17,6 +17,7 @@ use super::world::{Running, World};
 use crate::ai_apps::{self, Places};
 use crate::model::App;
 use crate::reach::stays_here;
+use crate::walk::packages;
 
 /// An agent can use several test browsers in turn. Between two scripts nobody is connected.
 /// Longer would hide a flood: once 60 of them came within 20 minutes and filled the memory.
@@ -85,6 +86,8 @@ pub struct Family {
     pub folder: Option<PathBuf>,
     /// When its chat was last used, in milliseconds since 1970.
     pub used: Option<u64>,
+    /// It has a window, so a person has to check that nobody uses it.
+    pub look_first: bool,
     /// `None` means that a person may stop it.
     pub stays: Option<Stays>,
     chat: String,
@@ -151,20 +154,28 @@ fn browser(case: &Case, top: &Running) -> Option<Family> {
     if !members(case, browser).iter().all(is_part) {
         return None;
     }
-    let is_hidden = details.has_argument("--headless") && is_throwaway(case, &details);
+    // Its helpers have a type, and one of them can outlive it.
+    let is_test = is_throwaway(case, &details) && !details.has_argument("--type");
+    let is_hidden = details.has_argument("--headless");
     let ports = case.now.ports(browser.id);
-    // Without a port only the program that started it could use it, and that one is gone.
-    if !is_hidden || ports.is_empty() || !details.is_ordinary() {
+    // Without a port only the program that started it could use a hidden one, and that one is gone.
+    if !is_test || is_hidden && ports.is_empty() || !details.is_ordinary() {
         return None;
     }
     let (app, chat) = details.app()?;
     let used = last_used(case, top, &details);
+    let is_seen = family.iter().any(|one| case.now.has_window(one.id));
     let stays = if is_connected(case, &family, &[]) {
         Some(Stays::Connected)
     } else if age(browser, case.time)? < BROWSER_IS_NEW {
         Some(Stays::New)
+    } else if below_terminal(case, &family) || is_hidden && is_seen {
+        Some(Stays::Window)
+    } else if is_hidden {
+        None
     } else {
-        has_window(case, &family).then_some(Stays::Window)
+        // The agent can have opened it for a person, and nobody is connected to it then.
+        needs_quiet_chat(case, used)
     };
     Some(Family {
         what: What::Browser,
@@ -173,6 +184,7 @@ fn browser(case: &Case, top: &Running) -> Option<Family> {
         ports,
         folder: details.chat_folder(case),
         used,
+        look_first: is_seen && !is_hidden,
         stays,
         chat: chat.to_owned(),
         members: family,
@@ -251,6 +263,7 @@ fn server(case: &Case, top: &Running, browsers: &[Family]) -> Option<Family> {
         ports,
         folder: Some(details.folder.clone()),
         used,
+        look_first: false,
         stays,
         chat: session,
         members,
@@ -324,18 +337,30 @@ fn last_used(case: &Case, top: &Running, details: &Details) -> Option<u64> {
     })
 }
 
+/// Why something stays that a person could still use for the chat, if it has to.
+fn needs_quiet_chat(case: &Case, used: Option<u64>) -> Option<Stays> {
+    match used {
+        Some(used) if is_quiet(used, case.time) => None,
+        Some(_) => Some(Stays::ChatInUse),
+        None => Some(Stays::Unchecked),
+    }
+}
+
 fn has_window(case: &Case, members: &[Running]) -> bool {
-    // The window of a terminal keeps the number of the program that opened it, also after that
-    // one has ended.
+    below_terminal(case, members) || members.iter().any(|one| case.now.has_window(one.id))
+}
+
+/// The window of a terminal keeps the number of the program that opened it, also after that one
+/// has ended.
+fn below_terminal(case: &Case, members: &[Running]) -> bool {
     case.now.has_window(members[0].parent)
-        || members.iter().any(|member| case.now.has_window(member.id))
 }
 
 /// Whether anybody outside of the family is or just was connected to it.
 fn is_connected(case: &Case, members: &[Running], browsers: &[Family]) -> bool {
     let is_left = |browser: &Family| {
         let is_quiet = browser.used.is_some_and(|used| is_quiet(used, case.time));
-        browser.stays.is_none() && is_quiet
+        browser.stays.is_none() && is_quiet && !browser.look_first
     };
     let is_nobody = |id: &u32| {
         members.iter().any(|member| member.id == *id)
@@ -412,11 +437,7 @@ fn keep_last_browsers(case: &Case, browsers: &mut [Family]) {
         let newer = newer.entry(browser.chat.clone()).or_default();
         *newer += 1;
         if browser.stays.is_none() && *newer <= LAST_BROWSERS {
-            browser.stays = match browser.used {
-                Some(used) if is_quiet(used, case.time) => None,
-                Some(_) => Some(Stays::ChatInUse),
-                None => Some(Stays::Unchecked),
-            };
+            browser.stays = needs_quiet_chat(case, browser.used);
         }
     }
 }
@@ -559,7 +580,8 @@ impl Details {
     }
 }
 
-/// Whether the browser keeps its data in a folder below TEMP, so that nothing of a person is in it.
+/// Whether the browser keeps its data below TEMP or below a build folder, so that nothing of a
+/// person is in it.
 fn is_throwaway(case: &Case, details: &Details) -> bool {
     const FOLDER: &str = "--user-data-dir=";
     // The browser takes the last one too.
@@ -568,8 +590,23 @@ fn is_throwaway(case: &Case, details: &Details) -> bool {
     let temp = ai_apps::real(&case.places.temp);
     folder.is_some_and(|folder| {
         let folder = ai_apps::real(Path::new(folder.trim_matches('"')));
-        folder != temp && ai_apps::inside(&folder, &temp)
+        folder != temp && ai_apps::inside(&folder, &temp) || is_in_build_folder(&folder)
     })
+}
+
+fn is_in_build_folder(folder: &Path) -> bool {
+    let is_build_folder = |around: &Path| {
+        let (Some(name), Some(project)) = (around.file_name(), around.parent()) else {
+            return false;
+        };
+        let beside = || {
+            let files = project.read_dir().into_iter().flatten().flatten();
+            let names = files.map(|file| file.file_name().to_string_lossy().into_owned());
+            names.collect::<Vec<_>>()
+        };
+        packages::can_be_made_again(name, &beside(), &[]) && !packages::is_part_of_program(around)
+    };
+    stays_here(folder) && folder.ancestors().skip(1).any(is_build_folder)
 }
 
 #[cfg(test)]

@@ -36,6 +36,9 @@ use world::{Running, World};
 const WATCH: Duration = Duration::from_secs(1);
 /// Longer, because this is the last look before a program is stopped.
 const LAST_WATCH: Duration = Duration::from_secs(2);
+/// For a browser to close its window by itself. Longer means that it asks something, and nobody
+/// has to answer: the person was told that what is not saved is lost.
+const CLOSING: Duration = Duration::from_secs(3);
 
 /// What was found. The programs are looked at again before one of them is stopped.
 pub struct Look {
@@ -89,8 +92,20 @@ impl Look {
             })
             .collect();
         // Waits for none of them before all are told to end, so the check above does not get old.
-        for ready in held.iter().flat_map(|(_, ready)| ready).flatten() {
-            ready.held.end();
+        let ready = || held.iter().flat_map(|(_, ready)| ready).flatten();
+        for ready in ready() {
+            if ready.has_window {
+                ready.held.close();
+            } else {
+                ready.held.end();
+            }
+        }
+        let start = Instant::now();
+        for ready in ready().filter(|ready| ready.has_window) {
+            let left = CLOSING.saturating_sub(start.elapsed());
+            if !ready.held.ends_within(left) {
+                ready.held.end();
+            }
         }
         let freed = |ready: Result<Ready, Stays>| ready?.freed();
         held.into_iter()
@@ -123,6 +138,9 @@ fn again<'a>(seen: &Family, now: Option<&'a [Family]>) -> Result<&'a Family, Sta
     if same.what == What::Server && !members.all(was_seen) {
         return Err(Stays::Changed);
     }
+    if same.look_first && !seen.look_first {
+        return Err(Stays::Window);
+    }
     same.stays.map_or(Ok(same), Err)
 }
 
@@ -130,13 +148,19 @@ fn again<'a>(seen: &Family, now: Option<&'a [Family]>) -> Result<&'a Family, Sta
 struct Ready {
     members: Vec<Running>,
     held: Held,
+    has_window: bool,
 }
 
 impl Ready {
     fn hold(seen: &Family, now: Option<&[Family]>, reach: &Reach) -> Result<Ready, Stays> {
-        let members = again(seen, now)?.members.clone();
+        let same = again(seen, now)?;
+        let members = same.members.clone();
         let held = Held::open(members.iter().filter(ends_only_if_told), reach)?;
-        Ok(Ready { members, held })
+        Ok(Ready {
+            members,
+            held,
+            has_window: same.look_first,
+        })
     }
 
     /// Waits until all of it is gone, and returns the memory that it held.
@@ -181,7 +205,10 @@ fn rows(families: Vec<Family>, places: &Places) -> Vec<(Row, Vec<Family>)> {
     for family in families {
         let row = row(&family, places);
         let like = |other: &Row| {
-            let key = |row: &Row| (row.what, row.app, row.project.clone(), row.stays);
+            let key = |row: &Row| {
+                let project = row.project.clone();
+                (row.what, row.app, project, row.look_first, row.stays)
+            };
             row.what == What::Browser && key(other) == key(&row)
         };
         match rows.iter_mut().find(|(other, _)| like(other)) {
@@ -221,6 +248,7 @@ fn row(family: &Family, places: &Places) -> Row {
         memory: family.members.iter().map(|member| member.memory).sum(),
         started: started(family.main()).unwrap_or_default(),
         chat_used: family.used,
+        look_first: family.look_first,
         stays: family.stays,
     }
 }

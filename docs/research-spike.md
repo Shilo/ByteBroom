@@ -86,7 +86,7 @@ There is no deletion mode setting. The kind of item decides.
 | **Data of a test browser** | It is in the TEMP folder, has the name that test tools give it or the shape of browser data, no program uses it, and nothing in it changed in the last 10 minutes | Moved to the Recycle Bin, as a temporary file |
 | **Download** | It is directly in the person's Downloads folder, takes space, and neither is inside nor contains a Git project (one that is the whole home folder does not count). Not if that folder is on another computer, in OneDrive, on a whole drive, or around the home folder. Links, hidden files, and files that are only online are not listed, and a folder with such a file in it stays | Moved to the Recycle Bin, under its own name. Only installers and programs can be ticked together, because they can usually be downloaded again. Everything else, archives too, waits under "Look first" and is ticked one by one. |
 | **In the Recycle Bin** | Windows shows it in the bin of this person, on a built-in drive, and its note is complete. Its age counts from the day it was deleted | Deleted for good, both the thing and the note that Windows keeps about it. What holds a Git project waits under "Look first" and is ticked one by one, also copies that ByteBroom itself moved there. |
-| **Program left running** | It is a hidden test browser or a server that a chat started, and nobody uses it by every sign we have. A server's chat was quiet for 8 hours. The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
+| **Program left running** | It is a test browser or a server that a chat started, and nobody uses it by every sign we have. The chat of a server, or of a browser that was not started hidden, was quiet for 8 hours. A browser with an open window waits under "Look first". The rules are in [system-cleanup-research.md](system-cleanup-research.md) | Stopped. No file is deleted. |
 | **Chat** | See release 2 | The app's own delete command, or the Recycle Bin |
 
 For every item, right before deleting:
@@ -108,7 +108,7 @@ A copy that has to stay can still have its packages and build files cleaned. Tha
 
 | Release | Contents |
 |---|---|
-| **1** | Scan, packages and build files, project copies, temporary files, finished branches, downloads of tools, Downloads, the Recycle Bin, a page that shows where the space went, and programs left running: hidden test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
+| **1** | Scan, packages and build files, project copies, temporary files, finished branches, downloads of tools, Downloads, the Recycle Bin, a page that shows where the space went, and programs left running: test browsers and servers that a chat started, never system programs or normal apps. Any Git repository plus the T3 Code, Codex, and Claude Code folders. A "Copy question for AI" button and a second opinion from an AI app. Windows, in 10 languages. |
 | **2** | Chats by project, at any age: Claude Code files and `codex delete`. T3 Code and OpenCode chats show their size and open the app, because deleting a chat does not shrink their databases. |
 | **3, if wanted** | macOS and Linux. |
 

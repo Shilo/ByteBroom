@@ -21,6 +21,7 @@ const row = (what: Row['what'], project: string | null, memory: number, hours: n
   memory: memory * MB,
   started: Date.now() - hours * HOUR,
   chatUsed: Date.now() - hours * 0.6 * HOUR,
+  lookFirst: false,
   stays: null,
   ...more,
 });
@@ -33,6 +34,7 @@ const apps: Shown['apps'] = [
 const usual = () => [
   row('browser', 'paper-lantern', 2150, 5, { count: 6, app: 't3' }),
   row('server', 'tidepool', 1330, 19),
+  row('browser', 'tidepool', 410, 26, { lookFirst: true }),
   row('server', 'kettle-api', 38, 52, { runs: 'server.js', ports: [3000, 3001], app: 't3' }),
   row('server', 'mossgarden', 260, 30, { stays: 'connected' }),
 ];

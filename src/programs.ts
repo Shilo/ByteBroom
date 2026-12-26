@@ -7,7 +7,7 @@ import { icon, sign } from './icons';
 import { longList } from './long-list';
 import { MAIN } from './press';
 import type { OpenApp, Row, Shown, Stopped } from './programs-model';
-import { appLine, countOf, mayStop, memory, memoryOf, openAppName, rowLine, rowName, rowPlace } from './programs-text';
+import { appLine, countOf, mayStop, memory, memoryOf, openAppName, rowLine, rowName, rowPlace, withoutLook } from './programs-text';
 import { line } from './review';
 
 /**
@@ -81,12 +81,12 @@ export function programs(open: () => void, goBack: () => void) {
     const kept = shown.rows.filter(({ stays }) => stays !== null);
     const all = action({ class: 'button' }, () => {
       total.focus({ preventScroll: true });
-      void stop(left);
+      void stop(withoutLook(left));
     }, t('programs.stopAll'));
     const drawTotal = () => {
       setText(total, totalLine());
       // Its place stays, so that no row moves.
-      all.style.visibility = left.length > 1 ? 'visible' : 'hidden';
+      all.style.visibility = withoutLook(left).length > 1 ? 'visible' : 'hidden';
     };
     drawTotal();
 
@@ -159,8 +159,8 @@ function keptRow(row: Row, now: number) {
 
 /** A program that can be stopped. Nothing moves when it is, and the focus stays in its row. */
 function stopRow(row: Row, now: number, stop: () => void) {
-  const mark = el('span', { class: 'mark' });
-  const why = el('p', { class: 'why' });
+  const mark = el('span', { class: 'mark' }, row.lookFirst ? sign('warning', 'look', t('list.look')) : null);
+  const why = el('p', { class: 'why' }, row.lookFirst ? t('programs.lookFirst') : '');
   const press = action({ class: 'button', 'aria-label': t('programs.stopNamed', { name: rowName(row) }) }, stop, t('programs.stop'));
   const state = el('span', { class: 'state', tabindex: '-1' });
   const act = el('div', { class: 'end' }, press);
@@ -185,6 +185,8 @@ function stopRow(row: Row, now: number, stop: () => void) {
     end({ count, stays, memory }: Stopped): string | null {
       if (!stays) {
         state.replaceChildren(sign('check', '', t('programs.ended')));
+        mark.replaceChildren();
+        setText(why, '');
         return null;
       }
       const reason = sentences(count > 0 ? t('programs.stopped', plural(count)) : null, t(`programs.stays.${stays}`));

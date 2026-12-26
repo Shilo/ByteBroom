@@ -12,6 +12,12 @@ use std::time::{Duration, Instant, SystemTime};
 use std::{env, fs, thread};
 
 use tempfile::TempDir;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DispatchMessageW, GetMessageW, IsWindow, MSG, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_POPUP, WS_VISIBLE,
+};
+use windows::core::w;
 
 use super::details::details;
 use super::reach::{OnlyJob, Reach};
@@ -31,6 +37,35 @@ const LIMIT: Duration = Duration::from_secs(60);
 const SERVE: &str = "BYTEBROOM_SERVE";
 /// A server works as long as its folder has a file with this name.
 const WORK: &str = "work";
+/// A program with a window leaves this file when it was asked to close.
+const CLOSED: &str = "closed";
+
+/// A window that Windows counts as visible, and yet no person sees it: it is nowhere on the screen,
+/// draws nothing, and takes no focus.
+fn open_window() -> HWND {
+    let extra = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED;
+    let style = WS_POPUP | WS_VISIBLE;
+    let (class, title) = (w!("STATIC"), w!("ByteBroom test"));
+    // SAFETY: the texts are constants, and the class belongs to Windows.
+    let window = unsafe {
+        CreateWindowExW(
+            extra, class, title, style, -9999, -9999, 1, 1, None, None, None, None,
+        )
+    };
+    window.unwrap()
+}
+
+/// Until its window is closed.
+fn wait_for_close() {
+    let mut message = MSG::default();
+    // SAFETY: the pointers outlive the calls, and the window belongs to this thread.
+    unsafe {
+        let window = open_window();
+        while IsWindow(Some(window)).as_bool() && GetMessageW(&mut message, None, 0, 0).as_bool() {
+            DispatchMessageW(&message);
+        }
+    }
+}
 
 /// Not a test: what a copy does. It obeys one word per line, and then waits for its end.
 #[test]
@@ -51,6 +86,11 @@ fn pretend() {
             "start" => children.push(copy().spawn().unwrap()),
             "serve" => children.push(copy().env(SERVE, "").spawn().unwrap()),
             "leave" => return,
+            "window" => {
+                wait_for_close();
+                return fs::write(CLOSED, "").unwrap();
+            }
+            "stuck" => _ = open_window(),
             _ => unreachable!(),
         }
     }
@@ -328,6 +368,31 @@ fn ends_a_whole_family_with_the_parents_first() {
     // They are still held here, and yet no look finds them any more.
     until(|| (!family.iter().any(runs)).then_some(()));
     assert_eq!(top.child.wait().unwrap().code(), Some(1));
+}
+
+/// Such as an Edge that is stopped without that: Windows keeps its tabs in Alt+Tab.
+#[test]
+fn asks_a_window_to_close_and_touches_no_other() {
+    let stage = Stage::new();
+    let (mut polite, mut stuck, mut other) = (stage.start(), stage.start(), stage.start());
+    polite.say("window");
+    stuck.say("stuck");
+    other.say("window");
+    let has_window = |id| World::now().unwrap().has_window(id);
+    for program in [&polite, &stuck, &other] {
+        until(|| has_window(program.running.id).then_some(()));
+    }
+
+    let held = Held::open([&polite.running, &stuck.running].into_iter(), &stage.reach).unwrap();
+    held.close();
+    until(|| stage.folder.path().join(CLOSED).exists().then_some(()));
+    assert_eq!(polite.child.wait().unwrap().code(), Some(0));
+    // It does not answer, so it has to be stopped.
+    assert!(!held.ends_within(Duration::from_millis(100)));
+    assert!(runs(&stuck.running));
+    held.end();
+    assert!(held.ends_within(LIMIT) && held.left().is_empty());
+    assert!(runs(&other.running) && has_window(other.running.id));
 }
 
 #[test]

@@ -6,6 +6,9 @@ import { appName } from './text';
 
 export const mayStop = ({ rows }: Shown) => rows.filter(({ stays }) => stays === null);
 
+/** What "Stop all" stops. */
+export const withoutLook = (rows: Row[]) => rows.filter(({ lookFirst }) => !lookFirst);
+
 export const memoryOf = (rows: { memory: number }[]) => rows.reduce((sum, { memory }) => sum + memory, 0);
 
 export const countOf = (rows: { count: number }[]) => rows.reduce((sum, { count }) => sum + count, 0);

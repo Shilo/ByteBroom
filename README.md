@@ -26,7 +26,7 @@ decide what goes.
 | **Tool downloads**   | What npm, Gradle, and NuGet keep and can download again          |
 | **Downloads**        | Old installers, archives, and other files you downloaded         |
 | **Recycle Bin**      | What was deleted before and still takes up space                 |
-| **Programs**         | Hidden test browsers and servers that a chat left running        |
+| **Programs**         | Test browsers and servers that a chat left running               |
 | **AI conversations** | Old sessions, threads, and transcripts (planned)                 |
 
 Planned sources are Claude Code, Claude Desktop, Codex CLI and Desktop, T3 Code, and OpenCode, plus any Git repository.

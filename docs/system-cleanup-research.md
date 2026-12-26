@@ -8,7 +8,7 @@ Several AI agents (Claude Opus 5.6) researched this separately: two online, thre
 
 ## Answer
 
-**Build it, but small.** ByteBroom can stop exactly two kinds of programs, and only when a person presses "Stop": **hidden test browsers** and **servers** of a chat that has been quiet for 8 hours. It also shows how much memory each open AI app holds, and says what to do about it.
+**Build it, but small.** ByteBroom can stop exactly two kinds of programs, and only when a person presses "Stop": **test browsers**, and **servers** of a chat that has been quiet for 8 hours. It also shows how much memory each open AI app holds, and says what to do about it.
 
 - The impression is right: `node` and browser programs do pile up. On the worst day 60 hidden browsers held 8 GB, at least 39 of them left over, and 47 others had held 10 GB that morning. (P)
 - It comes in bursts. The log, written only when the PC was slow, has 4 such days in 9 weeks. On the day of this research 70 MB were left over, none of it of these two kinds. (P)
@@ -23,7 +23,7 @@ Ranked by how often it happens and how much it wastes.
 | # | What | Waste | Why it stays | ByteBroom |
 |---|---|---|---|---|
 | 1 | Extra helper programs of open apps (Codex, Claude Desktop, VS Code): `node`, `python`, `claude` | 3 to 29 GB (R), 6 GB here once. Each open Claude chat holds 0.2 to 0.3 GB, used or not (P) | The app keeps a full set for each chat (R) | **Shows** the memory of Claude, Codex, OpenCode, and T3 Code, and says to quit the app and open it again. Does not show VS Code |
-| 2 | Hidden test browsers | 8 to 10 GB here (P), up to 10 processor cores (R) | Their script ends the wrong program, or is stopped before it can end the browser. See "One cause to report" (P) | **Stops** after 15 minutes |
+| 2 | Hidden test browsers | 8 to 10 GB here (P), up to 10 processor cores (R) | Their script ends the wrong program, or is stopped before it can end the browser. See "One cause to report" (P) | **Stops** after 15 minutes, and since December 26 also [those that are not hidden](#test-browsers-that-are-not-hidden-december-26-2026) |
 | 3 | Servers that an agent started, such as Vite | 0.4 to 1.9 GB each, 6.5 and 2.4 GB on two bad days (P) | The chat ends, the server does not. Codex does this [on purpose](https://github.com/openai/codex/blob/main/codex-rs/utils/pty/src/pipe.rs) (P) | **Stops** those of Claude Code chats after 8 quiet hours |
 | 4 | Data of test browsers in TEMP | 11.5 GB once, 0.2 GB now (P) | The browser was stopped before it could delete its data (P) | **Cleans**, as temporary files |
 | 5 | Half-finished Git files | 1.8 GB here (P), up to 800 GB (R) | An app stops Git after a time limit, again and again (R) | Later, see [TODO.md](../TODO.md) |
@@ -44,13 +44,13 @@ No single sign is enough. A program is offered only if **all** signs for its kin
 | Sign | When it is wrong |
 |---|---|
 | The program that started it is gone | Often. 35 of 226 programs in use looked like this. (P) Git Bash does it from birth, and so did Edge below T3 Code before its [fix](https://github.com/pingdotgg/t3code/pull/63293) |
-| It has the mark of a chat, which [Claude Code](https://code.claude.com/docs/en/env-vars), T3 Code, Codex, and OpenCode put on what they start | Also on programs that a chat opened for a person. So only two exact kinds count, and nothing with a window |
+| It has the mark of a chat, which [Claude Code](https://code.claude.com/docs/en/env-vars), T3 Code, Codex, and OpenCode put on what they start | Also on programs that a chat opened for a person. So only two exact kinds count, and with a window only a test browser, after a look |
 | Servers, and the last 5 browsers of a chat: the chat was quiet for 8 hours | People went on with 2% of 1,974 chats after 8 quiet hours, and with 6% after one hour (P) |
 | Nobody is connected to it, now or in the last 2 minutes | Blind for a script that ends abruptly: Windows forgets it at once (P) |
 | Servers: it does nothing, so it uses under 5% of a processor core, writes almost nothing, and has no connection to another computer | Idle Vite, Next.js, and Astro write nothing in tiny projects, Storybook a little (P) |
 | Servers: no other chat works in the same folder, in the same Claude Code, or below the server | Other apps do not say which chats are open |
 
-**Hidden test browser:** Chrome, Edge, or the headless browser of Playwright and Puppeteer, started hidden and with its data in TEMP. It is ready for commands from a script, nobody is connected, and it has run for 15 minutes or longer. Its chat may still be in use, because the worst day came from a chat at work. The last 5 browsers of a chat stay until that chat was quiet for 8 hours: an agent can come back to its last one, and helpers of one chat can each have their own. (G)
+**Hidden test browser:** Chrome, Edge, or the headless browser of Playwright and Puppeteer, started hidden and with its data in TEMP or in a build folder, such as `target` beside a `Cargo.toml`. It is ready for commands from a script, nobody is connected, and it has run for 15 minutes or longer. Its chat may still be in use, because the worst day came from a chat at work. The last 5 browsers of a chat stay until that chat was quiet for 8 hours: an agent can come back to its last one, and helpers of one chat can each have their own. (G)
 
 **Server:** `node` or `bun` with an address on this PC, with no debugger and no process manager. If one server, script (`node`, `bun`, `deno`, `python`), or tunnel of a chat has to stay, all of its servers stay. A chat that waits for a permission is in use, however long it waits.
 
@@ -64,7 +64,7 @@ Everything that ByteBroom cannot read or does not know stays, and mostly is not 
 |---|---|
 | Stopping the wrong program because Windows gave its number to another one. In one log, [159 of 556 numbers](https://github.com/anthropics/claude-code/issues/96394) already belonged to another program (R) | Number and start time are compared, and the program is held open while it is stopped. No `taskkill`, never by name |
 | Breaking a running agent | The signs above. All are checked again after 2 more seconds of watching, right before stopping. A server stays if a program is below it that the person did not see |
-| Stopping a database, an editor, or a person's own browser | Only the two kinds. One unknown program in the family, or one window, and all of it stays |
+| Stopping a database, an editor, or a person's own browser | Only the two kinds. One unknown program in the family, and all of it stays. So does one with a window, except for a test browser with data of its own. "Stop all" leaves that out |
 | Losing what a server kept only in memory | Cannot be prevented, so the page says it above the buttons |
 | Stopping only a part, or an app that starts everything again | Parents end first and all at once. Then it looks for what is left and says so |
 | Showing a password | Command lines are read only in memory. The window gets a tool or file name, never an argument |
@@ -122,7 +122,20 @@ Two ideas were checked with measurements, and GPT 6.3 Astra challenged both twic
 - **Never** offer to stop such a job, also if the list comes back: an unfinished job can lose its result.
 - A limit for heavy jobs belongs in the rules and tools that start them, not in ByteBroom.
 
+## Test browsers that are not hidden, December 26, 2026
+
+On the test PC, tests opened Edge with a normal window and with its data in `target`. ByteBroom missed it for both reasons. The owner approved two changes:
+
+- **Data in a build folder counts like data in TEMP.** It is the same rule that lets ByteBroom delete that folder as a build file. Any other folder still rules the browser out: tools for agents keep logins in `AppData` and in `.cache`, and a bot can keep one in its project.
+- **A browser that was not started hidden counts too.** An agent can have opened it for a person, and nobody is connected to it then. So its chat has to be quiet for 8 hours, however many browsers came after it. Codex, OpenCode, and T3 Code do not say that, so with only their marks it stays.
+
+With a window on the screen, it is marked "Look first", and "Stop all" leaves it out. Tests also start Edge on a desktop that nobody sees. ByteBroom cannot see a window there and treats it like a hidden one.
+
+ByteBroom first asks a window to close, as a click on the X does, and stops the browser after 3 seconds. Another chat found 1,591 entries of closed browser tabs in Alt+Tab, probably from tests that ended Edge by force. (G) Only a restart of Explorer removed them. ByteBroom does not look for those: no program is left to stop, and that restart closes open folders.
+
 ## Known risks
+
+- An agent can have opened a test browser for a person who still uses it after 8 hours without a word to the chat. That is why it needs a look first.
 
 - An agent can use more than 5 hidden browsers in turn, with short scripts and pauses. If a person stops an older one in between, that test has to run again.
 - A hidden browser that works by itself for a long time, such as a long game test, looks left over.

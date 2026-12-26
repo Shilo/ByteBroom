@@ -323,8 +323,6 @@ fn never_lists_a_browser_of_a_person() {
         let case = with(|case| case.details(BROWSER).arguments = arguments);
         assert_eq!(case.browser(), None);
     }
-    let case = with(|case| _ = case.details(BROWSER).arguments.remove(1));
-    assert_eq!(case.browser(), None);
     // The last one counts.
     let kept = r"--user-data-dir=C:\code\bot\session";
     let case = with(|case| case.details(BROWSER).arguments.push(kept.into()));
@@ -345,6 +343,150 @@ fn never_lists_a_browser_that_nobody_could_control_or_that_runs_something_else()
     assert_eq!(case.browser(), None);
     let case = with(|case| case.start(BROWSER + 2, BROWSER, "node.exe", &[]));
     assert_eq!(case.browser(), None);
+}
+
+/// Tests also start Edge with a window, and often on a desktop that nobody sees.
+fn unhide(case: &mut Case) {
+    case.details(BROWSER).arguments.remove(1);
+    // Nothing has to control it: a person or a screen reader could still use it.
+    case.now.connections.retain(|end| end.id != BROWSER);
+}
+
+fn with_open_window(change: impl FnOnce(&mut Case)) -> Case {
+    with(|case| {
+        unhide(case);
+        case.now.windows.insert(BROWSER);
+        change(case);
+    })
+}
+
+#[test]
+fn a_test_browser_with_a_window_needs_a_look_first() {
+    let look = |case: &Case| case.families().iter().any(|family| family.look_first);
+    let case = with_open_window(|_| {});
+    assert_eq!(case.browser(), Some(MayStop));
+    assert!(look(&case));
+    // Nobody can see this one.
+    let case = with(unhide);
+    assert_eq!(case.browser(), Some(MayStop));
+    assert!(!look(&case));
+    assert!(!look(&Case::new()));
+}
+
+#[test]
+fn a_test_browser_that_is_not_hidden_stays_until_its_chat_is_quiet() {
+    for change in [unhide, |case: &mut Case| {
+        unhide(case);
+        case.now.windows.insert(BROWSER);
+    }] {
+        // Also an old one, however many the chat has started since then.
+        let case = with(|case| {
+            change(case);
+            case.transcript(CHAT, HOUR * 7);
+            for id in 0..=LAST_BROWSERS as u32 {
+                case.another_browser(300 + id, HOUR);
+            }
+        });
+        assert_eq!(case.browser(), Some(Stay(Stays::ChatInUse)));
+        let case = with(|case| {
+            change(case);
+            case.details(BROWSER).variables = HashMap::from([(CODEX_CHAT, "x".to_owned())]);
+        });
+        assert_eq!(case.browser(), Some(Stay(Stays::Unchecked)));
+        let case = with(|case| {
+            change(case);
+            case.program(BROWSER).created = ago(Duration::from_secs(14 * 60));
+        });
+        assert_eq!(case.browser(), Some(Stay(Stays::New)));
+        let case = with(|case| {
+            change(case);
+            case.listen(BROWSER, 9222);
+            case.start(APP, 0, "node.exe", &["test.js"]);
+            case.connect(APP, BROWSER, 9222);
+        });
+        assert_eq!(case.browser(), Some(Stay(Stays::Connected)));
+        // The window of a terminal in which a person can type.
+        let case = with(|case| {
+            change(case);
+            case.now.windows.insert(4);
+        });
+        assert_eq!(case.browser(), Some(Stay(Stays::Window)));
+    }
+}
+
+#[test]
+fn never_lists_a_browser_with_a_window_that_a_person_opened() {
+    // Without the mark of a chat, and with the data of a person.
+    let case = with_open_window(|case| case.details(BROWSER).variables.clear());
+    assert_eq!(case.browser(), None);
+    let case = with_open_window(|case| _ = case.details(BROWSER).arguments.pop());
+    assert_eq!(case.browser(), None);
+    for folder in [
+        r"C:\Users\sam\AppData\Local\Microsoft\Edge\User Data",
+        // Tools for agents keep logins here.
+        r"C:\Users\sam\AppData\Local\ms-playwright\mcp-chrome",
+        r"C:\Users\sam\.cache\chrome-devtools-mcp\chrome-profile",
+    ] {
+        let case = with_open_window(|case| {
+            let folder = format!("--user-data-dir={folder}");
+            case.details(BROWSER).arguments.push(folder);
+        });
+        assert_eq!(case.browser(), None, "{folder}");
+    }
+    // Something else that the browser left behind, such as its crash reporter.
+    let case = with(|case| {
+        unhide(case);
+        let part = "--type=crashpad-handler".into();
+        case.details(BROWSER).arguments.push(part);
+    });
+    assert_eq!(case.browser(), None);
+}
+
+/// A person agreed to stop something that nobody could see.
+#[test]
+fn a_browser_that_got_a_window_is_not_what_the_person_saw() {
+    let mut case = with(unhide);
+    let seen = case.families().remove(0);
+    assert_eq!(seen.what, What::Browser);
+    case.now.windows.insert(BROWSER);
+    let refused = |seen, case: &Case| again(seen, Some(&case.families())).err();
+    assert_eq!(refused(&seen, &case), Some(Stays::Window));
+    let seen = case.families().remove(0);
+    assert_eq!(refused(&seen, &case), None);
+}
+
+#[test]
+fn a_browser_can_keep_its_data_in_a_build_folder() {
+    let with_data_in = |folder: &str, proof: Option<&str>| {
+        with(|case| {
+            let folder = case.project().join(folder);
+            fs::create_dir_all(&folder).unwrap();
+            if let Some(proof) = proof {
+                fs::write(case.project().join(proof), "").unwrap();
+            }
+            let data = format!("--user-data-dir={}", folder.display());
+            case.details(BROWSER).arguments.push(data);
+        })
+        .browser()
+    };
+    let cargo = Some("Cargo.toml");
+    assert_eq!(with_data_in("target/edge", cargo), Some(MayStop));
+    let node = Some("package.json");
+    assert_eq!(
+        with_data_in("node_modules/.cache/edge", node),
+        Some(MayStop)
+    );
+    // It can hold a login that a bot needs.
+    assert_eq!(with_data_in("target/edge", None), None);
+    assert_eq!(with_data_in("session", cargo), None);
+    // It would not be in the folder but the folder itself.
+    assert_eq!(with_data_in("target", cargo), None);
+    // Part of a finished program.
+    let inside = "resources/app/node_modules/edge";
+    assert_eq!(
+        with_data_in(inside, Some("resources/app/package.json")),
+        None
+    );
 }
 
 #[test]
@@ -734,6 +876,10 @@ fn a_left_browser_does_not_keep_the_server_that_it_shows() {
         }
         case.connect(BROWSER + 1, SERVER, 5173);
     });
+    assert_eq!(case.browser(), Some(MayStop));
+    assert_eq!(case.server(), Some(Stay(Stays::Connected)));
+    // A person can look at it in a window.
+    let case = with_open_window(|case| case.connect(BROWSER + 1, SERVER, 5173));
     assert_eq!(case.browser(), Some(MayStop));
     assert_eq!(case.server(), Some(Stay(Stays::Connected)));
 }

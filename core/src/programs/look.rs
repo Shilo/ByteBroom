@@ -1,6 +1,5 @@
 //! Asks Windows for the lists of programs, connections, and windows. Needs no rights.
 
-use std::collections::HashSet;
 use std::ffi::c_void;
 use std::mem::offset_of;
 use std::net::{IpAddr, SocketAddr};
@@ -29,7 +28,7 @@ impl World {
     /// reason why something has to stay.
     pub fn now() -> Option<World> {
         let (connections, closing) = connections()?;
-        let windows = with_window()?;
+        let windows = seen_windows()?.into_iter().map(owner).collect();
         let programs = programs()?;
         let me = programs.iter().find(|program| program.id == process::id());
         Some(World {
@@ -173,12 +172,13 @@ fn list(ask: impl Fn(*mut c_void, &mut u32) -> Option<bool>) -> Option<Buffer> {
     None
 }
 
-fn with_window() -> Option<HashSet<u32>> {
+/// Those that a person can see.
+pub(super) fn seen_windows() -> Option<Vec<HWND>> {
     let mut windows: Vec<HWND> = Vec::new();
     // SAFETY: `add` gets the address of `windows`, which outlives the call.
     unsafe { EnumWindows(Some(add), LPARAM(&raw mut windows as isize)) }.ok()?;
-    let seen = windows.into_iter().filter(|window| is_seen(*window));
-    Some(seen.map(owner).collect())
+    windows.retain(|window| is_seen(*window));
+    Some(windows)
 }
 
 /// # Safety
@@ -210,7 +210,8 @@ fn is_seen(window: HWND) -> bool {
     visible
 }
 
-fn owner(window: HWND) -> u32 {
+/// The id of the program that made it.
+pub(super) fn owner(window: HWND) -> u32 {
     let mut id = 0;
     // SAFETY: the pointer outlives the call.
     unsafe { GetWindowThreadProcessId(window, Some(&mut id)) };

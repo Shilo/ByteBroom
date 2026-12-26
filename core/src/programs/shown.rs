@@ -8,7 +8,7 @@ use crate::model::App;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum What {
-    /// A browser without a window that keeps nothing of a person.
+    /// A browser of an agent that keeps nothing of a person.
     Browser,
     /// Shows a project on this PC while somebody works on it.
     Server,
@@ -62,6 +62,8 @@ pub struct Row {
     pub started: u64,
     /// When its chat last did something, in milliseconds since 1970.
     pub chat_used: Option<u64>,
+    /// It has a window. A person has to check that nobody uses it, so "Stop all" leaves it out.
+    pub look_first: bool,
     /// `None` means that a person may stop it.
     pub stays: Option<Stays>,
 }

@@ -25,6 +25,8 @@ export interface Row {
   memory: number;
   started: number;
   chatUsed: number | null;
+  /** It has a window. "Stop all" leaves it out, and a person has to check that nobody uses it. */
+  lookFirst: boolean;
   stays: Stays | null;
 }
 

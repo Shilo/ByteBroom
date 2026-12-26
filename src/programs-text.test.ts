@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { duration } from './format';
 import type { Row } from './programs-model';
-import { appLine, mayStop, memoryOf, openAppName, rowLine, rowName, rowPlace } from './programs-text';
+import { appLine, mayStop, memoryOf, openAppName, rowLine, rowName, rowPlace, withoutLook } from './programs-text';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -18,6 +18,7 @@ const row = (more: Partial<Row> = {}): Row => ({
   memory: 1024 ** 3,
   started: NOW - 19 * HOUR,
   chatUsed: NOW - 10 * HOUR,
+  lookFirst: false,
   stays: null,
   ...more,
 });
@@ -52,6 +53,12 @@ test('only what may stop counts', () => {
   const rows = [row(), row({ stays: 'connected' }), row({ what: 'browser', count: 3 })];
   expect(mayStop({ rows, apps: [] })).toEqual([rows[0], rows[2]]);
   expect(memoryOf(mayStop({ rows, apps: [] }))).toBe(2 * 1024 ** 3);
+});
+
+test('one press never stops what needs a look first', () => {
+  const rows = [row(), row({ what: 'browser', lookFirst: true })];
+  expect(mayStop({ rows, apps: [] })).toEqual(rows);
+  expect(withoutLook(rows)).toEqual([rows[0]]);
 });
 
 test('open apps have the names that a person knows', () => {

@@ -1,6 +1,6 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { Adviser, CleanEvent, Drive, Review, ScanEvent } from './model';
+import type { Adviser, CleanEvent, Drive, Review, ScanEvent, ScratchReport } from './model';
 import type { Shown, Stopped } from './programs-model';
 
 // `import.meta.env.DEV` is false in a build, which drops the sample data from it.
@@ -12,6 +12,10 @@ export const ownWindow = isTauri() ? getCurrentWindow() : null;
 export async function scan(onEvent: (event: ScanEvent) => void): Promise<void> {
   if (sample) return sample.scan(onEvent);
   await invoke('scan', { events: new Channel(onEvent) });
+}
+
+export async function inspectScratch(path: string): Promise<ScratchReport> {
+  return sample ? sample.inspectScratch(path) : invoke('inspect_scratch', { path });
 }
 
 export async function clean(ids: number[], onEvent: (event: CleanEvent) => void): Promise<void> {

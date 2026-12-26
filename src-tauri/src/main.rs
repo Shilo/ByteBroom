@@ -14,6 +14,7 @@ use bytebroom_core::advice::{self, Adviser, Review};
 use bytebroom_core::model::{CleanEvent, Drive, Event};
 use bytebroom_core::programs::shown::{Shown, Stopped};
 use bytebroom_core::reach::{stays_here, windows_folder};
+use bytebroom_core::scratch::{self, Scratch};
 use bytebroom_core::update;
 use bytebroom_core::walk::drives::Live;
 use tauri::ipc::Channel;
@@ -34,6 +35,12 @@ async fn scan(events: Channel<Event>, desk: State<'_, Arc<Desk>>) -> Result<(), 
         })
     })
     .await
+}
+
+#[tauri::command]
+async fn inspect_scratch(path: String) -> Result<Scratch, String> {
+    in_background(move || scratch::inspect(Path::new(&path)).map_err(|error| error.to_string()))
+        .await
 }
 
 /// Cleans items of the last scan, by their numbers. The window cannot name a path.
@@ -217,6 +224,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             scan,
+            inspect_scratch,
             clean,
             stop_cleaning,
             free_space,

@@ -385,6 +385,23 @@
       "android": "Ini adalah ponsel untuk emulator Android. Di Android Studio, buka SDK Manager dan hapus yang tidak Anda pakai. Emulator yang memakai salah satunya tidak akan berfungsi lagi."
     }
   },
+  "scratch": {
+    "title": "Folder kerja sementara",
+    "about": "Periksa folder tempat Anda menyimpan pekerjaan sementara. Daftar ini hanya untuk ditinjau.",
+    "path": "Jalur ke folder di PC ini",
+    "check": "Periksa folder",
+    "ready": "Folder sudah diperiksa",
+    "failed": "Folder tidak dapat dibaca. Masukkan jalur lengkap ke folder lokal tanpa tautan.",
+    "empty": "Tidak ada subfolder untuk ditampilkan.",
+    "changed": "Perubahan terakhir: {time}",
+    "partial": "Tautan dan entri yang tidak dapat dibaca dilewati. Ukuran mungkin lebih kecil dari yang sebenarnya.",
+    "git": {
+      "none": "Tidak ditemukan penanda Git",
+      "inside": "Berisi penanda Git",
+      "data": "Ada data Git di folder ini",
+      "link": "Ada berkas metadata Git di folder ini"
+    }
+  },
   "programs": {
     "title": "Program yang masih berjalan",
     "looking": "Memeriksa program",

@@ -842,6 +842,11 @@ h2 {
   background: var(--hover);
 }
 
+[data-page='scratch'] .back:not([hidden]) {
+  display: inline-flex;
+  margin: -0.25rem 0 0.125rem -0.5rem;
+}
+
 /* In the bar, where the search was, so that the title of every page stands in the same place. */
 [data-page='review'] .back {
   position: absolute;
@@ -1422,6 +1427,44 @@ ul + .space-head {
   gap: 0.25rem 1.25rem;
 }
 
+.scratch {
+  padding-inline: var(--pane-edge) 1.125rem;
+}
+
+.scratch-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.scratch-form label {
+  width: 100%;
+}
+
+.scratch-form input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  user-select: text;
+}
+
+.scratch-total,
+.scratch-results li {
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+
+.scratch-total {
+  margin-bottom: 0.375rem;
+}
+
 /* Settings */
 
 .settings > section + section {
@@ -1559,7 +1602,7 @@ select.button {
   /* The page has its own buttons, and nothing to do with what is chosen. */
   .paged[data-page='review'] > footer,
   .paged:is([data-page='cleaning'], [data-page='done']) > footer > :not(.drives),
-  .paged:is([data-page='programs'], [data-page='space'], [data-page='settings']) > footer:has(.go[aria-disabled='true']) {
+  .paged:is([data-page='programs'], [data-page='space'], [data-page='scratch'], [data-page='settings']) > footer:has(.go[aria-disabled='true']) {
     display: none;
   }
 

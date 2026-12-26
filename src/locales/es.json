@@ -429,6 +429,23 @@
       "android": "Son teléfonos para el emulador de Android. En Android Studio, abre el SDK Manager y quita los que no uses. Un emulador que use uno de ellos deja de funcionar."
     }
   },
+  "scratch": {
+    "title": "Carpetas de trabajo temporal",
+    "about": "Revisa una carpeta donde guardas trabajo temporal. Esta lista es solo de consulta.",
+    "path": "Ruta a una carpeta en este equipo",
+    "check": "Revisar carpeta",
+    "ready": "Carpeta revisada",
+    "failed": "No se pudo leer la carpeta. Escribe la ruta completa a una carpeta local sin enlaces.",
+    "empty": "No hay subcarpetas que mostrar.",
+    "changed": "Último cambio: {time}",
+    "partial": "Se omitieron los enlaces y las entradas ilegibles. El tamaño puede ser menor que el real.",
+    "git": {
+      "none": "No se encontraron rastros de Git",
+      "inside": "Contiene rastros de Git",
+      "data": "Datos de Git en esta carpeta",
+      "link": "Archivo de metadatos de Git en esta carpeta"
+    }
+  },
   "programs": {
     "title": "Programas aún activos",
     "looking": "Comprobando los programas",

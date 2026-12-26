@@ -1,5 +1,5 @@
 import { openFolder } from './backend';
-import { button, el, setText } from './dom';
+import { action, button, el, setText } from './dom';
 import { roundSize, size } from './format';
 import { announceTitle, page, show } from './frame';
 import { nothing } from './group-page';
@@ -16,7 +16,7 @@ import { canGo, elsewhere, folderOf } from './space-model';
  * Where the space went: the places with the most new files, and the biggest ones. It ignores the age that is chosen,
  * because that hides everything new, and it only shows. `showAt` leads to what can go in a folder.
  */
-export function space(open: () => void, showAt: (path: string) => void, goBack: () => void) {
+export function space(open: () => void, showAt: (path: string) => void, goBack: () => void, openScratch: () => void) {
   const way = button({ class: 'way', id: 'space', 'data-page': 'space', [MAIN]: '', 'aria-describedby': 'space-size space-state' }, open, t('space.title'));
   const amount = el('span', { class: 'size soft', id: 'space-size' });
   const state = el('div', { class: 'notes', id: 'space-state' });
@@ -37,7 +37,7 @@ export function space(open: () => void, showAt: (path: string) => void, goBack: 
     show({
       name: 'space',
       title: t('space.title'),
-      head: [line(t('space.about'), 'about')],
+      head: [line(t('space.about'), 'about'), action({ class: 'link', id: 'open-scratch' }, openScratch, t('scratch.title'))],
       list: now ? pageOf(now) : el('div', {}, nothing(waits)),
       back: goBack,
     });

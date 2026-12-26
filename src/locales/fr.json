@@ -429,6 +429,23 @@
       "android": "Ce sont des téléphones pour l’émulateur Android. Dans Android Studio, ouvrez le SDK Manager et retirez ceux que vous n’utilisez pas. Un émulateur qui utilise l’un d’eux ne fonctionnera plus."
     }
   },
+  "scratch": {
+    "title": "Dossiers de travail temporaire",
+    "about": "Examinez un dossier où vous gardez du travail temporaire. Cette liste est en lecture seule.",
+    "path": "Chemin d’un dossier sur ce PC",
+    "check": "Examiner le dossier",
+    "ready": "Dossier examiné",
+    "failed": "Impossible de lire ce dossier. Saisissez le chemin complet d’un dossier local sans liens.",
+    "empty": "Aucun sous-dossier à afficher.",
+    "changed": "Dernière modification : {time}",
+    "partial": "Les liens et les entrées illisibles ont été ignorés. La taille peut être sous-estimée.",
+    "git": {
+      "none": "Aucun indice de Git trouvé",
+      "inside": "Contient des indices de Git",
+      "data": "Données Git dans ce dossier",
+      "link": "Fichier de métadonnées Git dans ce dossier"
+    }
+  },
   "programs": {
     "title": "Programmes restés actifs",
     "looking": "Vérification des programmes",

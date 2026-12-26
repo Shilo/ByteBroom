@@ -4,10 +4,22 @@
 // Add &update=0.3.0 for a newer version.
 import { packagesInside } from './choose';
 import { changedAt, isLeftover, isPrivate } from './groups';
-import type { Adviser, App, CleanEvent, Cleaned, Drive, Hint, Item, Keep, Kind, Review, ScanEvent, Space, Spot } from './model';
+import type { Adviser, App, CleanEvent, Cleaned, Drive, Hint, Item, Keep, Kind, Review, ScanEvent, ScratchReport, Space, Spot } from './model';
 
 const MB = 1024 ** 2;
 const DAY = 24 * 60 * 60 * 1000;
+
+export async function inspectScratch(path: string): Promise<ScratchReport> {
+  if (!/^[a-z]:[\\/].+/i.test(path)) throw new Error('Expected a local folder');
+  const now = Date.now();
+  return {
+    folder: { name: path, bytes: 820 * MB, lastChanged: now, git: 'inside', partial: false },
+    children: [
+      { name: 'theme-review', bytes: 500 * MB, lastChanged: now, git: 'none', partial: false },
+      { name: 'weekend-build', bytes: 320 * MB, lastChanged: now - 5 * DAY, git: 'data', partial: false },
+    ],
+  };
+}
 const PROJECTS = [
   'paper-lantern', 'tidepool', 'kettle-api', 'mossgarden', 'orbit-notes', 'plum-weather', 'tin-robot',
   'harbor-map', 'velvet-chess', 'cloud-pantry', 'quiet-metronome', 'lemon-invoice', 'fox-and-ferry', 'inkwell',

@@ -17,6 +17,7 @@ import type { Item, Kind, ScanEvent, Space } from './model';
 import { setSearching } from './opened';
 import { arrowKeys } from './press';
 import { programs } from './programs';
+import { scratch } from './scratch';
 import { search } from './search';
 import { settings } from './settings';
 import { space } from './space';
@@ -88,6 +89,11 @@ const left = programs(() => {
   drawFoot();
   openPage();
 }, goBack);
+const showScratch = scratch(() => {
+  places.openPage();
+  drawFoot();
+  document.querySelector<HTMLElement>('#open-scratch')?.focus();
+});
 const places = space(() => {
   places.openPage();
   drawFoot();
@@ -97,7 +103,12 @@ const places = space(() => {
   ages.pick(0);
   find.find(folder);
   focusTitle();
-}, goBack);
+}, goBack, () => {
+  showScratch();
+  drawFoot();
+  focusTitle();
+  announceTitle(t('scratch.about'));
+});
 const nav = el('nav', {}, ...entries.map(({ element }) => element), el('hr'), places.entry, left.entry);
 arrowKeys(nav);
 
@@ -265,7 +276,7 @@ function drawFoot(): string {
   const some = plan.items.length > 0;
   const isScanning = phase === 'scanning';
   // These pages have nothing to do with the review.
-  const isAside = page === 'programs' || page === 'space' || page === 'settings';
+  const isAside = page === 'programs' || page === 'space' || page === 'scratch' || page === 'settings';
   const canChoose = allowed.some(({ kind, keep }) => kind !== 'chats' && keep === null);
   const again = phase === 'failed' || isUnsure;
   progress.hidden = !isScanning;

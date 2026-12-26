@@ -429,6 +429,23 @@
       "android": "São celulares para o emulador do Android. No Android Studio, abra o SDK Manager e remova os que você não usa. Um emulador que usa um deles deixa de funcionar."
     }
   },
+  "scratch": {
+    "title": "Pastas de trabalho temporário",
+    "about": "Confira uma pasta onde você guarda trabalho temporário. Esta lista é apenas para consulta.",
+    "path": "Caminho de uma pasta neste PC",
+    "check": "Conferir pasta",
+    "ready": "Pasta conferida",
+    "failed": "Não foi possível ler a pasta. Digite o caminho completo de uma pasta local sem links.",
+    "empty": "Nenhuma subpasta para mostrar.",
+    "changed": "Última alteração: {time}",
+    "partial": "Links e itens ilegíveis foram ignorados. O tamanho pode ser menor que o real.",
+    "git": {
+      "none": "Nenhum sinal de Git encontrado",
+      "inside": "Contém sinais de Git",
+      "data": "Dados do Git nesta pasta",
+      "link": "Arquivo de metadados do Git nesta pasta"
+    }
+  },
   "programs": {
     "title": "Programas ainda rodando",
     "looking": "Verificando os programas",

@@ -333,6 +333,23 @@
       "android": "These are phones for the Android emulator. In Android Studio, open the SDK Manager and remove those that you do not use. An emulator that uses one of them stops working."
     }
   },
+  "scratch": {
+    "title": "Scratch folders",
+    "about": "Check a folder where you keep temporary work. This list is for review only.",
+    "path": "Path to a folder on this PC",
+    "check": "Check folder",
+    "ready": "Folder checked",
+    "failed": "Could not read that folder. Enter a full path to a local folder without links.",
+    "empty": "No subfolders to show.",
+    "changed": "Last change: {time}",
+    "partial": "Links and unreadable entries were skipped. The size may be low.",
+    "git": {
+      "none": "No Git marker found",
+      "inside": "Contains Git markers",
+      "data": "Git data in this folder",
+      "link": "Git metadata file in this folder"
+    }
+  },
   "programs": {
     "title": "Programs left running",
     "looking": "Looking at programs",

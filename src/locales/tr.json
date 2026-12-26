@@ -429,6 +429,23 @@
       "android": "Bunlar Android emülatörü için telefonlardır. Android Studio'da SDK Manager'ı açın ve kullanmadıklarınızı kaldırın. Bunlardan birini kullanan bir emülatör artık çalışmaz."
     }
   },
+  "scratch": {
+    "title": "Geçici çalışma klasörleri",
+    "about": "Geçici çalışmalarınızı sakladığınız bir klasörü inceleyin. Bu liste yalnızca inceleme içindir.",
+    "path": "Bu bilgisayardaki bir klasörün yolu",
+    "check": "Klasörü incele",
+    "ready": "Klasör incelendi",
+    "failed": "Klasör okunamadı. Bağlantı içermeyen yerel bir klasörün tam yolunu girin.",
+    "empty": "Gösterilecek alt klasör yok.",
+    "changed": "Son değişiklik: {time}",
+    "partial": "Bağlantılar ve okunamayan öğeler atlandı. Boyut, gerçekte olduğundan küçük görünebilir.",
+    "git": {
+      "none": "Git işareti bulunamadı",
+      "inside": "Git işaretleri içeriyor",
+      "data": "Bu klasörde Git verileri var",
+      "link": "Bu klasörde Git üst veri dosyası var"
+    }
+  },
   "programs": {
     "title": "Açık kalan programlar",
     "looking": "Programlara bakılıyor",

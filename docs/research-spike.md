@@ -69,6 +69,8 @@ The window draws its own title bar, so that search, settings, and the window but
 
 **Where the space went** answers what the groups cannot: why the drive fills up. It lists the places with the most new files of the last 7 days and the biggest places, at most 10 of each and none below 1 GB. A place is a project, an app, or a folder that a person knows. No file is in two of them. A row opens to show its biggest parts, how much of it can go, and a search for that at any age. New means that the file arrived in these days and is still there, so the page never says that the drive grew by that much, or that something new is not needed. It ignores the age that is chosen, ticks nothing, and keeps no history. The disks of Docker, of Linux in Windows, and the phones of the Android emulator say how to make them smaller in their own app, and have no button that opens their folder, because deleting them there loses everything.
 
+**Scratch folders**, under **Where the space went**, checks one local folder at a time after the person enters its path. It shows the total and immediate subfolders with their size, last change, and Git markers. It reads file details, skips links, and shows when it could not count everything. Git markers show where Git data might be. They do not mean that work is saved elsewhere. These rows never enter the cleanup list, its totals, or AI review.
+
 Use everyday words. Say "project copy" and name "worktrees" in the row of that group, because people look for that word. The search knows it too. Never say stale, orphan, prune, or detached.
 
 ## Deletion rules

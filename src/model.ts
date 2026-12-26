@@ -68,6 +68,19 @@ export interface Space {
   biggest: Spot[];
 }
 
+export interface ScratchFolder {
+  name: string;
+  bytes: number;
+  lastChanged: number | null;
+  git: 'none' | 'inside' | 'data' | 'link';
+  partial: boolean;
+}
+
+export interface ScratchReport {
+  folder: ScratchFolder;
+  children: ScratchFolder[];
+}
+
 export interface Summary {
   unreadable: string[];
 }

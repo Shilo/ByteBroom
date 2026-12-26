@@ -47,6 +47,9 @@ German, French, Korean, Turkish, and Indonesian.
 **Where the space went** shows the biggest places on your drives, and what is new there from the last 7 days. It never deletes
 anything, and says how to make the disks of Docker, Linux, and the Android emulator smaller in their own app.
 
+Open **Scratch folders** on that page and enter a local folder path to see its size, recent activity, and Git markers.
+Use it for agent test copies and other temporary work you keep outside the system Temp folder.
+
 Programs left running have their own page. Stopping them frees memory, not disk space.
 
 ## Try it

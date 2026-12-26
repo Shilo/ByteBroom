@@ -429,6 +429,23 @@
       "android": "Das sind Telefone für den Android-Emulator. Öffne in Android Studio den SDK Manager und entferne die, die du nicht verwendest. Ein Emulator, der eines davon nutzt, funktioniert dann nicht mehr."
     }
   },
+  "scratch": {
+    "title": "Arbeitsordner",
+    "about": "Prüfe einen Ordner für vorübergehende Arbeiten. Diese Liste dient nur zur Ansicht.",
+    "path": "Pfad zu einem Ordner auf diesem PC",
+    "check": "Ordner prüfen",
+    "ready": "Ordner geprüft",
+    "failed": "Der Ordner konnte nicht gelesen werden. Gib den vollständigen Pfad zu einem lokalen Ordner ohne Verknüpfungen ein.",
+    "empty": "Keine Unterordner vorhanden.",
+    "changed": "Letzte Änderung: {time}",
+    "partial": "Verknüpfungen und nicht lesbare Einträge wurden übersprungen. Die Größe kann zu niedrig sein.",
+    "git": {
+      "none": "Keine Git-Merkmale gefunden",
+      "inside": "Enthält Git-Merkmale",
+      "data": "Git-Daten in diesem Ordner",
+      "link": "Git-Metadatendatei in diesem Ordner"
+    }
+  },
   "programs": {
     "title": "Noch laufende Programme",
     "looking": "Programme werden geprüft",

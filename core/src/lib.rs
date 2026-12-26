@@ -15,6 +15,7 @@ pub mod recycle;
 mod registry;
 mod run;
 pub mod scan;
+pub mod scratch;
 mod space;
 pub mod update;
 pub mod walk;
